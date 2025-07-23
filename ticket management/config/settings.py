@@ -96,16 +96,15 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'mssql',  # use mssql-django
+        'ENGINE': 'mssql',
         'NAME': 'ticket_management',
-        'HOST': r'DESKTOP-53P03TO\SQLEXPRESS',
-        'USER': '',            # empty for Windows Auth
-        'PASSWORD': '',
-        'PORT': '',            # default SQL Server port
+        'HOST': 'DESKTOP-53P03TO\SQLEXPRESS',
+        'USER': 'remoteuser',
+        'PASSWORD': '1212password',
+        'PORT': '1433',
         'OPTIONS': {
             'driver': 'ODBC Driver 17 for SQL Server',
-            'trusted_connection': 'yes',          # Windows Authentication
-            'extra_params': 'TrustServerCertificate=yes;',
+            
         },
     },
 }
