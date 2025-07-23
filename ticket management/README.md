@@ -36,6 +36,7 @@ This project uses SQL Server. Ensure you have SQL Server installed and configure
 If you intend for others to connect to your SQL Server instance from their machines, you will need to:
 1.  **Configure SQL Server for remote connections:** Ensure SQL Server is configured to allow remote connections (e.g., enable TCP/IP in SQL Server Configuration Manager).
 2. Download: https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server
+3. run ....'pip install pyodbc mssql-django'
 
 
 2.  **Open Firewall Ports:** Open the SQL Server port (default 1433) in your machine's firewall.

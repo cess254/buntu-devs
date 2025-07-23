@@ -3,4 +3,4 @@ django-crispy-forms
 crispy-bootstrap5
 mssql-django
 pillow
-pyodbc mssql-django
+

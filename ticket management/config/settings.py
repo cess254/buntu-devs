@@ -98,16 +98,17 @@ DATABASES = {
     'default': {
         'ENGINE': 'mssql',
         'NAME': 'ticket_management',
-        'HOST': 'DESKTOP-53P03TO\SQLEXPRESS',
-        'USER': 'remoteuser',
-        'PASSWORD': '1212password',
+        'USER': 'sa',
+        'PASSWORD': '',
+        'HOST': 'localhost',
         'PORT': '1433',
         'OPTIONS': {
             'driver': 'ODBC Driver 17 for SQL Server',
-            
         },
-    },
+    }
 }
+
+
 # Password validation
 # https://docs.djangoproject.com/en/5.0/ref/settings/#auth-password-validators
 
