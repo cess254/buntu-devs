@@ -1,3 +1,6 @@
+
+
+
 /* Notification read/unread styles */
 .notification-unread {
   background-color: #e9f7ef;
@@ -15,31 +18,32 @@
 .sidebar {
   width: 240px;
   min-width: 240px;
-  background-color: #ffffff; /* Light background */
-  transition: width 0.3s ease;
+  background-color: #0f172a; /* Dark navy background */
+  transition: width 0.2s ease;
   position: fixed;
   top: 0;
   bottom: 0;
   left: 0;
   overflow-x: hidden;
   z-index: 1000;
-  box-shadow: 2px 0 10px rgba(0,0,0,0.05); /* Softer shadow for light theme */
-  padding-top: 1.5rem; /* Adjusted padding */
+  box-shadow: 0 2px 10px rgba(0,0,0,0.2); /* Darker shadow for dark theme */
+  padding-top: 1rem; /* Compact padding */
   display: flex;
   flex-direction: column;
+  color: #cbd5e1; /* Soft grey for text */
 }
 
 .sidebar.collapsed {
-  width: 70px;
-  min-width: 70px;
+  width: 60px; /* Compact width */
+  min-width: 60px;
 }
 
-.sidebar .link-text {
+.sidebar .sidebar-text {
   display: inline;
   transition: opacity 0.2s ease;
 }
 
-.sidebar.collapsed .link-text {
+.sidebar.collapsed .sidebar-text {
   opacity: 0;
   width: 0;
   overflow: hidden;
@@ -48,17 +52,20 @@
 /* Main content shift when sidebar collapses */
 #mainContent {
   margin-left: 240px;
-  transition: margin-left 0.3s ease;
+  transition: margin-left 0.2s ease;
 }
 
 #mainContent.collapsed {
-  margin-left: 70px;
+  margin-left: 60px; /* Shift for collapsed sidebar */
 }
 
 #searchDropdown {
   top: 100%;
   left: 0;
   right: 0;
+  border-radius: 8px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  background-color: #ffffff;
 }
 
 
@@ -74,24 +81,6 @@
 }
 
 
-  .settings-sidebar {
-      width: 250px;
-      min-height: 100vh;
-      border-right: 1px solid #ddd;
-      background-color: #f8f9fa;
-    }
-
-    .settings-sidebar .nav-link.active {
-      background-color:#1f5d9b;
-      color: white;
-    }
-
-    .settings-sidebar .nav-link:hover {
-      background-color: #e2e6ea;
-    }
-.fw-bold .nav-link.active{
-  background-color: #212529;
-}
 
 /* --- Ticket Cards Styling for Tickets Page --- */
 .ticket-card {
@@ -104,91 +93,44 @@
   margin-left: auto;
   margin-right: auto;
 }
-.ticket-card.status-pending {
-  border-left: 4px solid #0d6efd;
-}
-.ticket-card.status-completed {
-  border-left: 4px solid #198754;
-}
-.ticket-card.status-pending_approval {
-  border-left: 4px solid #ffc107;
-}
-.ticket-card.status-rejected {
-  border-left: 4px solid #dc3545;
-}
-.priority-high {
-  background-color: #fff1f0;
-}
-.priority-medium {
-  background-color: #f7faff;
-}
-.priority-low {
-  background-color: #f6fff7;
-}
-.text-truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.avatar {
-  width:32px;
-  height:32px;
-  font-weight:600;
-  font-size:1rem;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-}
-.badge {
-  font-size: 0.85rem;
-  padding: 0.4em 0.8em;
-}
 
 /* Sidebar dropdown fix for Tickets */
 .sidebar .dropdown-menu.position-static {
   z-index: 1;
   margin-bottom: 80px;
+  pointer-events: auto; /* Prevent Tickets dropdown from closing on link click */
+  background-color: #0f172a; /* Dark navy */
+  border-radius: 12px; /* Rounded corners for dropdown */
+  padding: 0.5rem 0; /* Compact padding */
+  box-shadow: 0 5px 20px rgba(0,0,0,0.1); /* Softer shadow */
+  border: none;
 }
 
-/* Prevent Tickets dropdown from closing on link click */
-.sidebar .dropdown-menu.position-static {
-  pointer-events: auto;
-}
 .sidebar .dropdown-menu.position-static .dropdown-item {
   cursor: pointer;
+  color: #cbd5e1; /* Soft grey for dropdown items */
+  padding: 0.5rem 1rem; /* Compact padding */
+  font-size: 0.875rem; /* fs-sm */
+  transition: background-color 0.2s ease, color 0.2s ease;
+  border-radius: 8px; /* Rounded corners for items */
+  margin: 0 10px; /* Horizontal margin for items */
+  width: calc(100% - 20px); /* Adjust width for margin */
 }
 
-/* New styles for sidebar dropdown menu */
-.sidebar-dropdown-menu {
-  background-color: #ffffff !important; /* Light background for dropdown */
-  border-radius: 12px !important; /* Rounded corners for dropdown */
-  padding: 10px 0 !important; /* Padding inside dropdown */
-  box-shadow: 0 5px 20px rgba(0,0,0,0.1) !important; /* Softer shadow */
+.sidebar .dropdown-menu.position-static .dropdown-item:hover {
+  background-color: rgba(203, 213, 225, 0.1); /* Slightly lighter grey for hover */
+  color: #e2e8f0; /* Lighter grey on hover */
 }
 
-.sidebar-dropdown-menu .dropdown-item {
-  color: #495057 !important; /* Darker text for light dropdown */
-  padding: 12px 20px !important; /* Consistent padding with main links */
-  transition: background-color 0.3s ease, color 0.3s ease !important;
-  border-radius: 8px !important; /* Rounded corners for items */
-  margin: 0 10px !important; /* Horizontal margin for items */
-  width: calc(100% - 20px) !important; /* Adjust width for margin */
+.sidebar .dropdown-menu.position-static .dropdown-item.active {
+  background-color: #0d6efd; /* Vibrant blue for active */
+  color: #ffffff;
+  font-weight: 600;
 }
 
-.sidebar-dropdown-menu .dropdown-item:hover {
-  background-color: #e9ecef !important; /* Light hover for dropdown items */
-  color: #007bff !important; /* Primary blue on hover */
-}
-
-.sidebar-dropdown-menu .dropdown-item.active {
-  background-color: #007bff !important; /* Primary blue for active */
-  color: #ffffff !important;
-  font-weight: 600 !important;
-}
-
-.sidebar-dropdown-menu .dropdown-item i {
-  font-size: 1.1rem !important; /* Consistent icon size */
-  margin-right: 12px !important; /* Consistent icon spacing */
+.sidebar .dropdown-menu.position-static .dropdown-item i {
+  font-size: 1rem; /* Consistent icon size */
+  margin-right: 0.5rem; /* Consistent icon spacing */
 }
 
 /* Remove table hover effect (if any) */
@@ -196,72 +138,64 @@ table tr:hover, .table-hover tbody tr:hover {
   background-color: inherit !important;
 }
 
+
 /* New styles for modern look */
-body {
-  font-family: 'Inter', sans-serif;
-  background-color: #f0f2f5; /* Lighter background */
+html, body {
+  overflow-x: hidden; /* Prevent horizontal scrolling */
 }
 
-.sidebar {
-  background-color: #ffffff; /* White background for the sidebar */
-  color: #2c3e50; /* Darker text for light sidebar */
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #f0f2f5;
 }
 
 .sidebar .nav-link {
-  color: #495057; /* Darker grey for default links */
-  font-weight: 500;
-  padding: 15px 25px; /* Increased padding for more visual weight */
-  border-radius: 12px; /* More rounded corners */
-  margin-bottom: 10px; /* Increased spacing */
-  transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+  color: #cbd5e1; /* Soft grey for default links */
+  font-weight: 400;
+  padding: 0.5rem 1rem; /* Compact padding */
+  border-radius: 0.375rem; /* Bootstrap default rounded corners */
+  margin-bottom: 0.25rem; /* Compact spacing */
+  transition: background-color 0.2s ease, color 0.2s ease;
   display: flex;
   align-items: center;
+  font-size: 0.875rem; /* fs-sm */
 }
 
 .sidebar .nav-link i {
-  font-size: 1.2rem; /* Slightly larger icons */
-  margin-right: 15px; /* More space between icon and text */
+  font-size: 1.25rem; /* fs-5 */
+  margin-right: 0.5rem; /* me-2 */
+  color: #cbd5e1; /* Soft grey for inactive icons */
 }
 
 .sidebar .nav-link.active {
-  background-color: #e0e0e0; /* Light grey for active state */
-  font-weight: 600;
-  color: #007bff; /* Primary blue for active text/icon */
-  box-shadow: 0 5px 15px rgba(0, 123, 255, 0.1); /* Subtle shadow for active item */
-  transform: translateX(0); /* Remove slide effect for active to keep it static */
+  background-color: #0d6efd; /* Vibrant blue for active state */
+  font-weight: 500;
+  color: #ffffff; /* White text for active */
+  box-shadow: none; /* No shadow for active item */
+  transform: none; /* No transform */
+}
+
+.sidebar .nav-link.active i {
+  color: #ffffff; /* White for active icons */
 }
 
 .sidebar .nav-link:hover {
-  background-color: #f8f9fa; /* Very light grey for hover */
-  color: #007bff; /* Primary blue on hover */
-  transform: translateX(8px); /* More pronounced slide effect on hover */
+  background-color: rgba(203, 213, 225, 0.1); /* Slightly lighter grey for hover */
+  color: #e2e8f0; /* Lighter grey on hover */
+  transform: none; /* No transform */
 }
 
 .sidebar-brand {
-  font-size: 2rem; /* Larger brand text */
-  font-weight: 800; /* Bolder brand text */
-  letter-spacing: 1.5px; /* Increased letter spacing */
-  text-transform: uppercase;
-  margin-bottom: 2.5rem; /* More space below the brand */
-  color: #2c3e50; /* Darker color for brand text */
-  padding-bottom: 1rem; /* Padding below brand */
-  border-bottom: 1px solid rgba(0,0,0,0.1); /* Subtle separator */
+  font-size: 1.25rem; /* fs-5 */
+  font-weight: 700; /* fw-bold */
+  letter-spacing: normal;
+  text-transform: none;
+  margin-bottom: 0;
+  color: #ffffff; /* White color for brand text */
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
-.sidebar .dropdown-menu {
-  background-color: #ffffff; /* White dropdown background */
-  border: none;
-}
-
-.sidebar .dropdown-item {
-  color: #495057; /* Darker text for light dropdown */
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.sidebar .dropdown-item:hover {
-  background-color: #e9ecef; /* Lighter hover for dropdown items */
-  color: #007bff; /* Primary blue on hover */
-}
 
 .navbar {
   border-bottom: 1px solid #e0e0e0;
@@ -292,17 +226,13 @@ body {
   color: #7f8c8d;
 }
 
-.badge {
-  border-radius: 50px;
-  padding: 0.35em 0.65em;
-}
 
 .bg-primary {
-  background-color: #3498db !important;
+  background-color: #0d6efd !important; /* Vibrant blue */
 }
 
 .text-primary {
-  color: #3498db !important;
+  color: #0d6efd !important; /* Vibrant blue */
 }
 
 .text-success {
@@ -347,14 +277,6 @@ body {
   color: #0c5460;
 }
 
-/* Adjustments for specific elements */
-.sidebar .nav-link.active i {
-  color: #ffffff;
-}
-
-.sidebar .nav-link i {
-  color: #495057; /* Darker icon color for non-active */
-}
 
 .sidebar .nav-link.active .link-text {
   font-weight: 600;
@@ -365,7 +287,7 @@ body {
 }
 
 .sidebar .mb-4 small {
-  color: #6c757d !important; /* Darker color for muted text */
+  color: #94a3b8 !important; /* Lighter grey for muted text */
 }
 
 .profile-dropdown .dropdown-header {
@@ -392,65 +314,66 @@ body {
 /* General card styling */
 .card {
   border: none;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.08);
-  transition: all 0.3s ease;
+  border-radius: 0.5rem; /* Bootstrap default */
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075); /* Bootstrap default */
+  transition: all 0.2s ease-in-out;
+  background-color: #ffffff; /* White background for cards */
 }
 
 .card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+  transform: translateY(-3px);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
 }
 
 /* Table styling */
 .table {
-  border-radius: 12px;
+  border-radius: 0.5rem;
   overflow: hidden;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
 }
 
 .table thead th {
-  background-color: #f8f9fa;
-  color: #495057;
+  background-color: #e2e8f0; /* Light grey for table header */
+  color: #334155; /* Darker text */
   font-weight: 600;
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid #cbd5e1;
 }
 
 .table tbody tr:nth-of-type(even) {
-  background-color: #f8f9fa;
+  background-color: #f8fafc; /* Very light grey */
 }
 
 .table tbody tr:hover {
-  background-color: #e9ecef;
+  background-color: #eef2f6; /* Slightly darker light grey on hover */
 }
 
 .table-striped tbody tr:nth-of-type(odd) {
-  background-color: #ffffff;
+  background-color: #ffffff; /* White */
 }
 
 .table-striped tbody tr:nth-of-type(even) {
-  background-color: #f8f9fa;
+  background-color: #f8fafc; /* Very light grey */
 }
 
 /* Pagination styling */
 .pagination .page-item .page-link {
-  border-radius: 8px;
-  margin: 0 4px;
-  border: 1px solid #dee2e6;
-  color: #3498db;
+  border-radius: 0.375rem; /* Bootstrap default */
+  margin: 0 0.125rem; /* Compact margin */
+  border: 1px solid #cbd5e1;
+  color: #0d6efd; /* Vibrant blue */
   transition: all 0.2s ease;
 }
 
 .pagination .page-item.active .page-link {
-  background-color: #3498db;
-  border-color: #3498db;
+  background-color: #0d6efd; /* Vibrant blue */
+  border-color: #0d6efd; /* Vibrant blue */
   color: #ffffff;
 }
 
 .pagination .page-item .page-link:hover {
-  background-color: #e9ecef;
-  border-color: #e9ecef;
-  color: #2c3e50;
+  background-color: #e2e8f0; /* Lighter grey */
+  border-color: #e2e8f0;
+  color: #0d6efd; /* Vibrant blue */
 }
 
 /* Form styling */
@@ -460,39 +383,39 @@ body {
 }
 
 .form-control:focus {
-  border-color: #3498db;
-  box-shadow: 0 0 0 0.25rem rgba(52, 152, 219, 0.25);
+  border-color: #0d6efd; /* Vibrant blue */
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25); /* Vibrant blue shadow */
 }
 
 .btn-primary {
-  background-color: #3498db;
-  border-color: #3498db;
+  background-color: #0d6efd; /* Vibrant blue */
+  border-color: #0d6efd; /* Vibrant blue */
   transition: all 0.2s ease;
 }
 
 .btn-primary:hover {
-  background-color: #217dbb;
-  border-color: #217dbb;
+  background-color: #0a58ca; /* Darker vibrant blue */
+  border-color: #0a58ca;
 }
 
 .btn-secondary {
-  background-color: #7f8c8d;
-  border-color: #7f8c8d;
+  background-color: #6c757d; /* Bootstrap default secondary */
+  border-color: #6c757d;
   transition: all 0.2s ease;
 }
 
 .btn-secondary:hover {
-  background-color: #6c7a7b;
-  border-color: #6c7a7b;
+  background-color: #5c636a;
+  border-color: #565e64;
 }
 
 .btn-outline-primary {
-  color: #3498db;
-  border-color: #3498db;
+  color: #0d6efd; /* Vibrant blue */
+  border-color: #0d6efd; /* Vibrant blue */
 }
 
 .btn-outline-primary:hover {
-  background-color: #3498db;
+  background-color: #0d6efd; /* Vibrant blue */
   color: #ffffff;
 }
 
@@ -512,27 +435,9 @@ body {
   padding-top: 0;
 }
 
-/* Specific adjustments for admin portal */
-.sidebar .nav-link.active {
-  background-color: #3498db; /* Ensure this matches the new primary color */
-}
-
-.sidebar .dropdown-menu.position-static {
-  background-color: #ffffff; /* Match sidebar background */
-}
-
-.sidebar .dropdown-item {
-  color: #495057; /* Ensure text is visible on light dropdown */
-}
-
-.sidebar .dropdown-item:hover {
-  background-color: #e9ecef; /* Lighter hover for dropdown items */
-}
 
 /* Adjustments for the search dropdown */
 #searchDropdown {
-  border-radius: 8px;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
   background-color: #ffffff;
 }
 
@@ -547,23 +452,23 @@ body {
 
 /* Profile dropdown specific styling */
 .navbar-nav .dropdown-toggle .rounded-circle {
-  background-color: #3498db !important; /* Ensure profile avatar matches primary color */
+  background-color: #0d6efd !important; /* Vibrant blue */
 }
 
 .navbar-nav .dropdown-menu .dropdown-header {
-  color: #2c3e50;
+  color: #334155; /* Darker text */
 }
 
 .navbar-nav .dropdown-menu .dropdown-item {
-  color: #34495e;
+  color: #334155; /* Darker text */
 }
 
 .navbar-nav .dropdown-menu .dropdown-item:hover {
-  background-color: #f8f9fa;
+  background-color: #f1f5f9; /* Very light grey */
 }
 
 .navbar-nav .dropdown-menu .dropdown-item.text-danger {
-  color: #e74c3c;
+  color: #dc3545; /* Bootstrap default danger */
 }
 
 .navbar-nav .dropdown-menu .dropdown-item.text-danger:hover {
@@ -577,32 +482,11 @@ body {
 
 /* Adjustments for ticket cards */
 .ticket-card {
-  background-color: #ffffff;
-  border: 1px solid #e0e0e0;
+  background-color: #ffffff; /* White */
+  border: 1px solid #e2e8f0; /* Light grey */
 }
 
-.ticket-card.status-pending {
-  border-left-color: #f1c40f; /* Warning yellow for pending */
-}
-.ticket-card.status-completed {
-  border-left-color: #2ecc71; /* Success green for completed */
-}
-.ticket-card.status-pending_approval {
-  border-left-color: #3498db; /* Primary blue for pending approval */
-}
-.ticket-card.status-rejected {
-  border-left-color: #e74c3c; /* Danger red for rejected */
-}
 
-.priority-high {
-  background-color: #fef2f2; /* Light red */
-}
-.priority-medium {
-  background-color: #fff8e1; /* Light yellow */
-}
-.priority-low {
-  background-color: #e8f5e9; /* Light green */
-}
 
 /* Ensure consistent font-family */
 h1, h2, h3, h4, h5, h6, .navbar, .sidebar, body {

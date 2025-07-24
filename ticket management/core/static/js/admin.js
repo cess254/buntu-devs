@@ -1,14 +1,26 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const toggleSidebar = document.getElementById('toggleSidebar');
+  const sidebarToggle = document.getElementById('sidebarToggle');
   const sidebar = document.getElementById('sidebar');
   const mainContent = document.getElementById('mainContent');
 
-  if (toggleSidebar && sidebar && mainContent) {
-    toggleSidebar.addEventListener('click', () => {
+  if (sidebarToggle && sidebar && mainContent) {
+    sidebarToggle.addEventListener('click', () => {
+      console.log('Sidebar toggle clicked!'); // Debugging line
       sidebar.classList.toggle('collapsed');
       mainContent.classList.toggle('collapsed');
+      // Re-initialize tooltips after sidebar collapse/expand
+      const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+      tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+      });
     });
   }
+
+  // Initialize tooltips
+  const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+  tooltipTriggerList.map(function (tooltipTriggerEl) {
+    return new bootstrap.Tooltip(tooltipTriggerEl)
+  });
 });
 
 const searchInput = document.querySelector('input[type="search"]');
