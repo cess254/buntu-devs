@@ -50,12 +50,10 @@ def clients_view(request):
     if query:
         clients_list = clients_list.filter(
             Q(name__icontains=query) |
-            Q(email__icontains=query) |
-            Q(company__icontains=query)
+            Q(email__icontains=query)
         )
     
-    if company_filter and company_filter != 'all':
-        clients_list = clients_list.filter(company=company_filter)
+    # Removed company_filter as 'company' field is removed from Client model
 
     total_clients = Client.objects.count()
     total_tickets = Ticket.objects.count()
@@ -67,8 +65,7 @@ def clients_view(request):
         'total_tickets': total_tickets,
         'avg_tickets_per_client': round(avg_tickets_per_client, 1),
         'search_query': query,
-        'company_filter': company_filter,
-        'companies': Client.objects.values_list('company', flat=True).distinct(),
+        # Removed company_filter and companies from context
     }
     return render(request, 'adminportal/clients.html', context)
 
@@ -78,9 +75,9 @@ def add_client(request):
         name = request.POST.get('name')
         email = request.POST.get('email')
         phone = request.POST.get('phone')
-        company = request.POST.get('company')
-        if name and email and phone and company:
-            Client.objects.create(name=name, email=email, phone=phone, company=company)
+        # Removed company from request.POST
+        if name and email and phone: # Updated condition
+            Client.objects.create(name=name, email=email, phone=phone) # Removed company
             messages.success(request, f"Client '{name}' was successfully added.")
         return redirect('adminportal:clients')
 
@@ -91,7 +88,7 @@ def edit_client(request):
         client.name = request.POST['name']
         client.email = request.POST['email']
         client.phone = request.POST['phone']
-        client.company = request.POST['company']
+        # Removed client.company update
         client.save()
         messages.success(request, "Client updated successfully.")
     return redirect('adminportal:clients')

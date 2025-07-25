@@ -21,17 +21,6 @@
     <p class="text-muted mb-0">Manage your client database and contact information</p>
   </div>
   <div class="d-flex gap-2">
-    <div class="dropdown">
-      <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-        <i class="bi bi-filter me-2"></i>Filter by Company
-      </button>
-      <ul class="dropdown-menu">
-        <li><a class="dropdown-item" href="{% url 'adminportal:clients' %}">All Companies</a></li>
-        {% for company in companies %}
-        <li><a class="dropdown-item" href="{% url 'adminportal:clients' %}?company={{ company }}">{{ company }}</a></li>
-        {% endfor %}
-      </ul>
-    </div>
     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addClientModal">
       <i class="bi bi-plus-lg me-2"></i>Add New Client
     </button>
@@ -92,7 +81,6 @@
           <tr>
             <th scope="col">Name</th>
             <th scope="col">Contact Information</th>
-            <th scope="col">Company</th>
             <th scope="col">Tickets</th>
             <th scope="col">Actions</th>
           </tr>
@@ -105,14 +93,12 @@
               <i class="bi bi-envelope me-1"></i>{{ client.email }}<br>
               <i class="bi bi-phone me-1"></i>{{ client.phone }}
             </td>
-            <td>{{ client.company }}</td>
             <td><span class="badge bg-primary rounded-pill">{{ client.ticket_count }}</span></td>
             <td>
               <button type="button" class="btn btn-sm btn-outline-primary me-2" title="Edit"
                  data-bs-toggle="modal" data-bs-target="#editClientModal"
                  data-id="{{ client.id }}" data-name="{{ client.name }}"
-                 data-email="{{ client.email }}" data-phone="{{ client.phone }}"
-                 data-company="{{ client.company }}">
+                 data-email="{{ client.email }}" data-phone="{{ client.phone }}">
                 <i class="bi bi-pencil"></i>
               </button>
               <button type="button" class="btn btn-sm btn-outline-danger" title="Delete"
@@ -123,7 +109,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="5" class="text-center text-muted py-4">No clients found</td></tr>
+          <tr><td colspan="4" class="text-center text-muted py-4">No clients found</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -153,10 +139,6 @@
           <div class="mb-3">
             <label for="phone" class="form-label">Phone</label>
             <input type="text" class="form-control" id="phone" name="phone" required>
-          </div>
-          <div class="mb-3">
-            <label for="company" class="form-label">Company</label>
-            <input type="text" class="form-control" id="company" name="company" required>
           </div>
         </div>
         <div class="modal-footer">
@@ -191,10 +173,6 @@
           <div class="mb-3">
             <label for="edit-phone" class="form-label">Phone</label>
             <input type="text" class="form-control" id="edit-phone" name="phone" required>
-          </div>
-          <div class="mb-3">
-            <label for="edit-company" class="form-label">Company</label>
-            <input type="text" class="form-control" id="edit-company" name="company" required>
           </div>
         </div>
         <div class="modal-footer">
