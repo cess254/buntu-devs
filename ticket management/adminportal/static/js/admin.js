@@ -2,24 +2,130 @@ document.addEventListener('DOMContentLoaded', () => {
   const sidebarToggle = document.getElementById('sidebarToggle');
   const sidebar = document.getElementById('sidebar');
   const mainContent = document.getElementById('mainContent');
+  const sidebarCollapsedKey = 'sidebarCollapsed';
+
+  // Function to initialize tooltips
+  function initializeTooltips() {
+    // Destroy existing tooltips before re-initializing
+    const existingTooltips = document.querySelectorAll('.tooltip');
+    existingTooltips.forEach(tooltip => tooltip.remove());
+
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+      return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+  }
+
+  // Load sidebar state from localStorage
+  if (sidebar && mainContent) {
+    const isCollapsed = localStorage.getItem(sidebarCollapsedKey) === 'true';
+    if (isCollapsed) {
+      sidebar.classList.add('collapsed');
+      mainContent.classList.add('collapsed');
+    }
+    // Initialize tooltips on page load, but only once
+    initializeTooltips();
+  }
 
   if (sidebarToggle && sidebar && mainContent) {
+    const sidebarToggleIcon = sidebarToggle.querySelector('i');
+    const ticketsNavLink = document.querySelector('a[data-bs-toggle="collapse"][href="#tickets-collapse"]');
+    const ticketsCollapseDiv = document.getElementById('tickets-collapse');
+
+    function updateToggleButtonIcon() {
+      if (sidebar.classList.contains('collapsed')) {
+        sidebarToggleIcon.classList.remove('bi-x');
+        sidebarToggleIcon.classList.add('bi-list');
+        if (ticketsCollapseDiv) {
+          ticketsCollapseDiv.classList.remove('show'); // Ensure sub-menu is hidden when sidebar is collapsed
+          ticketsCollapseDiv.style.display = 'none'; // Explicitly hide the collapse div
+        }
+        // When sidebar is collapsed, disable collapse for Tickets and make it a direct link
+        if (ticketsNavLink) {
+          ticketsNavLink.removeAttribute('data-bs-toggle');
+          ticketsNavLink.href = '/admin/tickets/'; // Direct link to main tickets page
+          ticketsNavLink.setAttribute('aria-expanded', 'false'); // Explicitly set aria-expanded
+        }
+      } else {
+        sidebarToggleIcon.classList.remove('bi-list');
+        sidebarToggleIcon.classList.add('bi-x');
+        // When sidebar is expanded, enable collapse for Tickets
+        if (ticketsNavLink) {
+          ticketsNavLink.setAttribute('data-bs-toggle', 'collapse');
+          ticketsNavLink.href = '#tickets-collapse';
+          // The 'show' class will be handled by Django template based on request.path,
+          // but we can set aria-expanded to true if it's currently showing
+          if (ticketsCollapseDiv && ticketsCollapseDiv.classList.contains('show')) {
+            ticketsNavLink.setAttribute('aria-expanded', 'true');
+          } else {
+            ticketsNavLink.setAttribute('aria-expanded', 'false');
+          }
+        }
+        if (ticketsCollapseDiv) {
+          ticketsCollapseDiv.style.display = ''; // Revert to default display
+        }
+      }
+    }
+
+    // Initial update on page load
+    updateToggleButtonIcon();
+
     sidebarToggle.addEventListener('click', () => {
       console.log('Sidebar toggle clicked!'); // Debugging line
       sidebar.classList.toggle('collapsed');
       mainContent.classList.toggle('collapsed');
-      // Re-initialize tooltips after sidebar collapse/expand
-      const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-      tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl)
+
+      // Save sidebar state to localStorage
+      const isCollapsed = sidebar.classList.contains('collapsed');
+      localStorage.setItem(sidebarCollapsedKey, isCollapsed);
+
+      // Update icon after toggle
+      updateToggleButtonIcon();
+    });
+
+    // Handle click on Tickets nav link to prevent sidebar expansion when collapsed
+    if (ticketsNavLink) {
+      ticketsNavLink.addEventListener('click', (e) => {
+        if (sidebar.classList.contains('collapsed')) {
+          e.preventDefault(); // Prevent Bootstrap collapse from triggering
+          window.location.href = '/admin/tickets/'; // Navigate to main tickets page
+        }
+      });
+    }
+
+    // Handle clicks on sub-links within the tickets-collapse dropdown
+    const ticketsCollapseSubLinks = document.querySelectorAll('#tickets-collapse .nav-link');
+    ticketsCollapseSubLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        if (sidebar.classList.contains('collapsed')) {
+          e.preventDefault(); // Prevent default navigation
+          e.stopPropagation(); // Stop event from bubbling up to parent collapse
+          window.location.href = e.currentTarget.href; // Manually navigate
+        }
       });
     });
+
+    // Prevent tickets-collapse from showing when sidebar is collapsed
+    if (ticketsCollapseDiv) {
+      ticketsCollapseDiv.addEventListener('show.bs.collapse', (e) => {
+        if (sidebar.classList.contains('collapsed')) {
+          e.preventDefault(); // Prevent the collapse from showing
+        }
+      });
+    }
   }
 
-  // Initialize tooltips
-  const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-  tooltipTriggerList.map(function (tooltipTriggerEl) {
-    return new bootstrap.Tooltip(tooltipTriggerEl)
+  // Initialize Bootstrap Toasts
+  var toastElList = [].slice.call(document.querySelectorAll('.toast'));
+  var toastList = toastElList.map(function (toastEl) {
+    return new bootstrap.Toast(toastEl, { autohide: true, delay: 5000 });
+  });
+  toastList.forEach(toast => toast.show());
+
+  // Initialize Bootstrap Alerts for dismissal
+  var alertList = document.querySelectorAll('.alert-dismissible');
+  alertList.forEach(function (alert) {
+    new bootstrap.Alert(alert);
   });
 });
 
@@ -94,16 +200,6 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 //messages
-  document.addEventListener('DOMContentLoaded', function () {
-    const alert = document.querySelector('.alert');
-    if (alert) {
-      setTimeout(() => {
-        alert.classList.remove('show');
-        alert.classList.add('hide');
-      }, 3000);
-    }
-  });
-
   // Edit modal
   const editModal = document.getElementById('editClientModal');
   editModal.addEventListener('show.bs.modal', function (event) {
