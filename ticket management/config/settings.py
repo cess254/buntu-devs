@@ -37,13 +37,24 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.sites', # Added for django.contrib.sites
     'core',
     "crispy_forms",
     "crispy_bootstrap5", 
     'adminportal',
     'employeeportal',
+
+    # Allauth apps
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.google', # Google provider
 ]
+
+SITE_ID = 1 # Required for django.contrib.sites
+
 AUTH_USER_MODEL = 'core.User'
+
 CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
 CRISPY_TEMPLATE_PACK = "bootstrap5"
 
@@ -54,6 +65,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -67,17 +79,66 @@ TEMPLATES = [
         'OPTIONS': {
           'context_processors': [
     'django.template.context_processors.debug',
-    'django.template.context_processors.request',
-    'django.template.context_processors.static', 
+    'django.template.context_processors.request',  # required by allauth
+    'django.template.context_processors.static',
     'django.contrib.auth.context_processors.auth',
     'django.contrib.messages.context_processors.messages',
-    'core.context_processors.header_data',  
-
+    'core.context_processors.header_data',  # your custom processor
 ],
+
         },
     },
 ]
-#email setup
+
+# Allauth settings
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend', # Django's default
+    'allauth.account.auth_backends.AuthenticationBackend', # Allauth specific
+]
+
+LOGIN_REDIRECT_URL = '/' # Redirect to home after login
+ACCOUNT_LOGOUT_REDIRECT_URL = '/login/' # Redirect to login after logout
+
+ACCOUNT_LOGIN_METHOD = {'email'}  # Replaces ACCOUNT_AUTHENTICATION_METHOD
+
+ACCOUNT_SIGNUP_FIELDS = [
+    'email*',        # required email field
+    'password1*',    # required password field
+    'password2*',    # required confirm-password field
+]
+SITE_ID = 1
+
+ACCOUNT_SESSION_REMEMBER = True
+ACCOUNT_UNIQUE_EMAIL = True
+
+# Custom User Model Integration for Allauth
+ACCOUNT_USER_MODEL_USERNAME_FIELD = 'username' # Your custom User model's username field
+ACCOUNT_USER_MODEL_EMAIL_FIELD = 'email' # Your custom User model's email field
+
+# Social Account Providers
+SOCIALACCOUNT_LOGIN_ON_GET = True # This will skip the confirmation page
+SOCIALACCOUNT_PROVIDERS = {
+    'google': {
+        'SCOPE': [
+            'profile',
+            'email',
+        ],
+        'AUTH_PARAMS': {
+            'access_type': 'online',
+        }
+    }
+}
+
+
+SOCIALACCOUNT_AUTO_SIGNUP = True
+ACCOUNT_EMAIL_VERIFICATION = "none"
+ACCOUNT_AUTHENTICATION_METHOD = "email"
+ACCOUNT_EMAIL_REQUIRED = True
+SOCIALACCOUNT_ADAPTER = 'core.adapters.MySocialAccountAdapter'
+
+
+
+# Email setup (existing settings)
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
