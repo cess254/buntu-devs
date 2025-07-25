@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load allauth i18n %}
+{% block content %}
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                <div class="card">
+                    <div class="card-header">
+                        <ul class="nav nav-tabs card-header-tabs">
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.path == '/accounts/email/' %}active{% endif %}" href="{% url 'account_email' %}">{% trans "Email Addresses" %}</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.path == '/accounts/password/change/' %}active{% endif %}" href="{% url 'account_change_password' %}">{% trans "Change Password" %}</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.path == '/accounts/social/connections/' %}active{% endif %}" href="{% url 'socialaccount_connections' %}">{% trans "Social Connections" %}</a>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-body">
+                        {% block manage_content %}
+                        {% endblock manage_content %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}

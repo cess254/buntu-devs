@@ -106,7 +106,7 @@ ACCOUNT_SIGNUP_FIELDS = [
     'password1*',    # required password field
     'password2*',    # required confirm-password field
 ]
-SITE_ID = 1
+SITE_ID = 2
 
 ACCOUNT_SESSION_REMEMBER = True
 ACCOUNT_UNIQUE_EMAIL = True
@@ -122,6 +122,8 @@ SOCIALACCOUNT_PROVIDERS = {
         'SCOPE': [
             'profile',
             'email',
+            'https://www.googleapis.com/auth/gmail.readonly',
+            'https://www.googleapis.com/auth/gmail.compose',
         ],
         'AUTH_PARAMS': {
             'access_type': 'online',
@@ -161,7 +163,7 @@ DATABASES = {
         'NAME': 'ticket_management',
         'USER': 'sa',
         'PASSWORD': '1212password',
-        'HOST': '192.168.0.59',
+        'HOST': '192.168.88.186',
         'PORT': '1433',
         'OPTIONS': {
             'driver': 'ODBC Driver 17 for SQL Server',

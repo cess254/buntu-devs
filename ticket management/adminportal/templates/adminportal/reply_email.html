@@ -1,0 +1,46 @@
+{% extends 'adminportal/base.html' %}
+{% block content %}
+<div class="container py-4">
+    <h3>Reply to Email</h3>
+    {% if original_message %}
+        <div class="card mb-3">
+            <div class="card-header">
+                Original Message
+            </div>
+            <div class="card-body">
+                <h5 class="card-title">Subject: {{ original_subject }}</h5>
+                <h6 class="card-subtitle mb-2 text-muted">From: {{ original_sender }}</h6>
+                <p class="card-text">
+                    {% if original_message.payload.parts %}
+                        {% for part in original_message.payload.parts %}
+                            {% if part.mimeType == 'text/plain' %}
+                                {{ part.body.data|urlsafe_b64decode|decode:'utf-8' }}
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        {{ original_message.snippet }}
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'adminportal:reply_email' message_id=message_id %}">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label for="to" class="form-label">To:</label>
+            <input type="email" class="form-control" id="to" name="to" value="{{ original_sender|cut:'<'|cut:'>'|cut:'"'|split:' '|last }}" readonly>
+        </div>
+        <div class="mb-3">
+            <label for="subject" class="form-label">Subject:</label>
+            <input type="text" class="form-control" id="subject" name="subject" value="Re: {{ original_subject }}" required>
+        </div>
+        <div class="mb-3">
+            <label for="body" class="form-label">Body:</label>
+            <textarea class="form-control" id="body" name="body" rows="10" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Send Reply</button>
+        <a href="{% url 'adminportal:emails' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

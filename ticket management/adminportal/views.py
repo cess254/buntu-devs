@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db.models import Count, Q, Avg, DurationField, ExpressionWrapper, F, Case, When, Value, IntegerField
 from datetime import datetime
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseBadRequest
 from django.utils import timezone
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
@@ -19,6 +19,18 @@ from django.utils.encoding import force_bytes # For encoding user ID
 from django.utils.http import urlsafe_base64_encode # For encoding user ID
 from django.urls import reverse # For generating URLs
 from django.conf import settings # For accessing SITE_URL or similar setting
+
+# Gmail API imports
+import os
+import base64
+from email.mime.text import MIMEText
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import Flow
+from google.auth.transport.requests import Request
+from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
+from allauth.socialaccount.models import SocialAccount, SocialToken
+from django.urls import reverse_lazy
 
 
 def is_admin(user):
@@ -582,11 +594,214 @@ def messages_view(request):
         'all_messages': all_messages,
     })
 
+SCOPES = [
+    'https://www.googleapis.com/auth/gmail.readonly',
+    'https://www.googleapis.com/auth/gmail.compose',
+    'https://www.googleapis.com/auth/userinfo.email',
+    'https://www.googleapis.com/auth/userinfo.profile',
+]
+
+def get_gmail_service(request):
+    social_account = SocialAccount.objects.filter(user=request.user, provider='google').first()
+    if not social_account:
+        messages.error(request, "Please connect your Google account to access Gmail.")
+        return None, "no_social_account"
+
+    social_token = SocialToken.objects.filter(account=social_account).first()
+    if not social_token:
+        messages.error(request, "No Google token found. Please reconnect your Google account.")
+        return None, "no_social_token"
+
+    creds = Credentials(
+        token=social_token.token,
+        refresh_token=social_token.token_secret, # allauth stores refresh token in token_secret
+        token_uri='https://oauth2.googleapis.com/token',
+        client_id=settings.SOCIALACCOUNT_PROVIDERS['google']['APP']['client_id'],
+        client_secret=settings.SOCIALACCOUNT_PROVIDERS['google']['APP']['secret'],
+        scopes=SCOPES
+    )
+
+    # Refresh token if expired
+    if not creds.valid:
+        if creds.refresh_token:
+            try:
+                creds.refresh(Request())
+                social_token.token = creds.token
+                social_token.token_secret = creds.refresh_token # Update refresh token if it changed
+                social_token.save()
+            except Exception as e:
+                messages.error(request, f"Failed to refresh Google token: {e}. Please reconnect your Google account.")
+                return None, "refresh_failed"
+        else:
+            messages.error(request, "Google token expired and no refresh token available. Please reconnect your Google account.")
+            return None, "no_refresh_token"
+
+    try:
+        service = build('gmail', 'v1', credentials=creds)
+        return service, "success"
+    except Exception as e:
+        messages.error(request, f"Failed to build Gmail service: {e}")
+        return None, "service_build_failed"
+
 @user_passes_test(is_admin)
+@login_required
 def emails_view(request):
-    from core.models import EmailLog
-    emails = EmailLog.objects.all().order_by('-sent_at')
-    return render(request, 'adminportal/emails.html', {'emails': emails})
+    service, status = get_gmail_service(request)
+
+    if status != "success":
+        # Redirect to Google social login if not connected or token issues
+        # The 'process=connect' parameter is important for allauth to link existing accounts
+        return redirect(reverse_lazy('google_login') + '?process=connect')
+
+    try:
+        # Fetch latest 10 messages from inbox
+        results = service.users().messages().list(userId='me', labelIds=['INBOX'], maxResults=10).execute()
+        messages_data = results.get('messages', [])
+        
+        emails = []
+        for msg in messages_data:
+            msg_detail = service.users().messages().get(userId='me', id=msg['id'], format='full').execute()
+            headers = msg_detail['payload']['headers']
+            
+            subject = next((h['value'] for h in headers if h['name'] == 'Subject'), 'No Subject')
+            sender = next((h['value'] for h in headers if h['name'] == 'From'), 'Unknown Sender')
+            date = next((h['value'] for h in headers if h['name'] == 'Date'), 'No Date')
+
+            # Try to get snippet or body
+            snippet = msg_detail.get('snippet', '')
+            
+            emails.append({
+                'id': msg['id'],
+                'subject': subject,
+                'sender': sender,
+                'timestamp': date,
+                'snippet': snippet,
+            })
+        
+        return render(request, 'adminportal/emails.html', {'emails': emails})
+
+    except HttpError as error:
+        messages.error(request, f"An error occurred while fetching emails: {error}")
+        # If it's an authorization error, prompt to reconnect
+        if error.resp.status == 401:
+            messages.error(request, "Authorization error. Please reconnect your Google account.")
+            return redirect(reverse_lazy('google_login') + '?process=connect')
+        return render(request, 'adminportal/emails.html', {'emails': [], 'error': str(error)})
+    except Exception as e:
+        messages.error(request, f"An unexpected error occurred: {e}")
+        return render(request, 'adminportal/emails.html', {'emails': [], 'error': str(e)})
+
+@user_passes_test(is_admin)
+@login_required
+def compose_email_view(request):
+    if request.method == 'POST':
+        to = request.POST.get('to')
+        subject = request.POST.get('subject')
+        body = request.POST.get('body')
+
+        if not all([to, subject, body]):
+            messages.error(request, "All fields (To, Subject, Body) are required.")
+            return redirect('adminportal:emails') # Or render compose form with errors
+
+        service, status = get_gmail_service(request)
+        if status != "success":
+            return redirect(reverse_lazy('google_login') + '?process=connect')
+
+        try:
+            message = MIMEText(body)
+            message['to'] = to
+            message['from'] = request.user.email # Or the Gmail account's email
+            message['subject'] = subject
+            
+            raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode()
+            
+            send_message = service.users().messages().send(
+                userId='me', 
+                body={'raw': raw_message}
+            ).execute()
+            
+            messages.success(request, "Email sent successfully!")
+            return redirect('adminportal:emails')
+        except HttpError as error:
+            messages.error(request, f"An error occurred while sending email: {error}")
+            if error.resp.status == 401:
+                messages.error(request, "Authorization error. Please reconnect your Google account.")
+                return redirect(reverse_lazy('google_login') + '?process=connect')
+            return redirect('adminportal:emails')
+        except Exception as e:
+            messages.error(request, f"An unexpected error occurred while composing email: {e}")
+            return redirect('adminportal:emails')
+    
+    # For GET request, render the compose form
+    return render(request, 'adminportal/compose_email.html')
+
+@user_passes_test(is_admin)
+@login_required
+def reply_email_view(request, message_id):
+    service, status = get_gmail_service(request)
+    if status != "success":
+        return redirect(reverse_lazy('google_login') + '?process=connect')
+
+    original_message = None
+    try:
+        original_message = service.users().messages().get(userId='me', id=message_id, format='full').execute()
+    except HttpError as error:
+        messages.error(request, f"Error fetching original message: {error}")
+        return redirect('adminportal:emails')
+
+    if request.method == 'POST':
+        body = request.POST.get('body')
+        if not body:
+            messages.error(request, "Reply body cannot be empty.")
+            return redirect('adminportal:emails') # Or render reply form with errors
+
+        try:
+            headers = original_message['payload']['headers']
+            
+            # Extract necessary headers for reply
+            to_email = next((h['value'] for h in headers if h['name'] == 'From'), '')
+            subject = next((h['value'] for h in headers if h['name'] == 'Subject'), 'No Subject')
+            message_id_header = next((h['value'] for h in headers if h['name'] == 'Message-ID'), '')
+            references_header = next((h['value'] for h in headers if h['name'] == 'References'), '')
+
+            # Prepend 'Re:' to subject if not already present
+            if not subject.lower().startswith('re:'):
+                subject = 'Re: ' + subject
+
+            message = MIMEText(body)
+            message['to'] = to_email
+            message['from'] = request.user.email # Or the Gmail account's email
+            message['subject'] = subject
+            message['In-Reply-To'] = message_id_header
+            message['References'] = f"{references_header} {message_id_header}".strip()
+            
+            raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode()
+            
+            send_message = service.users().messages().send(
+                userId='me', 
+                body={'raw': raw_message}
+            ).execute()
+            
+            messages.success(request, "Reply sent successfully!")
+            return redirect('adminportal:emails')
+        except HttpError as error:
+            messages.error(request, f"An error occurred while sending reply: {error}")
+            if error.resp.status == 401:
+                messages.error(request, "Authorization error. Please reconnect your Google account.")
+                return redirect(reverse_lazy('google_login') + '?process=connect')
+            return redirect('adminportal:emails')
+        except Exception as e:
+            messages.error(request, f"An unexpected error occurred while replying: {e}")
+            return redirect('adminportal:emails')
+    
+    # For GET request, render the reply form with original message details
+    context = {
+        'message_id': message_id,
+        'original_message': original_message,
+        'original_subject': next((h['value'] for h in original_message['payload']['headers'] if h['name'] == 'Subject'), 'No Subject'),
+        'original_sender': next((h['value'] for h in original_message['payload']['headers'] if h['name'] == 'From'), 'Unknown Sender'),
+    }
+    return render(request, 'adminportal/reply_email.html', context)
 
 @user_passes_test(is_admin)
 @require_POST

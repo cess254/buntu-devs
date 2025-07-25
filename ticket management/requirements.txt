@@ -3,4 +3,6 @@ django-crispy-forms
 crispy-bootstrap5
 mssql-django
 pillow
-
+google-api-python-client
+google-auth-oauthlib
+django-allauth

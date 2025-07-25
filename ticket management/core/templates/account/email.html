@@ -1,0 +1,93 @@
+{% extends "account/base_manage_email.html" %}
+{% load allauth i18n %}
+{% block head_title %}
+    {% trans "Email Addresses" %}
+{% endblock head_title %}
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <h1 class="mb-4">{% trans "Email Addresses" %}</h1>
+
+            {% if emailaddresses %}
+                <p class="lead">{% trans 'The following email addresses are associated with your account:' %}</p>
+                {% url 'account_email' as email_url %}
+                {% element form form=form action=email_url method="post" class="mb-4" %}
+                    {% slot body %}
+                        {% csrf_token %}
+                        <ul class="list-group mb-3">
+                            {% for radio in emailaddress_radios %}
+                                {% with emailaddress=radio.emailaddress %}
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="email" id="{{ radio.id }}" value="{{ emailaddress.email }}" {% if radio.checked %}checked{% endif %}>
+                                            <label class="form-check-label" for="{{ radio.id }}">
+                                                {{ emailaddress.email }}
+                                            </label>
+                                        </div>
+                                        <div>
+                                            {% if emailaddress.verified %}
+                                                <span class="badge bg-success me-1">{% translate "Verified" %}</span>
+                                            {% else %}
+                                                <span class="badge bg-warning text-dark me-1">{% translate "Unverified" %}</span>
+                                            {% endif %}
+                                            {% if emailaddress.primary %}
+                                                <span class="badge bg-primary">{% translate "Primary" %}</span>
+                                            {% endif %}
+                                        </div>
+                                    </li>
+                                {% endwith %}
+                            {% endfor %}
+                        </ul>
+                    {% endslot %}
+                    {% slot actions %}
+                        <button type="submit" name="action_primary" class="btn btn-primary me-2">
+                            {% trans 'Make Primary' %}
+                        </button>
+                        <button type="submit" name="action_send" class="btn btn-secondary me-2">
+                            {% trans 'Re-send Verification' %}
+                        </button>
+                        <button type="submit" name="action_remove" class="btn btn-danger">
+                            {% trans 'Remove' %}
+                        </button>
+                    {% endslot %}
+                {% endelement %}
+            {% else %}
+                {% include "account/snippets/warn_no_email.html" %}
+            {% endif %}
+
+            {% if can_add_email %}
+                <h2 class="mt-5 mb-3">{% trans "Add Email Address" %}</h2>
+                {% url 'account_email' as action_url %}
+                {% element form form=form method="post" action=action_url %}
+                    {% slot body %}
+                        {% csrf_token %}
+                        {% element fields form=form %}
+                        {% endelement %}
+                    {% endslot %}
+                    {% slot actions %}
+                        <button name="action_add" type="submit" class="btn btn-success">
+                            {% trans "Add Email" %}
+                        </button>
+                    {% endslot %}
+                {% endelement %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock content %}
+{% block extra_body %}
+    <script type="text/javascript">
+(function() {
+  var message = "{% trans 'Do you really want to remove the selected email address?' %}";
+  var actions = document.getElementsByName('action_remove');
+  if (actions.length) {
+    actions[0].addEventListener("click", function(e) {
+      if (! confirm(message)) {
+        e.preventDefault();
+      }
+    });
+  }
+})();
+    </script>
+{% endblock extra_body %}
