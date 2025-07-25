@@ -1,6 +1,3 @@
-
-
-
 /* Notification read/unread styles */
 .notification-unread {
   background-color: #e9f7ef;
@@ -48,10 +45,27 @@
 
 .sidebar.collapsed .nav-link {
   justify-content: center; /* Center icons when collapsed */
+  padding: 0; /* Remove all padding */
+  width: 40px; /* Set fixed width for icon */
+  height: 40px; /* Set fixed height for icon */
+  display: flex; /* Ensure flex properties apply */
+  align-items: center; /* Center vertically */
+  background-color: transparent !important; /* Ensure no background */
+  border-radius: 0 !important; /* Remove any border-radius */
+}
+
+.sidebar.collapsed .nav-link:hover {
+  background-color: transparent !important; /* Ensure no background on hover when collapsed */
+}
+
+.sidebar.collapsed .nav-link.active {
+  background-color: transparent !important; /* Remove background for active links when sidebar is collapsed */
 }
 
 .sidebar.collapsed .nav-link i {
   margin-right: 0; /* Remove margin for icons */
+  background-color: transparent !important; /* Ensure no background on icons when collapsed */
+  border-radius: 0 !important; /* Remove any border-radius */
 }
 
 .sidebar.collapsed .sidebar-brand {
@@ -116,8 +130,8 @@
 .sidebar .dropdown-menu.position-static {
   z-index: 1;
   margin-bottom: 80px;
-  pointer-events: auto; /* Prevent Tickets dropdown from closing on link click */
-  background-color: #0f172a; /* Dark navy */
+  pointer-events: auto; 
+  background-color: #0f172a; 
   border-radius: 12px; /* Rounded corners for dropdown */
   padding: 0.5rem 0; /* Compact padding */
   box-shadow: 0 5px 20px rgba(0,0,0,0.1); /* Softer shadow */
@@ -533,9 +547,34 @@ body {
   border: 1px solid #e2e8f0; /* Light grey */
 }
 
+/* Dashboard icon square styling */
+.icon-square {
+  background-color: transparent !important;
+  border-radius: 0 !important;
+}
 
+.icon-square i {
+  color: #ffffff; /* Changed to white to match text-white class on icons */
+}
 
 /* Ensure consistent font-family */
 h1, h2, h3, h4, h5, h6, .navbar, .sidebar, body {
   font-family: 'Inter', sans-serif;
 }
+
+/* Custom icon colors for dashboard cards */
+.icon-card-total-tickets { color: #0d6efd !important; } /* Blue */
+.icon-card-completed-tickets { color: #28a745 !important; } /* Green */
+.icon-card-pending-tickets { color: #ffc107 !important; } /* Yellow */
+.icon-card-high-priority-tickets { color: #dc3545 !important; } /* Red */
+
+/* Custom icon colors for client cards */
+.icon-client-total-clients { color: #0d6efd !important; } /* Blue */
+.icon-client-total-tickets { color: #17a2b8 !important; } /* Cyan */
+.icon-client-avg-tickets { color: #28a745 !important; } /* Green */
+
+/* Custom icon colors for employee cards */
+.icon-employee-total-employees { color: #0d6efd !important; } /* Blue */
+.icon-employee-total-tickets { color: #28a745 !important; } /* Green */
+.icon-employee-avg-tickets { color: #17a2b8 !important; } /* Cyan */
+.icon-employee-top-performer { color: #ffc107 !important; } /* Yellow */
