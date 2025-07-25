@@ -9,6 +9,16 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.contrib.auth.hashers import make_password
+import secrets
+import string
+from django.template.loader import render_to_string # For rendering email templates
+from django.core.mail import EmailMessage # For sending HTML emails
+from django.contrib.auth.tokens import default_token_generator # For password reset token
+from django.utils.encoding import force_bytes # For encoding user ID
+from django.utils.http import urlsafe_base64_encode # For encoding user ID
+from django.urls import reverse # For generating URLs
+from django.conf import settings # For accessing SITE_URL or similar setting
 
 
 def is_admin(user):
@@ -75,22 +85,100 @@ def add_client(request):
         name = request.POST.get('name')
         email = request.POST.get('email')
         phone = request.POST.get('phone')
-        # Removed company from request.POST
-        if name and email and phone: # Updated condition
-            Client.objects.create(name=name, email=email, phone=phone) # Removed company
-            messages.success(request, f"Client '{name}' was successfully added.")
+
+        if not (name and email and phone):
+            messages.error(request, "Please fill in all required fields (Name, Email, Phone).")
+            return redirect('adminportal:clients')
+
+        if User.objects.filter(email=email).exists():
+            messages.error(request, "A user with this email already exists.")
+            return redirect('adminportal:clients')
+
+        # Generate a random password for the new client
+        characters = string.ascii_letters + string.digits + string.punctuation
+        default_password = ''.join(secrets.choice(characters) for i in range(12)) # 12-character random password
+
+        # Create the User object for the client
+        user = User.objects.create(
+            email=email,
+            username=name, # Using client name as username
+            role='client',
+            password=make_password(default_password),
+        )
+        user.save()
+
+        # Create the Client object
+        Client.objects.create(name=name, email=email, phone=phone)
+        
+        # Generate password reset link
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = default_token_generator.make_token(user)
+        # Assuming your password reset URL is named 'password_reset_confirm' in core/urls.py
+        # You might need to adjust this URL name based on your project's actual URL configuration
+        reset_password_path = reverse('password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
+        # Construct the full URL. Replace 'http://127.0.0.1:8000' with your actual domain in production
+        # Consider adding SITE_URL to your settings.py for production
+        reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
+
+        # Render email content from template
+        email_subject = "Welcome to Our Service - Your New Account Details"
+        email_html_content = render_to_string('emails/client_welcome.html', {
+            'client_name': name,
+            'client_email': email,
+            'default_password': default_password,
+            'reset_password_url': reset_password_url,
+        })
+
+        # Send email
+        try:
+            email_message = EmailMessage(
+                email_subject,
+                email_html_content,
+                settings.DEFAULT_FROM_EMAIL, # Ensure this is set in settings.py
+                [email],
+            )
+            email_message.content_subtype = "html" # Main content is now HTML
+            email_message.send()
+            messages.success(request, f"Client '{name}' was successfully added. An email with login details has been sent to {email}.")
+        except Exception as e:
+            messages.error(request, f"Client '{name}' was added, but failed to send welcome email: {e}")
+
         return redirect('adminportal:clients')
 
 @user_passes_test(is_admin)
 def edit_client(request):
     if request.method == 'POST':
-        client = get_object_or_404(Client, id=request.POST['client_id'])
-        client.name = request.POST['name']
-        client.email = request.POST['email']
-        client.phone = request.POST['phone']
-        # Removed client.company update
+        client_id = request.POST.get('client_id')
+        client = get_object_or_404(Client, id=client_id)
+        user = get_object_or_404(User, email=client.email) # Assuming client email is unique and links to user
+
+        client.name = request.POST.get('name')
+        client.email = request.POST.get('email')
+        client.phone = request.POST.get('phone')
         client.save()
-        messages.success(request, "Client updated successfully.")
+
+        # Update associated User object's fields
+        user.username = client.name
+        user.email = client.email
+        user.save()
+
+        # Handle password update if provided
+        password = request.POST.get('password')
+        confirm_password = request.POST.get('confirm_password')
+
+        if password or confirm_password: # If either field is provided, attempt password change
+            if password != confirm_password:
+                messages.error(request, "New passwords do not match.")
+                return redirect('adminportal:clients')
+            if password: # Only update if password field is not empty
+                user.set_password(password)
+                user.save()
+                messages.success(request, "Client and password updated successfully.")
+            else:
+                messages.warning(request, "Password fields were provided but new password was empty. Password not changed.")
+        else:
+            messages.success(request, "Client updated successfully.")
+            
     return redirect('adminportal:clients')
 
 @user_passes_test(is_admin)

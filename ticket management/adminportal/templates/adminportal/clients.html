@@ -140,6 +140,10 @@
             <label for="phone" class="form-label">Phone</label>
             <input type="text" class="form-control" id="phone" name="phone" required>
           </div>
+          <!-- Password fields for new client - will be auto-generated -->
+          <div class="mb-3">
+            <p class="text-muted">A default password will be generated for the new client.</p>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -173,6 +177,15 @@
           <div class="mb-3">
             <label for="edit-phone" class="form-label">Phone</label>
             <input type="text" class="form-control" id="edit-phone" name="phone" required>
+          </div>
+          <!-- Optional Password fields for editing client -->
+          <div class="mb-3">
+            <label for="edit-password" class="form-label">New Password (optional)</label>
+            <input type="password" class="form-control" id="edit-password" name="password">
+          </div>
+          <div class="mb-3">
+            <label for="edit-confirm-password" class="form-label">Confirm New Password</label>
+            <input type="password" class="form-control" id="edit-confirm-password" name="confirm_password">
           </div>
         </div>
         <div class="modal-footer">
