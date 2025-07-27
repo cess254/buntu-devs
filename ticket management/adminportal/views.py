@@ -612,6 +612,35 @@ def search_all(request):
     })
 
 @user_passes_test(is_admin)
+def global_search_results_view(request):
+    query = request.GET.get('q', '').strip()
+    tickets = []
+    clients = []
+    employees = []
+
+    if query:
+        tickets = Ticket.objects.filter(
+            Q(title__icontains=query) | Q(description__icontains=query)
+        ).order_by('-created_at')[:20] # Limit results for full page
+        
+        clients = Client.objects.filter(
+            Q(name__icontains=query) | Q(email__icontains=query)
+        ).order_by('name')[:20]
+        
+        employees = User.objects.filter(
+            Q(username__icontains=query) | Q(email__icontains=query),
+            role='employee'
+        ).order_by('username')[:20]
+
+    context = {
+        'search_query': query,
+        'tickets': tickets,
+        'clients': clients,
+        'employees': employees,
+    }
+    return render(request, 'adminportal/global_search_results.html', context)
+
+@user_passes_test(is_admin)
 @login_required
 def settings_view(request):
     system_settings_instance, created = SystemSetting.objects.get_or_create(pk=1) # Assuming a single SystemSetting instance

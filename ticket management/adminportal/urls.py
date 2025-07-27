@@ -31,6 +31,7 @@ urlpatterns = [
     path('settings/', views.settings_view, name='settings'),
     
     path('search/', views.global_search, name='global_search'),
+    path('search-results/', views.global_search_results_view, name='global_search_results'),
     path('notifications/', views.notifications_view, name='notifications'),
     path('messages/', views.messages_view, name='messages'),
     path('emails/', views.emails_view, name='emails'),
