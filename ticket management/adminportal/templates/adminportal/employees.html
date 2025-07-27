@@ -133,14 +133,18 @@
               </button>
               <form action="{% url 'adminportal:toggle_employee_status' employee.id %}" method="POST" class="d-inline">
                 {% csrf_token %}
-                <input type="hidden" name="status" value="{% if employee.status == 'Active' %}inactive{% else %}active{% endif %}">
-                <button type="submit" class="btn btn-sm btn-outline-secondary me-2" title="Toggle Status">
-                  {% if employee.status == 'Active' %}
+                {% if employee.status == 'active' %}
+                  <button type="button" class="btn btn-success me-2" title="Deactivate Employee"
+                     data-bs-toggle="modal" data-bs-target="#confirmDeactivateEmployeeModal"
+                     data-id="{{ employee.id }}" data-name="{{ employee.username }}">
                     <i class="bi bi-toggle-on"></i>
-                  {% else %}
+                  </button>
+                {% else %}
+                  <input type="hidden" name="status" value="active">
+                  <button type="submit" class="btn btn-outline-secondary me-2" title="Activate Employee">
                     <i class="bi bi-toggle-off"></i>
-                  {% endif %}
-                </button>
+                  </button>
+                {% endif %}
               </form>
               <button type="button" class="btn btn-sm btn-outline-danger" title="Delete" data-bs-toggle="modal"
                  data-bs-target="#deleteEmployeeModal"
@@ -216,16 +220,45 @@
             <label for="edit-email" class="form-label">Email</label>
             <input type="email" class="form-control" name="email" id="edit-email" required>
           </div>
+          <div class="mb-3">
+            <label for="edit-specialization" class="form-label">Specialization</label>
+            <input type="text" class="form-control" name="specialization" id="edit-specialization" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit-status" class="form-label">Status</label>
+            <select class="form-select" name="status" id="edit-status" required>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
           <input type="hidden" name="role" value="employee">
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Add Employee</button>
-        </div>
         </div>
         <div class="modal-footer">
           <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
           <button class="btn btn-primary" type="submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Deactivate Employee Modal -->
+<div class="modal fade" id="confirmDeactivateEmployeeModal" tabindex="-1" aria-labelledby="confirmDeactivateEmployeeModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="" id="deactivate-employee-form">
+        {% csrf_token %}
+        <input type="hidden" name="status" value="inactive">
+        <div class="modal-header">
+          <h5 class="modal-title" id="confirmDeactivateEmployeeModalLabel">Confirm Deactivation</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>Caution: Setting employee <strong id="deactivate-employee-name"></strong> to inactive will restrict them from accessing the portal.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger">Confirm</button>
         </div>
       </form>
     </div>
@@ -282,6 +315,17 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('edit-email').value = employeeEmail;
     document.getElementById('edit-specialization').value = employeeSpecialization;
     document.getElementById('edit-status').value = employeeStatus;
+  });
+
+  // Deactivate employee modal pre-fill functionality
+  const confirmDeactivateEmployeeModal = document.getElementById('confirmDeactivateEmployeeModal');
+  confirmDeactivateEmployeeModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+    const employeeId = button.getAttribute('data-id');
+    const employeeName = button.getAttribute('data-name');
+    const form = document.getElementById('deactivate-employee-form');
+    form.action = `/admin/toggle-employee-status/${employeeId}/`;
+    document.getElementById('deactivate-employee-name').textContent = employeeName;
   });
 });
 

@@ -164,6 +164,11 @@ def edit_client(request):
         client = get_object_or_404(Client, id=client_id)
         user = get_object_or_404(User, email=client.email) # Assuming client email is unique and links to user
 
+        # Store old values for comparison BEFORE updating the client object
+        old_client_name = client.name
+        old_client_email = client.email
+        old_client_phone = client.phone
+
         client.name = request.POST.get('name')
         client.email = request.POST.get('email')
         client.phone = request.POST.get('phone')
@@ -174,30 +179,54 @@ def edit_client(request):
         user.email = client.email
         user.save()
 
-        # Handle password update if provided
-        password = request.POST.get('password')
-        confirm_password = request.POST.get('confirm_password')
+        messages.success(request, "Client updated successfully.")
 
-        if password or confirm_password: # If either field is provided, attempt password change
-            if password != confirm_password:
-                messages.error(request, "New passwords do not match.")
-                return redirect('adminportal:clients')
-            if password: # Only update if password field is not empty
-                user.set_password(password)
-                user.save()
-                messages.success(request, "Client and password updated successfully.")
-            else:
-                messages.warning(request, "Password fields were provided but new password was empty. Password not changed.")
-        else:
-            messages.success(request, "Client updated successfully.")
+        # Prepare and send email notification if details changed
+        changed_details = []
+        if old_client_name != client.name:
+            changed_details.append(f"Name: From '{old_client_name}' to '{client.name}'")
+        if old_client_email != client.email:
+            changed_details.append(f"Email: From '{old_client_email}' to '{client.email}'")
+        if old_client_phone != client.phone:
+            changed_details.append(f"Phone: From '{old_client_phone}' to '{client.phone}'")
+
+        if changed_details:
+            email_subject = "Your Client Account Details Have Been Updated"
+            email_html_content = render_to_string('emails/client_details_changed.html', {
+                'client_name': client.name,
+                'changed_details': changed_details,
+                'timestamp': timezone.now(),
+            })
+
+            try:
+                email_message = EmailMessage(
+                    email_subject,
+                    email_html_content,
+                    settings.DEFAULT_FROM_EMAIL,
+                    [client.email], # Send to the new email if it changed
+                )
+                email_message.content_subtype = "html"
+                email_message.send()
+                messages.info(request, "Client update notification email sent.")
+            except Exception as e:
+                messages.error(request, f"Failed to send client update notification email: {e}")
             
     return redirect('adminportal:clients')
 
 @user_passes_test(is_admin)
 def delete_client(request, client_id):
     client = get_object_or_404(Client, id=client_id)
-    client.delete()
-    messages.success(request, "Client deleted successfully.")
+    # Find the associated User object and delete it
+    try:
+        user = User.objects.get(email=client.email, role='client')
+        user.delete()
+        messages.success(request, f"Client '{client.name}' and associated user deleted successfully.")
+    except User.DoesNotExist:
+        messages.warning(request, f"Client '{client.name}' deleted, but no associated user found.")
+    except Exception as e:
+        messages.error(request, f"Error deleting associated user for client '{client.name}': {e}")
+    
+    client.delete() # Delete the Client object itself
     return redirect('adminportal:clients')
 
 @user_passes_test(is_admin)
@@ -292,26 +321,37 @@ def delete_employee(request, employee_id):
         messages.success(request, f'Employee {employee_name} has been deleted successfully.')
     return redirect('adminportal:employees')
 
+@user_passes_test(is_admin)
 def edit_employee(request):
     if request.method == 'POST':
         employee_id = request.POST.get('employee_id')
         employee = get_object_or_404(User, id=employee_id, role='employee')
+        
         employee.username = request.POST.get('name')
         employee.email = request.POST.get('email')
         employee.specialization = request.POST.get('specialization')
-        employee.status = request.POST.get('status')
+        
+        # Ensure status is not None before assigning
+        new_status = request.POST.get('status')
+        if new_status in ['active', 'inactive']: # Validate status value
+            employee.status = new_status
+        else:
+            messages.error(request, 'Invalid status provided for employee.')
+            return redirect('adminportal:employees') # Or handle as appropriate
+
         employee.save()
         messages.success(request, 'Employee updated successfully!')
         return redirect('adminportal:employees')
 
+@user_passes_test(is_admin)
 def toggle_employee_status(request, employee_id):
     if request.method == 'POST':
         employee = get_object_or_404(User, id=employee_id, role='employee')
         new_status = request.POST.get('status')
         if new_status in ['active', 'inactive']:
-            employee.status = new_status.capitalize()
+            employee.status = new_status.lower() # Ensure status is saved in lowercase
             employee.save()
-            messages.success(request, f'Employee status updated to {employee.status}.')
+            messages.success(request, f'Employee status updated to {employee.status.capitalize()}.')
         else:
             messages.error(request, 'Invalid status provided.')
     return redirect('adminportal:employees')
@@ -406,7 +446,6 @@ def create_ticket(request):
         title = request.POST.get('title')
         description = request.POST.get('description')
         priority = request.POST.get('priority')
-        status = request.POST.get('status')
         deadline = request.POST.get('deadline')
         client_id = request.POST.get('client')
         technician_id = request.POST.get('technician')
@@ -414,7 +453,7 @@ def create_ticket(request):
             title=title,
             description=description,
             priority=priority,
-            status=status,
+            status='pending', # Set status to pending by default
             deadline=deadline if deadline else None,
             client=get_object_or_404(Client, id=client_id),
             creator=request.user

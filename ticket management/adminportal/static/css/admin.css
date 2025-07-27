@@ -406,7 +406,7 @@ body {
 /* Table styling */
 .table {
   border-radius: 0.5rem;
-  overflow: hidden;
+  /* Removed overflow: hidden to allow dropdowns to be visible */
   box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
 }
 
