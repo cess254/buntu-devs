@@ -144,6 +144,7 @@ class MessageThread(models.Model):
 class Message(models.Model):
     thread = models.ForeignKey('MessageThread', on_delete=models.CASCADE, null=True, blank=True)
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='sent_messages')
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='received_messages', null=True, blank=True) # Added recipient field
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     is_read = models.BooleanField(default=False)
@@ -187,8 +188,6 @@ class SystemSetting(models.Model):
     maintenance_mode = models.BooleanField(default=False)
     working_hours_start = models.TimeField(null=True, blank=True)
     working_hours_end = models.TimeField(null=True, blank=True)
-    admin_smtp_use_tls = models.BooleanField(default=False, null=True, blank=True) # Temporarily re-adding for migration fix
-    system_smtp_use_tls = models.BooleanField(default=False, null=True, blank=True) # Temporarily re-adding for migration fix
 
     def __str__(self):
         return self.system_name

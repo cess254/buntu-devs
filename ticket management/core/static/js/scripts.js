@@ -80,11 +80,6 @@ document.addEventListener("DOMContentLoaded", function () {
                   const modalInstance = bootstrap.Modal.getInstance(modalEl);
                   if (modalInstance) modalInstance.hide();
 
-                  // Clean up blur/backdrop
-                  document.querySelectorAll(".modal-backdrop").forEach(el => el.remove());
-                  document.body.classList.remove("modal-open");
-                  document.body.style.overflow = "";
-
                   // Show flash message
                   if (data.message) {
                     showToast(data.message, "success");
@@ -126,23 +121,35 @@ document.addEventListener("DOMContentLoaded", function () {
     const bsToast = new bootstrap.Toast(toast, { delay: 3000 });
     bsToast.show();
   }
-});
 
+  // Sidebar toggle logic
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  const sidebar = document.getElementById('sidebar');
+  const mainContent = document.getElementById('mainContent');
 
-window.addEventListener('pageshow', function () {
-  document.body.classList.remove('modal-open');
-  document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
-});
+  if (sidebarToggle && sidebar && mainContent) {
+    sidebarToggle.addEventListener('click', function () {
+      sidebar.classList.toggle('collapsed');
+      mainContent.classList.toggle('collapsed');
+    });
+  }
 
+  // Initialize tooltips
+  const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+  const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+    return new bootstrap.Tooltip(tooltipTriggerEl)
+  })
 
-//email setting togle js logic
-
- const enableEmail = document.getElementById('enableEmail');
+  // Email setting toggle logic
+  const enableEmail = document.getElementById('enableEmail');
   const notifyAssignment = document.getElementById('notifyAssignment');
   const notifyCompletion = document.getElementById('notifyCompletion');
 
-  enableEmail.addEventListener('change', function () {
-    const checked = this.checked;
-    notifyAssignment.checked = checked;
-    notifyCompletion.checked = checked;
-  });
+  if (enableEmail && notifyAssignment && notifyCompletion) {
+    enableEmail.addEventListener('change', function () {
+      const checked = this.checked;
+      notifyAssignment.checked = checked;
+      notifyCompletion.checked = checked;
+    });
+  }
+});

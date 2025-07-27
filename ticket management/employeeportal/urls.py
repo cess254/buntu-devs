@@ -18,5 +18,6 @@ urlpatterns = [
     path('profile/', views.profile_view, name='profile'),
     path('settings/email/', views.email_notification_settings, name='email_settings'),
     path('settings/', views.settings_view, name='settings'),
-   
+    path('global-search/', views.global_search_results, name='global_search_results'),
+    path('notifications/mark-read/<int:pk>/', views.mark_notification_read, name='mark_notification_read'),
 ]

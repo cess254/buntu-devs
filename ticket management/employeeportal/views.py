@@ -14,11 +14,14 @@ def employee_dashboard(request):
     completed_tickets = Ticket.objects.filter(technician=request.user, status='completed').count()
     pending_tickets = Ticket.objects.filter(technician=request.user, status='pending').count()
     high_priority = Ticket.objects.filter(technician=request.user, priority='high').count()
+    from core.models import User
+    admins = User.objects.filter(role='admin')
 
-    return render(request, 'employeeportal/base.html', {
+    return render(request, 'employeeportal/employee_dashboard.html', {
         'completed_count': completed_tickets,
         'pending_count': pending_tickets,
-        'high_priority_count': high_priority
+        'high_priority_count': high_priority,
+        'admins': admins,
     })
 
 
@@ -247,20 +250,21 @@ from django.contrib.auth.decorators import login_required
 
 @login_required
 def settings_view(request):
-    section = request.GET.get('section', 'general')
-
-    if request.method == 'POST' and section == 'email':
+    if request.method == 'POST':
+        # This part needs to be adapted based on which form is submitted.
+        # For now, assuming only email settings are handled via POST in this view.
+        # If other forms are introduced in partials, their POST handling will need to be added here.
         user = request.user
         user.email_notifications_enabled = 'enable_email' in request.POST
         user.notify_on_assignment = 'notify_assignment' in request.POST if user.email_notifications_enabled else False
         user.notify_on_completion = 'notify_completion' in request.POST if user.email_notifications_enabled else False
         user.save()
         messages.success(request, "✅ Email notification settings updated.")
-        return redirect(f"{request.path}?section=email")
+        # Redirect to the settings page, the active tab will be handled by JS
+        return redirect('employeeportal:settings')
 
     return render(request, 'employeeportal/settings.html', {
-        'section': section,
-        'user': request.user,  # ✅ Pass user to template for checkbox rendering
+        'user': request.user,
     })
 
 
@@ -314,3 +318,60 @@ def email_notification_settings(request):
         messages.success(request, "✅ Notification preferences updated.")
 
     return render(request, 'partials/email.html')  # or wherever your form lives
+
+
+from django.db.models import Q
+from core.models import Ticket, Client, User, Notification # Import User and Notification models
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+
+@login_required
+def global_search_results(request):
+    query = request.GET.get('q')
+    results = {
+        'tickets': [],
+        'clients': [],
+        'employees': []
+    }
+
+    if query:
+        # Search tickets
+        tickets = Ticket.objects.filter(
+            Q(title__icontains=query) |
+            Q(description__icontains=query) |
+            Q(client__name__icontains=query) |
+            Q(technician__username__icontains=query)
+        ).distinct()
+        results['tickets'] = tickets
+
+        # Search clients
+        clients = Client.objects.filter(
+            Q(name__icontains=query) |
+            Q(contact_person__icontains=query) |
+            Q(email__icontains=query)
+        ).distinct()
+        results['clients'] = clients
+
+        # Search employees (users with role 'employee')
+        employees = User.objects.filter(
+            Q(username__icontains=query) |
+            Q(email__icontains=query),
+            role='employee'
+        ).distinct()
+        results['employees'] = employees
+
+    return render(request, 'employeeportal/global_search_results.html', {
+        'query': query,
+        'results': results
+    })
+
+@require_POST
+@login_required
+def mark_notification_read(request, pk):
+    try:
+        notification = Notification.objects.get(pk=pk, recipient=request.user)
+        notification.is_read = True
+        notification.save()
+        return JsonResponse({'status': 'success'})
+    except Notification.DoesNotExist:
+        return JsonResponse({'status': 'error', 'message': 'Notification not found or unauthorized'}, status=404)

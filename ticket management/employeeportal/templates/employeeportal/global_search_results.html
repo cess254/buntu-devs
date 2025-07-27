@@ -1,0 +1,111 @@
+{% extends 'employeeportal/base.html' %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h3 class="mb-4">Global Search Results for "{{ query }}"</h3>
+
+    {% if results.tickets %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Tickets</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Client</th>
+                            <th>Technician</th>
+                            <th>Status</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ticket in results.tickets %}
+                        <tr>
+                            <td>{{ ticket.id }}</td>
+                            <td><a href="{% url 'employeeportal:ticket_detail' ticket.id %}">{{ ticket.title }}</a></td>
+                            <td>{{ ticket.client.name }}</td>
+                            <td>{{ ticket.technician.username }}</td>
+                            <td>{{ ticket.status }}</td>
+                            <td>{{ ticket.priority }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if results.clients %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">Clients</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Contact Person</th>
+                            <th>Email</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for client in results.clients %}
+                        <tr>
+                            <td>{{ client.id }}</td>
+                            <td>{{ client.name }}</td>
+                            <td>{{ client.contact_person }}</td>
+                            <td>{{ client.email }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if results.employees %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0">Employees</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for employee in results.employees %}
+                        <tr>
+                            <td>{{ employee.id }}</td>
+                            <td>{{ employee.username }}</td>
+                            <td>{{ employee.email }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not results.tickets and not results.clients and not results.employees %}
+    <div class="alert alert-info" role="alert">
+        No results found for "{{ query }}".
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
