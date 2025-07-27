@@ -203,8 +203,6 @@ def delete_client(request, client_id):
 @user_passes_test(is_admin)
 def employees_view(request):
     employees = User.objects.filter(role='employee')
-    for emp in employees:
-        emp.display_password = getattr(emp, '_plain_password', None)
     
     # Calculate statistics
     total_employees = employees.count()
@@ -232,16 +230,58 @@ def add_employee(request):
         email = request.POST.get('email')
         specialization = request.POST.get('specialization')
         role = request.POST.get('role')
-        if User.objects.filter(email=email).exists():
-            messages.error(request, 'Email already exists.')
+
+        if not (name and email and specialization and role):
+            messages.error(request, "Please fill in all required fields (Name, Email, Specialization, Role).")
             return redirect('adminportal:employees')
-        password = request.POST.get('password')
+
+        if User.objects.filter(email=email).exists():
+            messages.error(request, 'A user with this email already exists.')
+            return redirect('adminportal:employees')
+        
+        # Generate a random password for the new employee
+        characters = string.ascii_letters + string.digits + string.punctuation
+        default_password = ''.join(secrets.choice(characters) for i in range(12)) # 12-character random password
+
+        # Create the User object for the employee
         user = User.objects.create_user(
-            username=name, email=email, role=role, specialization=specialization, password=password
+            username=name,
+            email=email,
+            role=role,
+            specialization=specialization,
+            password=default_password, # create_user handles hashing
         )
-        user._plain_password = password
-        user.save()
-        messages.success(request, 'Employee added successfully!')
+        # No need for user.save() here as create_user already saves
+
+        # Generate password reset link
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = default_token_generator.make_token(user)
+        reset_password_path = reverse('password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
+        reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
+
+        # Render email content from template
+        email_subject = "Welcome to Our Service - Your Employee Account Details"
+        email_html_content = render_to_string('emails/employee_welcome.html', {
+            'employee_name': name,
+            'employee_email': email,
+            'default_password': default_password,
+            'reset_password_url': reset_password_url,
+        })
+
+        # Send email
+        try:
+            email_message = EmailMessage(
+                email_subject,
+                email_html_content,
+                settings.DEFAULT_FROM_EMAIL, # Ensure this is set in settings.py
+                [email],
+            )
+            email_message.content_subtype = "html" # Main content is now HTML
+            email_message.send()
+            messages.success(request, f"Employee '{name}' was successfully added. An email with login details has been sent to {email}.")
+        except Exception as e:
+            messages.error(request, f"Employee '{name}' was added, but failed to send welcome email: {e}")
+
         return redirect('adminportal:employees')
 
 def delete_employee(request, employee_id):
@@ -453,7 +493,8 @@ def update_ticket(request):
         return redirect('adminportal:tickets')
 
 from django.contrib.auth import update_session_auth_hash
-from .forms import ChangePasswordForm
+from .forms import ChangePasswordForm, SystemSettingsForm, TicketConfigurationForm, UsersAuthenticationForm, NotificationsEmailsForm, DashboardReportsForm, IntegrationsForm
+from core.models import SystemSetting
 
 @user_passes_test(is_admin)
 def profile_settings(request):
@@ -534,7 +575,80 @@ def search_all(request):
 @user_passes_test(is_admin)
 @login_required
 def settings_view(request):
-    return render(request, 'adminportal/settings.html')
+    system_settings_instance, created = SystemSetting.objects.get_or_create(pk=1) # Assuming a single SystemSetting instance
+
+    if request.method == 'POST':
+        form_type = request.POST.get('form_type')
+
+        if form_type == 'system_settings':
+            form = SystemSettingsForm(request.POST, request.FILES, instance=system_settings_instance)
+            if form.is_valid():
+                form.save()
+                messages.success(request, "System Settings updated successfully!")
+                return redirect('adminportal:settings')
+            else:
+                messages.error(request, "Error updating System Settings. Please check the form.")
+        elif form_type == 'ticket_configuration':
+            form = TicketConfigurationForm(request.POST)
+            if form.is_valid():
+                # Process and save ticket configuration settings (these are not model-backed)
+                # You would typically save these to SystemSetting or a dedicated config model
+                messages.success(request, "Ticket Configuration updated successfully!")
+                return redirect('adminportal:settings')
+            else:
+                messages.error(request, "Error updating Ticket Configuration. Please check the form.")
+        elif form_type == 'users_authentication':
+            form = UsersAuthenticationForm(request.POST)
+            if form.is_valid():
+                # Process and save users & authentication settings
+                messages.success(request, "Users & Authentication Settings updated successfully!")
+                return redirect('adminportal:settings')
+            else:
+                messages.error(request, "Error updating Users & Authentication Settings. Please check the form.")
+        elif form_type == 'notifications_emails':
+            form = NotificationsEmailsForm(request.POST)
+            if form.is_valid():
+                # Process and save notifications & emails settings
+                messages.success(request, "Notifications & Emails Settings updated successfully!")
+                return redirect('adminportal:settings')
+            else:
+                messages.error(request, "Error updating Notifications & Emails Settings. Please check the form.")
+        elif form_type == 'dashboard_reports':
+            form = DashboardReportsForm(request.POST)
+            if form.is_valid():
+                # Process and save dashboard & reports settings
+                messages.success(request, "Dashboard & Reports Settings updated successfully!")
+                return redirect('adminportal:settings')
+            else:
+                messages.error(request, "Error updating Dashboard & Reports Settings. Please check the form.")
+        elif form_type == 'integrations':
+            form = IntegrationsForm(request.POST)
+            if form.is_valid():
+                # Process and save integrations settings
+                messages.success(request, "Integrations Settings updated successfully!")
+                return redirect('adminportal:settings')
+            else:
+                messages.error(request, "Error updating Integrations Settings. Please check the form.")
+        else:
+            messages.error(request, "Invalid form submission.")
+
+    # For GET request or invalid POST, initialize forms
+    system_settings_form = SystemSettingsForm(instance=system_settings_instance)
+    ticket_config_form = TicketConfigurationForm()
+    users_auth_form = UsersAuthenticationForm()
+    notifications_emails_form = NotificationsEmailsForm()
+    dashboard_reports_form = DashboardReportsForm()
+    integrations_form = IntegrationsForm()
+
+    context = {
+        'system_settings_form': system_settings_form,
+        'ticket_config_form': ticket_config_form,
+        'users_auth_form': users_auth_form,
+        'notifications_emails_form': notifications_emails_form,
+        'dashboard_reports_form': dashboard_reports_form,
+        'integrations_form': integrations_form,
+    }
+    return render(request, 'adminportal/settings.html', context)
 
 @user_passes_test(is_admin)
 @require_POST

@@ -201,13 +201,30 @@ table tr:hover, .table-hover tbody tr:hover {
 
 
 /* New styles for modern look */
-html, body {
-  overflow-x: hidden; /* Prevent horizontal scrolling */
+html {
+  height: 100%; /* Ensure html takes full height */
 }
 
 body {
   font-family: 'Inter', sans-serif;
   background-color: #f0f2f5;
+  min-height: 100vh; /* Ensure body takes full viewport height */
+  display: flex; /* Enable flexbox for main layout */
+  overflow-x: hidden; /* Prevent horizontal scrolling */
+}
+
+/* Main content shift when sidebar collapses */
+#mainContent {
+  margin-left: 240px; /* Initial margin for expanded sidebar */
+  transition: margin-left 0.3s ease; /* Smoother transition */
+  flex-grow: 1; /* Allow main content to grow and fill space */
+  overflow-y: auto; /* Enable vertical scrolling for main content */
+  height: 100vh; /* Ensure main content takes full viewport height */
+  padding-top: 0; /* Remove default padding-top if any */
+}
+
+#mainContent.collapsed {
+  margin-left: 60px; /* Shift for collapsed sidebar */
 }
 
 .sidebar .nav-link {
@@ -578,3 +595,27 @@ h1, h2, h3, h4, h5, h6, .navbar, .sidebar, body {
 .icon-employee-total-tickets { color: #28a745 !important; } /* Green */
 .icon-employee-avg-tickets { color: #17a2b8 !important; } /* Cyan */
 .icon-employee-top-performer { color: #ffc107 !important; } /* Yellow */
+
+/* New styles for settings page layout */
+.settings-container {
+  display: flex;
+  height: calc(100vh - 70px); /* Adjust based on your navbar/header height */
+  overflow: hidden;
+  padding: 1rem;
+}
+
+#settingsList {
+  width: 240px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 70px; /* Match navbar height if sticky navbar exists */
+  height: calc(100vh - 70px);
+  overflow-y: auto;
+}
+
+.settings-content {
+  flex-grow: 1;
+  overflow-y: auto;
+  padding: 1rem;
+  height: 100%;
+}

@@ -127,6 +127,19 @@ document.addEventListener('DOMContentLoaded', () => {
   alertList.forEach(function (alert) {
     new bootstrap.Alert(alert);
   });
+
+  // Handle settings page tab activation based on URL hash
+  const settingsList = document.getElementById('settingsList');
+  if (settingsList) {
+    const hash = window.location.hash;
+    if (hash) {
+      const targetTab = settingsList.querySelector(`a[href="${hash}"]`);
+      if (targetTab) {
+        const bsTab = new bootstrap.Tab(targetTab);
+        bsTab.show();
+      }
+    }
+  }
 });
 
 const searchInput = document.querySelector('input[type="search"]');

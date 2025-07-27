@@ -105,7 +105,6 @@
             <th scope="col">Specialization</th>
             <th scope="col">Status</th>
             <th scope="col">Created</th>
-            <th scope="col">Password</th>
             <th scope="col">Actions</th>
           </tr>
         </thead>
@@ -122,7 +121,6 @@
               </span>
             </td>
             <td>{{ employee.date_joined|date:"d M Y" }}</td>
-            <td>{{ employee.display_password|default:'-' }}</td>
             <td>
               <button type="button" class="btn btn-sm btn-outline-primary me-2" title="Edit" data-bs-toggle="modal" 
                  data-bs-target="#editEmployeeModal" 
@@ -186,11 +184,7 @@
             <label for="specialization" class="form-label">Specialization</label>
             <input type="text" class="form-control" id="specialization" name="specialization" required>
           </div>
-          <div class="mb-3">
-            <label for="password" class="form-label">Password</label>
-            <input type="text" class="form-control" id="password" name="password" required>
-          </div>
-          
+          <p class="text-muted mb-3">A default password will be generated for the new employee.</p>
           <input type="hidden" name="role" value="employee">
         </div>
         <div class="modal-footer">
@@ -222,17 +216,12 @@
             <label for="edit-email" class="form-label">Email</label>
             <input type="email" class="form-control" name="email" id="edit-email" required>
           </div>
-          <div class="mb-3">
-            <label for="edit-specialization" class="form-label">Specialization</label>
-            <input type="text" class="form-control" name="specialization" id="edit-specialization" required>
-          </div>
-          <div class="mb-3">
-            <label for="edit-status" class="form-label">Status</label>
-            <select class="form-control" name="status" id="edit-status">
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-            </select>
-          </div>
+          <input type="hidden" name="role" value="employee">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Employee</button>
+        </div>
         </div>
         <div class="modal-footer">
           <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>

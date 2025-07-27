@@ -180,16 +180,15 @@ class EmailNotificationSetting(models.Model):
 class SystemSetting(models.Model):
     system_name = models.CharField(max_length=100, default="Ticket Management System")
     system_logo = models.ImageField(upload_to="system_logos/", null=True, blank=True)
-    theme = models.CharField(max_length=10, choices=[('light','Light'),('dark','Dark'),('auto','Auto')], default='light')
-    default_priority = models.CharField(max_length=10, choices=Ticket.PRIORITY_CHOICES, default='medium')
-    default_status = models.CharField(max_length=20, choices=Ticket.STATUS_CHOICES, default='pending')
-    working_hours = models.CharField(max_length=30, default="09:00 - 17:00")
+    default_theme = models.CharField(max_length=10, choices=[('light','Light'),('dark','Dark'),('auto','Auto')], default='light')
     timezone = models.CharField(max_length=50, default="UTC")
     date_format = models.CharField(max_length=20, default="d/m/Y")
     language = models.CharField(max_length=10, default="en")
-    notification_method = models.CharField(max_length=20, choices=[('email','Email'),('sms','SMS'),('push','Push Notification')], default='email')
-    password_policy = models.CharField(max_length=20, choices=[('standard','Standard'),('strong','Strong'),('custom','Custom')], default='standard')
     maintenance_mode = models.BooleanField(default=False)
+    working_hours_start = models.TimeField(null=True, blank=True)
+    working_hours_end = models.TimeField(null=True, blank=True)
+    admin_smtp_use_tls = models.BooleanField(default=False, null=True, blank=True) # Temporarily re-adding for migration fix
+    system_smtp_use_tls = models.BooleanField(default=False, null=True, blank=True) # Temporarily re-adding for migration fix
 
     def __str__(self):
         return self.system_name
