@@ -2,13 +2,94 @@
 
 {% block content %}
 <h4>Messages</h4>
+
+<div class="mb-3">
+    <form action="{% url 'employeeportal:mark_all_messages_read' %}" method="post" class="d-inline" id="mark-all-messages-read-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-primary">Mark All as Read</button>
+    </form>
+    <form action="{% url 'employeeportal:delete_all_messages' %}" method="post" class="d-inline ms-2" id="delete-all-messages-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-danger">Delete All</button>
+    </form>
+</div>
+
 <ul class="list-group">
   {% for msg in messages %}
     <li class="list-group-item {% if not msg.is_read %}list-group-item-info{% endif %}">
       From {{ msg.sender.email }}: {{ msg.content }} <small class="text-muted float-end">{{ msg.created_at }}</small>
+      <form action="{% url 'employeeportal:delete_message' msg.pk %}" method="post" class="d-inline float-end ms-2 delete-message-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+      </form>
     </li>
   {% empty %}
     <li class="list-group-item">No messages.</li>
   {% endfor %}
 </ul>
+
+<script>
+    document.getElementById('mark-all-messages-read-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        fetch(this.action, {
+            method: 'POST',
+            body: new FormData(this),
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        }).then(response => response.json())
+          .then(data => {
+              if (data.status === 'success') {
+                  alert(data.message);
+                  location.reload();
+              } else {
+                  alert('Error: ' + data.message);
+              }
+          });
+    });
+
+    document.getElementById('delete-all-messages-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        if (confirm('Are you sure you want to delete all messages? This action cannot be undone.')) {
+            fetch(this.action, {
+                method: 'POST',
+                body: new FormData(this),
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            }).then(response => response.json())
+              .then(data => {
+                  if (data.status === 'success') {
+                      alert(data.message);
+                      location.reload();
+                  } else {
+                      alert('Error: ' + data.message);
+                  }
+              });
+        }
+    });
+
+    document.querySelectorAll('.delete-message-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (confirm('Are you sure you want to delete this message? This action cannot be undone.')) {
+                fetch(this.action, {
+                    method: 'POST',
+                    body: new FormData(this),
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                }).then(response => response.json())
+                  .then(data => {
+                      if (data.status === 'success') {
+                          alert(data.message);
+                          location.reload();
+                      } else {
+                          alert('Error: ' + data.message);
+                      }
+                  });
+            }
+        });
+    });
+</script>
 {% endblock %}

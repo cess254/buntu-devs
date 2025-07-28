@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", function () {
       fetch(`/employee/ticket/${ticketId}/json/`)
         .then(response => response.json())
         .then(data => {
+          console.log("Ticket data received:", data); // Debugging log
           const modalContent = document.getElementById("ticketDetailContent");
 
           let html = `
@@ -28,13 +29,13 @@ document.addEventListener("DOMContentLoaded", function () {
             <p><strong>Created At:</strong> ${data.created_at}</p>
           `;
 
-          if (data.status === "completed") {
+          if (data.status === "completed" || data.status === "pending_approval") {
             html += `
               <p><strong>Issue Description:</strong> ${data.issue_description || 'N/A'}</p>
               <p><strong>Solution:</strong> ${data.solution || 'N/A'}</p>
               ${data.signoff_attachment ? `<p><strong>Signoff File:</strong> ${data.signoff_attachment}</p>` : ''}
             `;
-          } else {
+          } else if (data.status === "pending" || data.status === "in_progress") { // Only show form for these statuses
             html += `
               <form method="POST" enctype="multipart/form-data" id="completeTicketForm">
                 <div class="mb-3">
@@ -57,6 +58,7 @@ document.addEventListener("DOMContentLoaded", function () {
               </form>
             `;
           }
+          // No else block means nothing is added if status is not completed, pending_approval, pending, or in_progress
 
           modalContent.innerHTML = html;
 
@@ -83,7 +85,8 @@ document.addEventListener("DOMContentLoaded", function () {
                   // Show flash message
                   if (data.message) {
                     showToast(data.message, "success");
-                    setTimeout(() => window.location.reload(), 1500);
+                    // Mark that a reload is needed after modal is fully hidden
+                    modalEl.dataset.reloadAfterHide = 'true';
                   } else if (data.error) {
                     showToast(data.error, "danger");
                   }
@@ -152,4 +155,28 @@ document.addEventListener("DOMContentLoaded", function () {
       notifyCompletion.checked = checked;
     });
   }
+
+  // Fix for modal backdrop interaction issues
+  document.querySelectorAll('.modal').forEach(modalEl => {
+    modalEl.addEventListener('shown.bs.modal', function () {
+      document.body.classList.add('modal-open');
+      document.body.style.overflow = 'hidden';
+      document.body.style.paddingRight = '0px'; // Prevent content shift
+    });
+
+    modalEl.addEventListener('hidden.bs.modal', function () {
+      const openModals = document.querySelectorAll('.modal.show');
+      if (openModals.length === 0) {
+        document.body.classList.remove('modal-open');
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+      }
+
+      // Check if this modal was marked for reload after hide
+      if (modalEl.id === 'ticketDetailModal' && modalEl.dataset.reloadAfterHide === 'true') {
+        delete modalEl.dataset.reloadAfterHide; // Clean up the flag
+        window.location.reload();
+      }
+    });
+  });
 });

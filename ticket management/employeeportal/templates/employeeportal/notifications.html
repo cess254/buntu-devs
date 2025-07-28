@@ -2,6 +2,18 @@
 
 {% block content %}
 <h4>Notifications</h4>
+
+<div class="mb-3">
+    <form action="{% url 'employeeportal:mark_all_notifications_read' %}" method="post" class="d-inline" id="mark-all-read-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-primary">Mark All as Read</button>
+    </form>
+    <form action="{% url 'employeeportal:delete_all_notifications' %}" method="post" class="d-inline ms-2" id="delete-all-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-danger">Delete All</button>
+    </form>
+</div>
+
 <ul class="list-group">
   {% for n in notifications %}
     <li class="list-group-item {% if not n.is_read %}list-group-item-warning{% endif %}">
@@ -11,4 +23,46 @@
     <li class="list-group-item">No notifications.</li>
   {% endfor %}
 </ul>
+
+<script>
+    document.getElementById('mark-all-read-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        fetch(this.action, {
+            method: 'POST',
+            body: new FormData(this),
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        }).then(response => response.json())
+          .then(data => {
+              if (data.status === 'success') {
+                  alert(data.message);
+                  location.reload();
+              } else {
+                  alert('Error: ' + data.message);
+              }
+          });
+    });
+
+    document.getElementById('delete-all-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        if (confirm('Are you sure you want to delete all notifications? This action cannot be undone.')) {
+            fetch(this.action, {
+                method: 'POST',
+                body: new FormData(this),
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            }).then(response => response.json())
+              .then(data => {
+                  if (data.status === 'success') {
+                      alert(data.message);
+                      location.reload();
+                  } else {
+                      alert('Error: ' + data.message);
+                  }
+              });
+        }
+    });
+</script>
 {% endblock %}

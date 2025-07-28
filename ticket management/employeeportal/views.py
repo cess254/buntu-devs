@@ -49,7 +49,10 @@ def employee_tickets(request):
         from django.utils import timezone
         tickets = tickets.filter(deadline__lt=timezone.now().date(), status__in=['pending', 'in_progress'])
     elif status:
-        tickets = tickets.filter(status=status)
+        if status == 'pending_approval':
+            tickets = tickets.filter(status='pending_approval')
+        else:
+            tickets = tickets.filter(status=status)
 
     tickets = tickets.order_by('status', '-created_at')
 
@@ -96,14 +99,15 @@ def employee_create_ticket(request):
         deadline = request.POST.get('deadline')
         admin_id = request.POST.get('admin')
 
-        internal_client = Client.objects.get(name="Internal Employee")
+        internal_client, created = Client.objects.get_or_create(name="Internal Employee")
         admin_user = None
         if admin_id:
             from core.models import User
             try:
-                admin_user = User.objects.get(id=admin_id, role='admin')
+                # Assuming 'admin' in the context of assigning a ticket means assigning to a technician (employee)
+                technician_user = User.objects.get(id=admin_id, role='employee')
             except User.DoesNotExist:
-                admin_user = None
+                technician_user = None
 
         Ticket.objects.create(
             title=title,
@@ -112,7 +116,7 @@ def employee_create_ticket(request):
             deadline=deadline,
             creator=request.user,
             client=internal_client,
-            technician=admin_user if admin_user else None,
+            technician=technician_user if technician_user else None,
         )
 
         messages.success(request, "✅ Ticket created successfully.")
@@ -135,9 +139,9 @@ def ticket_detail_json(request, pk):
         'status': ticket.status,
         'created_at': ticket.created_at.strftime('%Y-%m-%d'),
         'client': ticket.client.name,
-        'issue_description': ticket.issue_description or '',
-        'solution': ticket.solution or '',
-        'signoff_attachment': ticket.signoff_attachment or '',
+        'issue_description': ticket.issue_description or '', # Always include
+        'solution': ticket.solution or '', # Always include
+        'signoff_attachment': ticket.signoff_attachment or '', # Always include
     }
     return JsonResponse(data)
 
@@ -192,7 +196,7 @@ def complete_ticket(request):
             except Exception as e:
                 print("Email send failed:", e)
 
-        return JsonResponse({'message': '✅ Ticket completed successfully!'})
+        return JsonResponse({'message': '✅ Ticket has been completed pending approval.'})
 
 #profile
 from django.contrib.auth.decorators import login_required
@@ -347,7 +351,6 @@ def global_search_results(request):
         # Search clients
         clients = Client.objects.filter(
             Q(name__icontains=query) |
-            Q(contact_person__icontains=query) |
             Q(email__icontains=query)
         ).distinct()
         results['clients'] = clients
@@ -369,9 +372,48 @@ def global_search_results(request):
 @login_required
 def mark_notification_read(request, pk):
     try:
-        notification = Notification.objects.get(pk=pk, recipient=request.user)
+        notification = Notification.objects.get(pk=pk, user=request.user)
         notification.is_read = True
         notification.save()
         return JsonResponse({'status': 'success'})
     except Notification.DoesNotExist:
         return JsonResponse({'status': 'error', 'message': 'Notification not found or unauthorized'}, status=404)
+
+@require_POST
+@login_required
+def mark_all_notifications_read(request):
+    request.user.notifications.update(is_read=True)
+    messages.success(request, "✅ All notifications marked as read.")
+    return JsonResponse({'status': 'success', 'message': 'All notifications marked as read.'})
+
+@require_POST
+@login_required
+def delete_all_notifications(request):
+    request.user.notifications.all().delete()
+    messages.success(request, "✅ All notifications deleted.")
+    return JsonResponse({'status': 'success', 'message': 'All notifications deleted.'})
+
+@require_POST
+@login_required
+def mark_all_messages_read(request):
+    request.user.received_messages.update(is_read=True)
+    messages.success(request, "✅ All messages marked as read.")
+    return JsonResponse({'status': 'success', 'message': 'All messages marked as read.'})
+
+@require_POST
+@login_required
+def delete_all_messages(request):
+    request.user.received_messages.all().delete()
+    messages.success(request, "✅ All messages deleted.")
+    return JsonResponse({'status': 'success', 'message': 'All messages deleted.'})
+
+@require_POST
+@login_required
+def delete_message(request, pk):
+    try:
+        message = Message.objects.get(pk=pk, recipient=request.user)
+        message.delete()
+        messages.success(request, "✅ Message deleted successfully.")
+        return JsonResponse({'status': 'success'})
+    except Message.DoesNotExist:
+        return JsonResponse({'status': 'error', 'message': 'Message not found or unauthorized'}, status=404)

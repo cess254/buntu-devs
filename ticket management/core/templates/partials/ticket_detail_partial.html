@@ -7,7 +7,7 @@
   <p><strong>Deadline:</strong> {{ ticket.deadline }}</p>
   <p><strong>Created:</strong> {{ ticket.created_at }}</p>
 
-  {% if ticket.status == 'completed' %}
+{% if ticket.status == 'completed' or ticket.status == 'pending_approval' %}
     <!-- ✅ Show static details if completed -->
     <p><strong>Issue Description:</strong> {{ ticket.issue_description }}</p>
     <p><strong>Solution:</strong> {{ ticket.solution }}</p>

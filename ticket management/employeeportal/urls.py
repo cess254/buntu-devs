@@ -20,4 +20,9 @@ urlpatterns = [
     path('settings/', views.settings_view, name='settings'),
     path('global-search/', views.global_search_results, name='global_search_results'),
     path('notifications/mark-read/<int:pk>/', views.mark_notification_read, name='mark_notification_read'),
+    path('notifications/mark-all-read/', views.mark_all_notifications_read, name='mark_all_notifications_read'),
+    path('notifications/delete-all/', views.delete_all_notifications, name='delete_all_notifications'),
+    path('messages/mark-all-read/', views.mark_all_messages_read, name='mark_all_messages_read'),
+    path('messages/delete-all/', views.delete_all_messages, name='delete_all_messages'),
+    path('messages/delete/<int:pk>/', views.delete_message, name='delete_message'),
 ]
