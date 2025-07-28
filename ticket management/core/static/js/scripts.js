@@ -1,11 +1,183 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 document.addEventListener("DOMContentLoaded", function () {
-  // Flash message removal
-  const flashMessages = document.getElementById("flash-messages");
-  if (flashMessages) {
-    setTimeout(() => {
-      flashMessages.remove();
-    }, 3000);
-  }
+  console.log("scripts.js loaded and DOMContentLoaded fired."); // Debugging line
+
+  // Initialize and show all Bootstrap toasts
+  const toastElList = [].slice.call(document.querySelectorAll('.toast'))
+  const toastList = toastElList.map(function (toastEl) {
+    return new bootstrap.Toast(toastEl)
+  })
+  toastList.forEach(toast => toast.show());
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   // Handle ticket detail view
   const detailButtons = document.querySelectorAll(".view-details-btn");
@@ -84,14 +256,66 @@ document.addEventListener("DOMContentLoaded", function () {
 
                   // Show flash message
                   if (data.message) {
-                    showToast(data.message, "success");
-                    // Mark that a reload is needed after modal is fully hidden
+                    const toastContainer = document.querySelector('.position-fixed.top-0.start-50.translate-middle-x.p-3');
+                    const newToast = document.createElement('div');
+                    newToast.className = `toast align-items-center text-white bg-${data.message.includes('success') ? 'success' : 'danger'} border-0`;
+                    newToast.setAttribute('role', 'alert');
+                    newToast.setAttribute('aria-live', 'assertive');
+                    newToast.setAttribute('aria-atomic', 'true');
+                    newToast.setAttribute('data-bs-delay', '3000');
+                    newToast.setAttribute('data-bs-autohide', 'true');
+                    newToast.innerHTML = `
+                      <div class="d-flex">
+                        <div class="toast-body">
+                          ${data.message}
+                        </div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                      </div>
+                    `;
+                    toastContainer.appendChild(newToast);
+                    new bootstrap.Toast(newToast).show();
                     modalEl.dataset.reloadAfterHide = 'true';
                   } else if (data.error) {
-                    showToast(data.error, "danger");
+                    const toastContainer = document.querySelector('.position-fixed.top-0.start-50.translate-middle-x.p-3');
+                    const newToast = document.createElement('div');
+                    newToast.className = `toast align-items-center text-white bg-danger border-0`;
+                    newToast.setAttribute('role', 'alert');
+                    newToast.setAttribute('aria-live', 'assertive');
+                    newToast.setAttribute('aria-atomic', 'true');
+                    newToast.setAttribute('data-bs-delay', '3000');
+                    newToast.setAttribute('data-bs-autohide', 'true');
+                    newToast.innerHTML = `
+                      <div class="d-flex">
+                        <div class="toast-body">
+                          ${data.error}
+                        </div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                      </div>
+                    `;
+                    toastContainer.appendChild(newToast);
+                    new bootstrap.Toast(newToast).show();
                   }
                 })
-                .catch(() => showToast("Something went wrong", "danger"));
+                .catch(() => {
+                  const toastContainer = document.querySelector('.position-fixed.top-0.start-50.translate-middle-x.p-3');
+                  const newToast = document.createElement('div');
+                  newToast.className = `toast align-items-center text-white bg-danger border-0`;
+                  newToast.setAttribute('role', 'alert');
+                  newToast.setAttribute('aria-live', 'assertive');
+                  newToast.setAttribute('aria-atomic', 'true');
+                  newToast.setAttribute('data-bs-delay', '3000');
+                  newToast.setAttribute('data-bs-autohide', 'true');
+                  newToast.innerHTML = `
+                    <div class="d-flex">
+                      <div class="toast-body">
+                        Something went wrong
+                      </div>
+                      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                  `;
+                  toastContainer.appendChild(newToast);
+                  new bootstrap.Toast(newToast).show();
+                });
             });
           }
         });
@@ -110,19 +334,6 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     }
     return cookieValue;
-  }
-
-  // Toast display function
-  function showToast(message, type = "success") {
-    const toast = document.getElementById("flash-toast");
-    const body = document.getElementById("flash-message-content");
-    const header = toast.querySelector(".toast-header");
-
-    body.textContent = message;
-    header.className = "toast-header text-white bg-" + type;
-
-    const bsToast = new bootstrap.Toast(toast, { delay: 3000 });
-    bsToast.show();
   }
 
   // Sidebar toggle logic

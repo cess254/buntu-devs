@@ -300,7 +300,35 @@ def messages_view(request):
     # Optionally mark them as read
     messages_list.update(is_read=True)
 
-    return render(request, 'employeeportal/messages.html', {'messages': messages_list})
+    from core.models import User
+    admins = User.objects.filter(role='admin')
+
+    return render(request, 'employeeportal/messages.html', {'messages': messages_list, 'admins': admins})
+
+@login_required
+def compose_message(request):
+    if request.method == 'POST':
+        recipient_id = request.POST.get('receiver')
+        content = request.POST.get('content')
+
+        try:
+            recipient = User.objects.get(id=recipient_id, role='admin')
+            Message.objects.create(
+                sender=request.user,
+                recipient=recipient,
+                content=content
+            )
+            messages.success(request, "✅ Message sent successfully.")
+        except User.DoesNotExist:
+            messages.error(request, "⚠️ Selected recipient is not a valid admin.")
+        except Exception as e:
+            messages.error(request, f"⚠️ Error sending message: {e}")
+        
+        return redirect('employeeportal:employee_messages')
+    
+    # This view is primarily for POST requests from the modal.
+    # If accessed directly via GET, redirect to messages list.
+    return redirect('employeeportal:employee_messages')
 
 
 # views.py

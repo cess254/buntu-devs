@@ -10,8 +10,7 @@
         <tr>
           <th>ID</th>
           <th>Name</th>
-          <th>Email</th>
-          <th>Phone</th>
+          <th>Contact Information</th>
           <th>Created At</th>
         </tr>
     </thead>
@@ -20,12 +19,18 @@
         <tr>
           <td>{{ client.id }}</td>
           <td>{{ client.name }}</td>
-          <td>{{ client.email }}</td>
-          <td>{{ client.phone }}</td>
+          <td>
+            {% if client.email %}
+              <i class="bi bi-envelope-fill me-2"></i> {{ client.email }}<br>
+            {% endif %}
+            {% if client.phone %}
+              <i class="bi bi-phone-fill me-2"></i> {{ client.phone }}
+            {% endif %}
+          </td>
           <td>{{ client.created_at|date:"M d, Y" }}</td>
         </tr>
       {% empty %}
-        <tr><td colspan="5">No clients found.</td></tr>
+        <tr><td colspan="4">No clients found.</td></tr>
       {% endfor %}
     </tbody>
   </table>

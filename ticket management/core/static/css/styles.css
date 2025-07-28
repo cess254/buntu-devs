@@ -766,18 +766,22 @@ body.modal-open {
 }
 
 .dashboard-card .card-body {
-  padding: 1.5rem; /* Reduced padding */
+  padding: 1rem; /* Reduced padding */
   color: var(--text-dark); /* Ensure text is dark for readability */
 }
 
 .dashboard-card .card-title {
-  font-size: 2rem; /* Reduced font size */
+  font-size: 1.75rem; /* Reduced font size */
   color: var(--text-dark); /* Ensure title is dark */
 }
 
 .dashboard-card .card-text {
-  font-size: 1rem; /* Reduced font size */
+  font-size: 0.9rem; /* Reduced font size */
   color: var(--text-medium); /* Ensure text is readable */
+}
+
+.dashboard-card i {
+  font-size: 2.5rem !important; /* Highly reduced icon size */
 }
 
 .dashboard-card .card-footer {
@@ -785,6 +789,10 @@ body.modal-open {
   border-top: 1px solid var(--border-color); /* Subtle border */
   padding: 0.5rem 1.5rem; /* Reduced padding */
   color: var(--text-medium); /* Ensure footer text is readable */
+}
+
+.dashboard-card .card-footer .bi-arrow-right {
+  font-size: 0.8rem !important; /* Reduced arrow icon size */
 }
 
 .card-link {
@@ -848,4 +856,11 @@ body.modal-open {
   .dashboard-card .card-text {
     font-size: 0.9rem; /* Further reduced for smaller screens */
   }
+}
+
+/* Compose Message Button specific styles */
+.fixed-bottom.end-0.p-3 {
+    z-index: 9999; /* Ensure it's above all other content */
+    background-color: transparent; /* Ensure no background is hiding it */
+    border: none; /* Ensure no border is hiding it */
 }

@@ -25,4 +25,5 @@ urlpatterns = [
     path('messages/mark-all-read/', views.mark_all_messages_read, name='mark_all_messages_read'),
     path('messages/delete-all/', views.delete_all_messages, name='delete_all_messages'),
     path('messages/delete/<int:pk>/', views.delete_message, name='delete_message'),
+    path('messages/compose/', views.compose_message, name='compose_message'),
 ]

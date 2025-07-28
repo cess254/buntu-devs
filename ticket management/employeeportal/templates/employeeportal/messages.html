@@ -25,9 +25,57 @@
     </li>
   {% empty %}
     <li class="list-group-item">No messages.</li>
-  {% endfor %}
+{% endfor %}
 </ul>
 
+<!-- Compose Message Button -->
+<div class="fixed-bottom end-0 p-3">
+    <button type="button" class="btn btn-primary btn-lg rounded-circle" data-bs-toggle="modal" data-bs-target="#composeMessageModal" style="width: 60px; height: 60px; font-size: 2rem; line-height: 1;">
+        +
+    </button>
+</div>
+
+<!-- Compose Message Modal -->
+<div class="modal fade" id="composeMessageModal" tabindex="-1" aria-labelledby="composeMessageModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="composeMessageModalLabel">Compose New Message</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'employeeportal:compose_message' %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="sender" class="form-label">Sender</label>
+                        <input type="text" class="form-control" id="sender" value="{{ request.user.email }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="receiver" class="form-label">Receiver (Admin)</label>
+                        <select class="form-select" id="receiver" name="receiver" required>
+                            <option value="">Select an Admin</option>
+                            {% for admin in admins %}
+                                <option value="{{ admin.id }}">{{ admin.email }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="messageContent" class="form-label">Message</label>
+                        <textarea class="form-control" id="messageContent" name="content" rows="5" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Send Message</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
 <script>
     document.getElementById('mark-all-messages-read-form').addEventListener('submit', function(e) {
         e.preventDefault();
@@ -92,4 +140,4 @@
         });
     });
 </script>
-{% endblock %}
+{% endblock extra_js %}
