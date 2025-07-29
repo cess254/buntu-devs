@@ -864,3 +864,91 @@ body.modal-open {
     background-color: transparent; /* Ensure no background is hiding it */
     border: none; /* Ensure no border is hiding it */
 }
+
+/* Custom styles for notifications and messages */
+.list-group-item-new {
+  background-color: #e0f7fa; /* A light cyan for new/unread items */
+  border-left: 5px solid var(--info-color); /* A prominent left border */
+}
+
+.list-group-item-read {
+  background-color: var(--background-light); /* Light background for read items */
+  color: var(--text-medium); /* Slightly muted text color */
+}
+
+.list-group-item-read .text-muted {
+  color: var(--text-light) !important; /* Even lighter timestamp */
+}
+
+/* Modern Header Styles */
+.navbar {
+  border-bottom: none; /* Remove default border */
+  box-shadow: var(--card-shadow); /* Subtle shadow */
+}
+
+.navbar .form-control {
+  background-color: rgba(255, 255, 255, 0.8);
+  transition: all 0.3s ease;
+}
+
+.navbar .form-control:focus {
+  background-color: #ffffff;
+  box-shadow: 0 0 0 0.25rem rgba(74, 144, 226, 0.1);
+}
+
+.navbar-nav .nav-link.hover-effect {
+  transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.navbar-nav .nav-link.hover-effect:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+  transform: translateY(-2px);
+}
+
+.navbar-nav .dropdown-menu {
+  border: none;
+  box-shadow: var(--card-hover-shadow);
+  backdrop-filter: blur(10px);
+  background-color: rgba(255, 255, 255, 0.85);
+}
+
+.navbar-nav .dropdown-menu .dropdown-item {
+  transition: background-color 0.2s ease;
+}
+
+.navbar-nav .dropdown-menu .dropdown-item:hover {
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+.navbar-nav .dropdown-menu .dropdown-header {
+  color: var(--text-dark);
+  font-weight: 600;
+}
+
+.navbar-nav .dropdown-toggle .rounded-circle {
+  background-color: var(--primary-color) !important;
+}
+
+/* Mobile responsiveness for header */
+@media (max-width: 991.98px) {
+  .navbar .container-fluid {
+    flex-wrap: wrap;
+  }
+  .navbar .d-flex.me-auto {
+    width: 100%;
+    margin-bottom: 0.5rem;
+  }
+  .navbar-nav.ms-auto {
+    width: 100%;
+    justify-content: space-around;
+  }
+  .navbar-nav .nav-item {
+    margin-right: 0 !important;
+  }
+  .navbar-nav .nav-link {
+    padding: 0.5rem;
+  }
+  .navbar-nav .dropdown-toggle .d-lg-inline {
+    display: none !important;
+  }
+}

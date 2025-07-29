@@ -11,6 +11,10 @@ def user_login(request):
         user = authenticate(request, email=email, password=password)
 
         if user is not None:
+            if user.role == 'employee' and user.status == 'inactive':
+                messages.error(request, 'Your account is inactive. Please contact the administrator.')
+                return redirect('login')
+            
             login(request, user)
             if user.role == 'admin':
                 return redirect('adminportal:dashboard')  # assuming no namespace for admin

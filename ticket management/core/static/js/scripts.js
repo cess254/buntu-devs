@@ -69,12 +69,8 @@
 document.addEventListener("DOMContentLoaded", function () {
   console.log("scripts.js loaded and DOMContentLoaded fired."); // Debugging line
 
-  // Initialize and show all Bootstrap toasts
-  const toastElList = [].slice.call(document.querySelectorAll('.toast'))
-  const toastList = toastElList.map(function (toastEl) {
-    return new bootstrap.Toast(toastEl)
-  })
-  toastList.forEach(toast => toast.show());
+  // Removed automatic toast initialization to prevent unintended display.
+  // Specific toasts are now handled by custom logic in base.html.
 
 
 

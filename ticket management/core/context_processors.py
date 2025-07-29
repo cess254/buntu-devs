@@ -4,9 +4,11 @@ def header_data(request):
     if request.user.is_authenticated:
         notifications = Notification.objects.filter(user=request.user).order_by('-created_at')[:5]
         unread_notifications = Notification.objects.filter(user=request.user, is_read=False).order_by('-created_at')
-        unread_count = unread_notifications.count()
+        unread_notification_count = unread_notifications.count()
         threads = MessageThread.objects.filter(participants=request.user)
-        messages = Message.objects.filter(thread__in=threads, is_read=False).exclude(sender=request.user).order_by('-created_at')[:5]
+        unread_messages = Message.objects.filter(thread__in=threads, is_read=False).exclude(sender=request.user)
+        unread_message_count = unread_messages.count()
+        messages = unread_messages.order_by('-created_at')[:5] # Use unread_messages for header dropdown
         
         # Ticket counts for sidebar
         user_tickets = Ticket.objects.filter(technician=request.user)
@@ -25,8 +27,9 @@ def header_data(request):
     else:
         notifications = []
         unread_notifications = []
-        unread_count = 0
+        unread_notification_count = 0
         messages = []
+        unread_message_count = 0 # Initialize unread_message_count
         total_tickets = 0
         open_tickets = 0
         my_tickets = 0
@@ -36,8 +39,9 @@ def header_data(request):
     return {
         'header_notifications': notifications,
         'header_unread_notifications': unread_notifications,
-        'header_unread_count': unread_count,
+        'header_unread_count': unread_notification_count, # Renamed for clarity
         'header_messages': messages,
+        'unread_message_count': unread_message_count, # Added unread message count
         'total_tickets': total_tickets,
         'open_tickets': open_tickets,
         'my_tickets': my_tickets,

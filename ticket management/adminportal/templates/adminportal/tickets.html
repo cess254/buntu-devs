@@ -148,23 +148,23 @@
     </thead>
     <tbody>
       {% for ticket in tickets %}
-      <tr>
+      <tr class="clickable-row">
         <td>{{ ticket.id }}</td>
         <td>{{ ticket.title }}</td>
         <td>
           {% if ticket.status == 'pending_approval' %}
-            <span class="badge rounded-pill bg-warning text-dark">Pending Approval</span>
+            <span class="badge rounded-pill bg-warning fw-bold text-uppercase">Pending Approval</span>
           {% elif ticket.status == 'completed' %}
-            <span class="badge rounded-pill bg-success">Completed</span>
+            <span class="badge rounded-pill bg-success fw-bold text-uppercase">Completed</span>
           {% elif ticket.status == 'pending' %}
-            <span class="badge rounded-pill bg-info text-dark">Pending</span>
+            <span class="badge rounded-pill bg-info fw-bold text-uppercase">Pending</span>
           {% elif ticket.status == 'rejected' %}
-            <span class="badge rounded-pill bg-danger">Rejected</span>
+            <span class="badge rounded-pill bg-danger fw-bold text-uppercase">Rejected</span>
           {% else %}
-            <span class="badge rounded-pill bg-secondary">{{ ticket.status|capfirst }}</span>
+            <span class="badge rounded-pill bg-secondary fw-bold text-uppercase">{{ ticket.status|capfirst }}</span>
           {% endif %}
         </td>
-        <td><span class="badge rounded-pill bg-{{ ticket.priority|priority_color }} text-uppercase">{{ ticket.priority }}</span></td>
+        <td><span class="badge rounded-pill bg-{{ ticket.priority|priority_color }} fw-bold text-uppercase">{{ ticket.priority }}</span></td>
         <td>{{ ticket.technician.username|default:'Unassigned' }}</td>
         <td>{{ ticket.client.name }}</td>
         <td>{{ ticket.created_at|date:"d M Y" }}</td>
@@ -181,65 +181,78 @@
           {% endif %}
         </td>
         <td>
-          <div class="dropdown">
-            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="ticketActions{{ ticket.id }}" data-bs-toggle="dropdown" aria-expanded="false">
-              Actions
-            </button>
-            <ul class="dropdown-menu" aria-labelledby="ticketActions{{ ticket.id }}">
-              <li>
-                <a class="dropdown-item view-ticket" href="#"
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#actionsPanel{{ ticket.id }}" aria-expanded="false" aria-controls="actionsPanel{{ ticket.id }}">
+            Actions <i class="bi bi-chevron-down ms-2"></i>
+          </button>
+        </td>
+      </tr>
+      <tr class="collapse" id="actionsPanel{{ ticket.id }}">
+        <td colspan="9">
+          <div class="action-panel p-3 my-2 bg-light rounded shadow-sm">
+            <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2">
+              <a class="btn btn-sm btn-primary view-ticket" href="#"
+                data-bs-toggle="modal"
+                data-bs-target="#viewTicketModal"
+                data-id="{{ ticket.id }}"
+                data-title="{{ ticket.title }}"
+                data-description="{{ ticket.description }}"
+                data-creator="{{ ticket.creator.username }}"
+                data-client="{{ ticket.client.name }}"
+                data-technician="{{ ticket.technician.username|default:'Unassigned' }}"
+                data-priority="{{ ticket.priority }}"
+                data-deadline="{{ ticket.deadline|date:'Y-m-d H:i' }}"
+                data-status="{{ ticket.status }}"
+                data-created="{{ ticket.created_at|date:'Y-m-d H:i' }}">
+                <i class="bi bi-eye me-1"></i>View
+              </a>
+              <a class="btn btn-sm btn-info edit-ticket" href="#"
+                data-bs-toggle="modal"
+                data-bs-target="#editTicketModal"
+                data-id="{{ ticket.id }}"
+                data-title="{{ ticket.title }}"
+                data-description="{{ ticket.description }}"
+                data-priority="{{ ticket.priority }}"
+                data-status="{{ ticket.status }}"
+                data-deadline="{{ ticket.deadline|date:'Y-m-d\\TH:i' }}"
+                data-technician="{{ ticket.technician.id|default:'' }}"
+                data-technician-name="{{ ticket.technician.username|default:'Unassigned' }}"
+                data-client-id="{{ ticket.client.id }}"
+                data-client-name="{{ ticket.client.name }}">
+                <i class="bi bi-pencil me-1"></i>Edit
+              </a>
+              {% if ticket.status == 'pending_approval' %}
+                <a class="btn btn-sm btn-success review-ticket" href="#"
                   data-bs-toggle="modal"
-                  data-bs-target="#viewTicketModal"
+                  data-bs-target="#approveTicketModal"
                   data-id="{{ ticket.id }}"
                   data-title="{{ ticket.title }}"
                   data-description="{{ ticket.description }}"
                   data-creator="{{ ticket.creator.username }}"
-                  data-client="{{ ticket.client.name }}"
                   data-technician="{{ ticket.technician.username|default:'Unassigned' }}"
                   data-priority="{{ ticket.priority }}"
                   data-deadline="{{ ticket.deadline|date:'Y-m-d H:i' }}"
-                  data-status="{{ ticket.status }}"
-                  data-created="{{ ticket.created_at|date:'Y-m-d H:i' }}">
-                  <i class="bi bi-eye me-1"></i>View
+                  data-client="{{ ticket.client.name }}"
+                  data-created="{{ ticket.created_at|date:'Y-m-d H:i' }}"
+                  data-status="{{ ticket.status }}">
+                  <i class="bi bi-check-circle me-1"></i>Review
                 </a>
-              </li>
-              <li>
-                <a class="dropdown-item edit-ticket" href="#"
-                  data-bs-toggle="modal"
-                  data-bs-target="#editTicketModal"
-                  data-id="{{ ticket.id }}"
-                  data-title="{{ ticket.title }}"
-                  data-description="{{ ticket.description }}"
-                  data-priority="{{ ticket.priority }}"
-                  data-status="{{ ticket.status }}"
-                  data-deadline="{{ ticket.deadline|date:'Y-m-d\\TH:i' }}"
-                  data-technician="{{ ticket.technician.id|default:'' }}"
-                  data-technician-name="{{ ticket.technician.username|default:'Unassigned' }}"
-                  data-client-id="{{ ticket.client.id }}"
-                  data-client-name="{{ ticket.client.name }}">
-                  <i class="bi bi-pencil me-1"></i>Edit
-                </a>
-              </li>
-              {% if ticket.status == 'pending_approval' %}
-                <li>
-                  <a class="dropdown-item review-ticket" href="#"
-                    data-bs-toggle="modal"
-                    data-bs-target="#approveTicketModal"
-                    data-id="{{ ticket.id }}"
-                    data-title="{{ ticket.title }}"
-                    data-description="{{ ticket.description }}"
-                    data-creator="{{ ticket.creator.username }}"
-                    data-technician="{{ ticket.technician.username|default:'Unassigned' }}"
-                    data-priority="{{ ticket.priority }}"
-                    data-deadline="{{ ticket.deadline|date:'Y-m-d H:i' }}"
-                    data-client="{{ ticket.client.name }}"
-                    data-created="{{ ticket.created_at|date:'Y-m-d H:i' }}"
-                    data-status="{{ ticket.status }}">
-                    <i class="bi bi-check-circle me-1"></i>Review
-                  </a>
-                </li>
               {% endif %}
-            </ul>
+              <a class="btn btn-sm btn-warning reassign-ticket" href="#"
+                data-bs-toggle="modal"
+                data-bs-target="#editTicketModal"
+                data-id="{{ ticket.id }}"
+                data-title="{{ ticket.title }}"
+                data-description="{{ ticket.description }}"
+                data-priority="{{ ticket.priority }}"
+                data-status="{{ ticket.status }}"
+                data-deadline="{{ ticket.deadline|date:'Y-m-d\\TH:i' }}"
+                data-technician="{{ ticket.technician.id|default:'' }}"
+                data-technician-name="{{ ticket.technician.username|default:'Unassigned' }}"
+                data-client-id="{{ ticket.client.id }}"
+                data-client-name="{{ ticket.client.name }}">
+                <i class="bi bi-person-fill-add me-1"></i>Reassign
+              </a>
+            </div>
           </div>
         </td>
       </tr>
@@ -662,45 +675,42 @@ let originalTechnician = '';
 let originalTechnicianName = '';
 let currentTicketData = {};
 
-// Handle Edit Modal
-document.addEventListener('DOMContentLoaded', () => {
-  const editModal = document.getElementById('editTicketModal');
-  editModal.addEventListener('show.bs.modal', function (event) {
-    const button = event.relatedTarget;
+// Function to populate and show the edit modal
+function populateAndShowEditModal(button) {
+  originalPriority = button.getAttribute('data-priority');
+  originalTechnician = button.getAttribute('data-technician');
+  originalTechnicianName = button.getAttribute('data-technician-name');
+  
+  currentTicketData = {
+    id: button.getAttribute('data-id'),
+    title: button.getAttribute('data-title'),
+    description: button.getAttribute('data-description'),
+    priority: button.getAttribute('data-priority'),
+    status: button.getAttribute('data-status'),
+    deadline: button.getAttribute('data-deadline'),
+    technician: button.getAttribute('data-technician'),
+    technicianName: button.getAttribute('data-technician-name'),
+    clientId: button.getAttribute('data-client-id'),
+    clientName: button.getAttribute('data-client-name')
+  };
 
-    // Store original values and current ticket data
-    originalPriority = button.getAttribute('data-priority');
-    originalTechnician = button.getAttribute('data-technician');
-    originalTechnicianName = button.getAttribute('data-technician-name');
-    
-    currentTicketData = {
-      id: button.getAttribute('data-id'),
-      title: button.getAttribute('data-title'),
-      description: button.getAttribute('data-description'),
-      priority: button.getAttribute('data-priority'),
-      status: button.getAttribute('data-status'),
-      deadline: button.getAttribute('data-deadline'),
-      technician: button.getAttribute('data-technician'),
-      technicianName: button.getAttribute('data-technician-name'),
-      clientId: button.getAttribute('data-client-id'),
-      clientName: button.getAttribute('data-client-name')
-    };
+  document.getElementById('edit-ticket-id').value = currentTicketData.id;
+  document.getElementById('edit-title').value = currentTicketData.title;
+  document.getElementById('edit-description').value = currentTicketData.description;
+  document.getElementById('edit-priority').value = currentTicketData.priority;
+  document.getElementById('edit-status').value = currentTicketData.status;
+  document.getElementById('edit-deadline').value = currentTicketData.deadline;
+  document.getElementById('edit-technician').value = currentTicketData.technician;
+  document.getElementById('edit-client').value = currentTicketData.clientId;
+  document.getElementById('edit-client-display').value = currentTicketData.clientName;
 
-    // Populate form fields
-    document.getElementById('edit-ticket-id').value = currentTicketData.id;
-    document.getElementById('edit-title').value = currentTicketData.title;
-    document.getElementById('edit-description').value = currentTicketData.description;
-    document.getElementById('edit-priority').value = currentTicketData.priority;
-    document.getElementById('edit-status').value = currentTicketData.status;
-    document.getElementById('edit-deadline').value = currentTicketData.deadline;
-    document.getElementById('edit-technician').value = currentTicketData.technician;
-    document.getElementById('edit-client').value = currentTicketData.clientId;
-    document.getElementById('edit-client-display').value = currentTicketData.clientName;
-  });
-});
+  const editModal = new bootstrap.Modal(document.getElementById('editTicketModal'));
+  editModal.show();
+}
 
-// Handle View Modal
+// Handle View, Edit, and Reassign buttons
 document.addEventListener('DOMContentLoaded', function () {
+  // View Ticket
   document.querySelectorAll('.view-ticket').forEach(link => {
     link.addEventListener('click', function () {
       document.getElementById('view-title').textContent = this.dataset.title;
@@ -713,39 +723,19 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
-  // Handle Edit Modal from dropdown
+  // Edit Ticket
   document.querySelectorAll('.edit-ticket').forEach(link => {
     link.addEventListener('click', function (event) {
-      const button = event.currentTarget; // Use currentTarget as it's the element with the listener
+      populateAndShowEditModal(event.currentTarget);
+    });
+  });
 
-      // Store original values and current ticket data
-      originalPriority = button.getAttribute('data-priority');
-      originalTechnician = button.getAttribute('data-technician');
-      originalTechnicianName = button.getAttribute('data-technician-name');
-      
-      currentTicketData = {
-        id: button.getAttribute('data-id'),
-        title: button.getAttribute('data-title'),
-        description: button.getAttribute('data-description'),
-        priority: button.getAttribute('data-priority'),
-        status: button.getAttribute('data-status'),
-        deadline: button.getAttribute('data-deadline'),
-        technician: button.getAttribute('data-technician'),
-        technicianName: button.getAttribute('data-technician-name'),
-        clientId: button.getAttribute('data-client-id'),
-        clientName: button.getAttribute('data-client-name')
-      };
-
-      // Populate form fields
-      document.getElementById('edit-ticket-id').value = currentTicketData.id;
-      document.getElementById('edit-title').value = currentTicketData.title;
-      document.getElementById('edit-description').value = currentTicketData.description;
-      document.getElementById('edit-priority').value = currentTicketData.priority;
-      document.getElementById('edit-status').value = currentTicketData.status;
-      document.getElementById('edit-deadline').value = currentTicketData.deadline;
-      document.getElementById('edit-technician').value = currentTicketData.technician;
-      document.getElementById('edit-client').value = currentTicketData.clientId;
-      document.getElementById('edit-client-display').value = currentTicketData.clientName;
+  // Reassign Ticket (uses the same modal as Edit)
+  document.querySelectorAll('.reassign-ticket').forEach(link => {
+    link.addEventListener('click', function (event) {
+      populateAndShowEditModal(event.currentTarget);
+      // Optionally, you could pre-select the technician dropdown or highlight it
+      // For now, it just opens the edit modal with technician field available
     });
   });
 
@@ -758,23 +748,16 @@ document.addEventListener('DOMContentLoaded', function () {
       const currentTechnician = document.getElementById('edit-technician').value;
       const currentTechnicianText = document.getElementById('edit-technician').selectedOptions[0].text;
       
-      // Check if priority changed
       const priorityChanged = currentPriority !== originalPriority;
-      
-      // Check if technician changed
       const technicianChanged = currentTechnician !== originalTechnician;
       
       if (priorityChanged && technicianChanged) {
-        // Both changed - show priority change modal first
         showPriorityChangeModal(currentPriority, currentTechnician, currentTechnicianText);
       } else if (priorityChanged) {
-        // Only priority changed
         showPriorityChangeModal(currentPriority, currentTechnician, currentTechnicianText);
       } else if (technicianChanged) {
-        // Only technician changed
         showTechnicianChangeModal(currentTechnician, currentTechnicianText, currentPriority);
       } else {
-        // No changes to priority or technician - submit directly
         document.getElementById('edit-ticket-form').submit();
       }
     });
@@ -782,53 +765,43 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 function showPriorityChangeModal(newPriority, newTechnician, newTechnicianText) {
-  // Populate priority change modal
   document.getElementById('priority-ticket-title').textContent = currentTicketData.title;
   document.getElementById('current-priority').textContent = originalPriority.charAt(0).toUpperCase() + originalPriority.slice(1);
   document.getElementById('new-priority').textContent = newPriority.charAt(0).toUpperCase() + newPriority.slice(1);
   document.getElementById('priority-technician').textContent = newTechnicianText || 'Unassigned';
   
-  // Show modal
   const priorityModal = new bootstrap.Modal(document.getElementById('priorityChangeModal'));
   priorityModal.show();
 }
 
 function showTechnicianChangeModal(newTechnician, newTechnicianText, currentPriority) {
-  // Populate technician change modal
   document.getElementById('reassign-ticket-title').textContent = currentTicketData.title;
   document.getElementById('current-technician').textContent = originalTechnicianName || 'Unassigned';
   document.getElementById('new-technician').textContent = newTechnicianText || 'Unassigned';
   document.getElementById('reassign-priority').textContent = currentPriority.charAt(0).toUpperCase() + currentPriority.slice(1);
   document.getElementById('reassign-client').textContent = currentTicketData.clientName;
   
-  // Show modal
   const technicianModal = new bootstrap.Modal(document.getElementById('technicianChangeModal'));
   technicianModal.show();
 }
 
 // Handle confirmation buttons
 document.addEventListener('DOMContentLoaded', function () {
-  // Priority change confirmation
   document.getElementById('confirm-priority-change').addEventListener('click', function() {
     const currentTechnician = document.getElementById('edit-technician').value;
     const currentTechnicianText = document.getElementById('edit-technician').selectedOptions[0].text;
     const technicianChanged = currentTechnician !== originalTechnician;
     
-    // Close priority modal
     bootstrap.Modal.getInstance(document.getElementById('priorityChangeModal')).hide();
     
     if (technicianChanged) {
-      // Show technician change modal next
       showTechnicianChangeModal(currentTechnician, currentTechnicianText, document.getElementById('edit-priority').value);
     } else {
-      // Submit form
       document.getElementById('edit-ticket-form').submit();
     }
   });
   
-  // Technician change confirmation
   document.getElementById('confirm-technician-change').addEventListener('click', function() {
-    // Close modal and submit form
     bootstrap.Modal.getInstance(document.getElementById('technicianChangeModal')).hide();
     document.getElementById('edit-ticket-form').submit();
   });
@@ -848,15 +821,12 @@ document.addEventListener('DOMContentLoaded', function () {
       const button = event.currentTarget;
       const form = document.getElementById('approve-ticket-form');
 
-      // Store current ticket info
       currentTicketId = button.getAttribute('data-id');
       currentTicketTitle = button.getAttribute('data-title');
 
-      // Update approve form
       form.action = form.action.replace(/\/\d+\/?$/, `/${currentTicketId}/`);
       document.getElementById('approve-ticket-id').value = currentTicketId;
 
-      // Fill in approval modal fields
       document.getElementById('approve-title').value = button.getAttribute('data-title');
       document.getElementById('approve-description').value = button.getAttribute('data-description');
       document.getElementById('approve-creator').value = button.getAttribute('data-creator');
@@ -870,7 +840,6 @@ document.addEventListener('DOMContentLoaded', function () {
   // Handle reject button click with validation
   if (rejectButton) {
     rejectButton.addEventListener('click', function() {
-      // Check if required fields are filled
       const issueDescription = document.getElementById('issue_description').value.trim();
       const solution = document.getElementById('solution').value.trim();
       
@@ -879,34 +848,28 @@ document.addEventListener('DOMContentLoaded', function () {
         return false;
       }
       
-      // If validation passes, show the reject modal
       const rejectModalInstance = new bootstrap.Modal(rejectModal);
       rejectModalInstance.show();
     });
   }
 
   if (rejectModal) {
-    // Set up rejection modal when it opens
     rejectModal.addEventListener('show.bs.modal', function() {
       const form = document.getElementById('reject-ticket-form');
       
-      // Update reject form action with current ticket ID
       form.action = form.action.replace(/\/\d+\/?$/, `/${currentTicketId}/`);
       
       document.getElementById('reject-ticket-id').value = currentTicketId;
       document.getElementById('reject-ticket-title').textContent = currentTicketTitle;
       
-      // Clear any previous rejection reason
       document.getElementById('rejection-reason').value = '';
 
-      // Close approve modal
       const approveModalInstance = bootstrap.Modal.getInstance(approveModal);
       if (approveModalInstance) {
         approveModalInstance.hide();
       }
     });
 
-    // Validate rejection form before submission
     document.getElementById('reject-ticket-form').addEventListener('submit', function(e) {
       const reason = document.getElementById('rejection-reason').value.trim();
       if (!reason) {

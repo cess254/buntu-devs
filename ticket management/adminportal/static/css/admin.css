@@ -114,18 +114,6 @@
 
 
 
-/* --- Ticket Cards Styling for Tickets Page --- */
-.ticket-card {
-  border-radius: 12px;
-  margin-bottom: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  min-height: 220px;
-  max-width: 370px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
 /* Sidebar dropdown fix for Tickets */
 .sidebar .dropdown-menu.position-static {
   z-index: 1;
@@ -194,11 +182,6 @@
   visibility: visible;
 }
 
-/* Remove table hover effect (if any) */
-table tr:hover, .table-hover tbody tr:hover {
-  background-color: inherit !important;
-}
-
 
 /* New styles for modern look */
 html {
@@ -207,7 +190,7 @@ html {
 
 body {
   font-family: 'Inter', sans-serif;
-  background-color: #f0f2f5;
+  background-color: #f8f8f8; /* Off-white page background */
   min-height: 100vh; /* Ensure body takes full viewport height */
   display: flex; /* Enable flexbox for main layout */
   overflow-x: hidden; /* Prevent horizontal scrolling */
@@ -313,20 +296,25 @@ body {
   color: #0d6efd !important; /* Vibrant blue */
 }
 
-.text-success {
-  color: #2ecc71 !important;
+/* Custom badge colors for WCAG AA contrast */
+.badge.bg-info {
+  background-color: #20c997 !important; /* Teal */
+  color: #ffffff !important; /* White text for contrast */
 }
 
-.text-warning {
-  color: #f1c40f !important;
+.badge.bg-warning {
+  background-color: #ffc107 !important; /* Amber */
+  color: #212529 !important; /* Dark text for contrast */
 }
 
-.text-danger {
-  color: #e74c3c !important;
+.badge.bg-danger {
+  background-color: #dc3545 !important; /* Red */
+  color: #ffffff !important; /* White text for contrast */
 }
 
-.text-info {
-  color: #17a2b8 !important; /* A distinct cyan for info */
+.badge.bg-success {
+  background-color: #28a745 !important; /* Green */
+  color: #ffffff !important; /* White text for contrast */
 }
 
 .toast-messages .alert {
@@ -392,21 +380,20 @@ body {
 /* General card styling */
 .card {
   border: none;
-  border-radius: 0.5rem; /* Bootstrap default */
-  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075); /* Bootstrap default */
-  transition: all 0.2s ease-in-out;
+  border-radius: 0.75rem; /* Slightly more rounded corners for cards */
+  box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08); /* Deeper shadow for lift */
+  transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out; /* Smooth transition for hover */
   background-color: #ffffff; /* White background for cards */
 }
 
 .card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  transform: translateY(-5px); /* Lift slightly on hover */
+  box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.15); /* More pronounced shadow on hover */
 }
 
-/* Table styling */
+/* Table styling - will be removed */
 .table {
   border-radius: 0.5rem;
-  /* Removed overflow: hidden to allow dropdowns to be visible */
   box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
 }
 
@@ -619,3 +606,54 @@ h1, h2, h3, h4, h5, h6, .navbar, .sidebar, body {
   padding: 1rem;
   height: 100%;
 }
+/* ─── EXPANDABLE‑ROW ACTION PANEL ─── */
+.collapse + tr.collapse .action-panel,
+tr.collapse.show .action-panel {
+  display: block;
+}
+
+/* Card look & feel */
+.action-panel {
+  background-color: #ffffff;                    /* White card interior */
+  border-radius: 0.75rem;                          /* Match your ticket‑card radius */
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);      /* Slightly deeper shadow */
+  margin: 0.5rem 1rem;                          /* Space from table edges */
+  padding: 1rem;                                /* Ample inner padding */
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-12px) scale(0.97);
+  transform-origin: top center;
+  transition:
+    opacity 0.25s ease-out,
+    transform 0.25s ease-out,
+    box-shadow 0.25s ease-out;
+}
+
+/* Slide‑and‑fade in */
+tr.collapse.show .action-panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Smooth height animation for the row itself */
+.collapsing {
+  transition: height 0.3s ease;
+}
+
+/* Keep clickable‑row hover subtle */
+.clickable-row:hover {
+  background-color:#ffffff;  /* Light grey, but softer than table hover */
+}
+
+/* Ensure table row borders don’t peek through */
+tr.collapse.show {
+  background-color: transparent;
+}
+
+/* Button spacing inside panel */
+.action-panel .btn {
+  margin-right: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+

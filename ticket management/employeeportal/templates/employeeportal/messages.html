@@ -14,26 +14,98 @@
     </form>
 </div>
 
-<ul class="list-group">
-  {% for msg in messages %}
-    <li class="list-group-item {% if not msg.is_read %}list-group-item-info{% endif %}">
-      From {{ msg.sender.email }}: {{ msg.content }} <small class="text-muted float-end">{{ msg.created_at }}</small>
-      <form action="{% url 'employeeportal:delete_message' msg.pk %}" method="post" class="d-inline float-end ms-2 delete-message-form">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-      </form>
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link {% if filter_option == 'all' %}active{% endif %}" href="{% url 'employeeportal:employee_messages' %}?filter=all">All</a>
     </li>
-  {% empty %}
-    <li class="list-group-item">No messages.</li>
-{% endfor %}
+    <li class="nav-item">
+        <a class="nav-link {% if filter_option == 'unread' %}active{% endif %}" href="{% url 'employeeportal:employee_messages' %}?filter=unread">Unread</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if filter_option == 'sent' %}active{% endif %}" href="{% url 'employeeportal:employee_messages' %}?filter=sent">Sent</a>
+    </li>
 </ul>
 
-<!-- Compose Message Button -->
-<div class="fixed-bottom end-0 p-3">
-    <button type="button" class="btn btn-primary btn-lg rounded-circle" data-bs-toggle="modal" data-bs-target="#composeMessageModal" style="width: 60px; height: 60px; font-size: 2rem; line-height: 1;">
-        +
-    </button>
+<div class="tab-content" id="messageTabsContent">
+  <!-- All Messages Tab -->
+  <div class="tab-pane fade {% if filter_option == 'all' %}show active{% endif %}" id="all-messages" role="tabpanel" aria-labelledby="all-tab">
+    <ul class="list-group">
+      {% for msg in messages %} {# 'messages' now contains the filtered received messages #}
+        <li class="list-group-item {% if not msg.is_read %}list-group-item-new{% else %}list-group-item-read{% endif %}">
+          From {{ msg.sender.email }}: {{ msg.content }}
+          <small class="text-muted float-end">
+            {{ msg.created_at|date:"F j, Y, g:i a" }}
+            <form action="{% url 'employeeportal:delete_message' msg.pk %}" method="post" class="d-inline ms-1 delete-message-form">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Delete Message">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </small>
+        </li>
+      {% empty %}
+        <li class="list-group-item">No messages.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Unread Messages Tab -->
+  <div class="tab-pane fade {% if filter_option == 'unread' %}show active{% endif %}" id="unread-messages" role="tabpanel" aria-labelledby="unread-tab">
+    <ul class="list-group">
+      {% for msg in messages %} {# 'messages' now contains the filtered unread messages #}
+        <li class="list-group-item list-group-item-new">
+            From {{ msg.sender.email }}: {{ msg.content }}
+          <small class="text-muted float-end">
+            {{ msg.created_at|date:"F j, Y, g:i a" }}
+            <form action="{% url 'employeeportal:delete_message' msg.pk %}" method="post" class="d-inline ms-1 delete-message-form">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Delete Message">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </small>
+        </li>
+      {% empty %}
+        <li class="list-group-item">No messages.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Sent Messages Tab -->
+  <div class="tab-pane fade {% if filter_option == 'sent' %}show active{% endif %}" id="sent-messages" role="tabpanel" aria-labelledby="sent-tab">
+    <ul class="list-group">
+      {% for msg in sent_messages %} {# 'sent_messages' is passed separately for this tab #}
+        <li class="list-group-item list-group-item-read">
+          To {{ msg.receiver.email }}: {{ msg.content }}
+          <small class="text-muted float-end">
+            {{ msg.created_at|date:"F j, Y, g:i a" }}
+            <form action="{% url 'employeeportal:delete_message' msg.pk %}" method="post" class="d-inline ms-1 delete-message-form">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Delete Message">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </small>
+        </li>
+      {% empty %}
+        <li class="list-group-item">No sent messages.</li>
+      {% endfor %}
+    </ul>
+  </div>
 </div>
+
+<!-- Compose Message Button (Modern Floating Style) -->
+<button type="button"
+        class="btn btn-primary btn-lg rounded-circle shadow"
+        data-bs-toggle="modal"
+        data-bs-target="#composeMessageModal"
+        data-bs-toggle="tooltip"
+        data-bs-placement="left"
+        title="Compose Message"
+        style="position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; z-index: 1050;">
+    <i class="bi bi-pencil-square" style="font-size: 1.5rem;"></i>
+</button>
+
 
 <!-- Compose Message Modal -->
 <div class="modal fade" id="composeMessageModal" tabindex="-1" aria-labelledby="composeMessageModalLabel" aria-hidden="true">
@@ -74,6 +146,8 @@
 </div>
 
 {% endblock %}
+
+
 
 {% block extra_js %}
 <script>

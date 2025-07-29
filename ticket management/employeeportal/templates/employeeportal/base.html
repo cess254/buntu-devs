@@ -159,86 +159,94 @@
 
   <!-- Main Content -->
   <div class="main-content w-100 flex-grow-1" id="mainContent">
-
-    <!-- Topbar -->
+    <!-- Modern Minimalistic Header -->
     <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm px-4 py-2 sticky-top">
-      <form class="d-flex position-relative me-auto w-50" method="get" action="{% url 'employeeportal:global_search_results' %}">
-        <input id="globalSearchInput" class="form-control w-100" type="search" name="q" placeholder="Search tickets, clients..." autocomplete="off" value="{{ request.GET.q|default:'' }}">
-        <div id="searchDropdown" class="dropdown-menu shadow" style="max-height: 300px; overflow-y: auto; display: none; position: absolute; z-index: 999;"></div>
-      </form>
+      <div class="container-fluid">
+        <!-- Search Bar -->
+        <form class="d-flex me-auto" method="get" action="{% url 'employeeportal:global_search_results' %}" style="flex-grow: 1; max-width: 500px;">
+          <div class="input-group">
+            <input id="globalSearchInput" class="form-control border-0 rounded-pill ps-3" type="search" name="q" placeholder="Search tickets, clients..." autocomplete="off" value="{{ request.GET.q|default:'' }}" style="transition: all 0.3s ease;">
+            <span class="input-group-text bg-transparent border-0"><i class="bi bi-search"></i></span>
+          </div>
+          <div id="searchDropdown" class="dropdown-menu shadow" style="max-height: 300px; overflow-y: auto; display: none; position: absolute; z-index: 999; width: 100%;"></div>
+        </form>
 
-      <ul class="navbar-nav ms-auto">
-        <!-- Notification Dropdown -->
-        <li class="nav-item dropdown me-3">
-          <a class="nav-link position-relative" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-bell fs-5"></i>
-            {% if header_unread_count > 0 %}
-              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ header_unread_count }}</span>
-            {% endif %}
-          </a>
-          <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="notificationDropdown" style="min-width: 320px;">
-            <li class="dropdown-header">Notifications</li>
-            {% for notif in header_notifications %}
-              <li>
-                <form method="post" action="{% url 'employeeportal:mark_notification_read' notif.id %}" class="d-inline">{% csrf_token %}
-                  <button type="submit" class="dropdown-item {% if not notif.is_read %}notification-unread{% else %}notification-read{% endif %}">
-                    {{ notif.content|truncatechars:50 }}
-                  </button>
-                </form>
+        <!-- Icons on the right -->
+        <ul class="navbar-nav ms-auto d-flex flex-row align-items-center">
+          <!-- Notification Dropdown -->
+          <li class="nav-item me-2">
+            <a class="nav-link position-relative p-2 rounded-circle hover-effect" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="transition: background-color 0.3s ease;">
+              <i class="bi bi-bell fs-5 {% if header_unread_count > 0 %}text-warning{% endif %}"></i>
+              {% if header_unread_count > 0 %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6em;">{{ header_unread_count }}</span>
+              {% endif %}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="notificationDropdown" style="min-width: 320px; background-color: #ffffff;">
+              <li class="dropdown-header fw-bold">Notifications</li>
+              {% for notif in header_notifications %}
+                <li>
+                  <form method="post" action="{% url 'employeeportal:mark_notification_read' notif.id %}" class="d-inline">{% csrf_token %}
+                    <button type="submit" class="dropdown-item {% if not notif.is_read %}notification-unread{% else %}notification-read{% endif %} py-2" style="white-space: normal;">
+                      {{ notif.content|truncatechars:70 }}
+                      <br><small class="text-muted">{{ notif.created_at|date:'M d, H:i' }}</small>
+                    </button>
+                  </form>
+                </li>
+              {% empty %}
+                <li><span class="dropdown-item text-muted">No notifications</span></li>
+              {% endfor %}
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-primary" href="{% url 'employeeportal:employee_notifications' %}">View all notifications</a></li>
+            </ul>
+          </li>
+
+          <!-- Messages Dropdown -->
+          <li class="nav-item me-2">
+            <a class="nav-link position-relative p-2 rounded-circle hover-effect" href="#" id="messagesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="transition: background-color 0.3s ease;">
+              <i class="bi bi-chat-dots fs-5 {% if header_messages and header_messages|length > 0 %}text-warning{% endif %}"></i>
+              {% if header_messages and header_messages|length > 0 %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6em;">{{ header_messages|length }}</span>
+              {% endif %}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="messagesDropdown" style="min-width: 320px; background-color: #ffffff;">
+              <li class="dropdown-header fw-bold">Messages</li>
+              {% for msg in header_messages %}
+                <li>
+                  <a class="dropdown-item py-2" href="{% url 'employeeportal:employee_messages' %}" style="white-space: normal;">
+                    <span class="fw-bold">{{ msg.sender.username }}</span>: {{ msg.content|truncatechars:70 }}
+                    <br><small class="text-muted">{{ msg.created_at|date:'M d, H:i' }}</small>
+                  </a>
+                </li>
+              {% empty %}
+                <li><span class="dropdown-item text-muted">No messages</span></li>
+              {% endfor %}
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-primary" href="{% url 'employeeportal:employee_messages' %}">View all messages</a></li>
+            </ul>
+          </li>
+
+          <!-- User Profile Dropdown -->
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle d-flex align-items-center p-2 rounded-pill hover-effect" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="transition: background-color 0.3s ease;">
+              <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 32px; height: 32px; flex-shrink: 0;">
+                {{ request.user.username|slice:":1"|upper }}
+              </div>
+              <span class="d-none d-lg-inline text-dark fw-bold">{{ request.user.username }}</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="background-color: #ffffff;">
+              <li class="dropdown-header text-center">
+                <strong>{{ request.user.username }}</strong><br>
+                <small class="text-muted">{{ request.user.email }}</small>
               </li>
-            {% empty %}
-              <li><span class="dropdown-item text-muted">No notifications</span></li>
-            {% endfor %}
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item text-primary" href="{% url 'employeeportal:employee_notifications' %}">View all notifications</a></li>
-          </ul>
-        </li>
-
-        <!-- Messages Dropdown -->
-        <li class="nav-item dropdown me-3">
-          <a class="nav-link position-relative" href="#" id="messagesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-chat-dots fs-5"></i>
-            {% if header_messages and header_messages|length > 0 %}
-              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ header_messages|length }}</span>
-            {% endif %}
-          </a>
-          <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="messagesDropdown" style="min-width: 320px;">
-            <li class="dropdown-header">Messages</li>
-            {% for msg in header_messages %}
-              <li>
-                <a class="dropdown-item" href="{% url 'employeeportal:employee_messages' %}">
-                  <span class="fw-bold">{{ msg.sender.username }}</span>: {{ msg.content|truncatechars:50 }}
-                  <br><small class="text-muted">{{ msg.created_at|date:'M d, H:i' }}</small>
-                </a>
-              </li>
-            {% empty %}
-              <li><span class="dropdown-item text-muted">No messages</span></li>
-            {% endfor %}
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item text-primary" href="{% url 'employeeportal:employee_messages' %}">View all messages</a></li>
-          </ul>
-        </li>
-
-        <!-- Profile Dropdown -->
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
-            <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;">
-              {{ request.user.username|slice:":1"|upper }}
-            </div>
-          </a>
-          <ul class="dropdown-menu dropdown-menu-end shadow">
-            <li class="dropdown-header text-center">
-              <strong>{{ request.user.username }}</strong><br>
-              <small class="text-muted">{{ request.user.email }}</small>
-            </li>
-            <li><hr class="dropdown-divider" /></li>
-            <li><a class="dropdown-item" href="{% url 'employeeportal:profile' %}"><i class="bi bi-person-circle me-2"></i>Profile Settings</a></li>
-            <li><a class="dropdown-item" href="{% url 'employeeportal:settings' %}"><i class="bi bi-sliders me-2"></i>Settings</a></li>
-            <li><hr class="dropdown-divider" /></li>
-            <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
-          </ul>
-        </li>
-      </ul>
+              <li><hr class="dropdown-divider" /></li>
+              <li><a class="dropdown-item" href="{% url 'employeeportal:profile' %}"><i class="bi bi-person-circle me-2"></i>Profile Settings</a></li>
+              <li><a class="dropdown-item" href="{% url 'employeeportal:settings' %}"><i class="bi bi-sliders me-2"></i>Settings</a></li>
+              <li><hr class="dropdown-divider" /></li>
+              <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
     </nav>
 
     <!-- Main Content Block -->

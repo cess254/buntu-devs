@@ -281,29 +281,47 @@ from core.models import Notification, Message
 @login_required
 def notifications_view(request):
     notifications = request.user.notifications.order_by('-created_at')
-    
-    # ✅ Flash message
-    messages.info(request, f"You have {notifications.filter(is_read=False).count()} new notification(s).")
+    unread_notification_count = notifications.filter(is_read=False).count()
     
     # Optionally mark them as read
     notifications.update(is_read=True)
 
-    return render(request, 'employeeportal/notifications.html', {'notifications': notifications})
+    return render(request, 'employeeportal/notifications.html', {
+        'notifications': notifications,
+        'unread_notification_count': unread_notification_count, # Pass unread notification count for client-side display
+    })
 
 @login_required
 def messages_view(request):
-    messages_list = request.user.received_messages.order_by('-created_at')
+    filter_option = request.GET.get('filter', 'all') # Default to 'all'
 
-    # ✅ Flash message
-    messages.success(request, f"You have {messages_list.filter(is_read=False).count()} new message(s).")
-    
-    # Optionally mark them as read
-    messages_list.update(is_read=True)
+    received_messages = request.user.received_messages.order_by('-created_at')
+    sent_messages = request.user.sent_messages.order_by('-created_at')
+
+    unread_message_count = received_messages.filter(is_read=False).count()
+
+    if filter_option == 'unread':
+        messages_to_display = received_messages.filter(is_read=False)
+    elif filter_option == 'sent':
+        messages_to_display = sent_messages
+    else: # 'all'
+        messages_to_display = received_messages
+
+    # Mark received messages as read only when viewing 'all' or 'unread' received messages
+    # and only if they are actually received messages (not sent messages)
+    if filter_option in ['all', 'unread']:
+        received_messages.filter(is_read=False).update(is_read=True)
 
     from core.models import User
     admins = User.objects.filter(role='admin')
 
-    return render(request, 'employeeportal/messages.html', {'messages': messages_list, 'admins': admins})
+    return render(request, 'employeeportal/messages.html', {
+        'messages': messages_to_display, # This will be the filtered list for the main display
+        'sent_messages': sent_messages, # Pass sent messages separately for the 'Sent' tab
+        'admins': admins,
+        'filter_option': filter_option, # Pass the filter option to the template for active tab styling
+        'unread_message_count': unread_message_count, # Pass unread message count for client-side display
+    })
 
 @login_required
 def compose_message(request):
