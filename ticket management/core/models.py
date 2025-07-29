@@ -103,6 +103,13 @@ class Ticket(models.Model):
         null=True,
         blank=True
     )
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        related_name='tickets_assigned_to_me',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True
+    )
     client = models.ForeignKey(Client, on_delete=models.CASCADE)
     priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='medium')
     deadline = models.DateTimeField(null=True, blank=True)

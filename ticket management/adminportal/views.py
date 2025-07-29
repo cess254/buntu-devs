@@ -12,6 +12,7 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.contrib.auth.hashers import make_password
 import secrets
 import string
+import json
 from django.template.loader import render_to_string # For rendering email templates
 from django.core.mail import EmailMessage # For sending HTML emails
 from django.contrib.auth.tokens import default_token_generator # For password reset token
@@ -409,26 +410,6 @@ def tickets_view(request):
         'technicians': technicians,
     })
 
-def edit_ticket(request):
-    if request.method == 'POST':
-        ticket_id = request.POST.get('ticket_id')
-        ticket = get_object_or_404(Ticket, id=ticket_id)
-        ticket.title = request.POST.get('title')
-        ticket.description = request.POST.get('description')
-        ticket.priority = request.POST.get('priority')
-        ticket.status = request.POST.get('status')
-        ticket.deadline = request.POST.get('deadline')
-        tech_id = request.POST.get('technician')
-        if tech_id:
-            ticket.technician = get_object_or_404(User, id=tech_id)
-        else:
-            ticket.technician = None
-        client_id = request.POST.get('client')
-        if client_id:
-            ticket.client = get_object_or_404(Client, id=client_id)
-        ticket.save()
-        messages.success(request, "Ticket updated successfully.")
-    return redirect('adminportal:tickets')
 
 def delete_ticket(request):
     if request.method == 'POST':
@@ -530,6 +511,63 @@ def update_ticket(request):
             return redirect('adminportal:tickets')
     else:
         return redirect('adminportal:tickets')
+
+@user_passes_test(is_admin)
+@require_POST
+def assign_ticket(request):
+    if request.method == 'POST':
+        ticket_id = request.POST.get('ticket_id')
+        employee_id = request.POST.get('employee_id')
+
+        try:
+            ticket = Ticket.objects.get(pk=ticket_id)
+            employee = User.objects.get(pk=employee_id, role='employee')
+            ticket.assigned_to = employee
+            ticket.save()
+            messages.success(request, f"✅ Ticket {ticket.id} assigned to {employee.username} successfully.")
+        except Ticket.DoesNotExist:
+            messages.error(request, "⚠️ Ticket not found.")
+        except User.DoesNotExist:
+            messages.error(request, "⚠️ Employee not found.")
+        except Exception as e:
+            messages.error(request, f"⚠️ Error assigning ticket: {e}")
+        
+        return redirect('adminportal:tickets')
+
+@user_passes_test(is_admin)
+@require_POST
+def reassign_ticket(request):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            ticket_id = data.get('ticket_id')
+            new_technician_id = data.get('new_technician_id')
+
+            ticket = get_object_or_404(Ticket, id=ticket_id)
+            
+            if not new_technician_id:
+                ticket.technician = None
+                ticket.save()
+                return JsonResponse({'success': True, 'message': 'Ticket unassigned successfully.'})
+
+            new_technician = get_object_or_404(User, id=new_technician_id, role='employee')
+            
+            if ticket.technician == new_technician:
+                return JsonResponse({'success': False, 'message': 'Ticket is already assigned to this technician.'})
+
+            ticket.technician = new_technician
+            ticket.save()
+            return JsonResponse({'success': True, 'message': 'Ticket reassigned successfully.'})
+        except Ticket.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Ticket not found.'}, status=404)
+        except User.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'New technician not found or is not an employee.'}, status=404)
+        except json.JSONDecodeError:
+            return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
 
 from django.contrib.auth import update_session_auth_hash
 from .forms import ChangePasswordForm, SystemSettingsForm, TicketConfigurationForm, UsersAuthenticationForm, NotificationsEmailsForm, DashboardReportsForm, IntegrationsForm

@@ -126,6 +126,7 @@
         <th>Status</th>
         <th>Priority</th>
         <th>Assignee</th>
+        <th>Assigned To</th>
         <th>Client</th>
         <th>
           <a href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}sort_by=created_at&order={% if request.GET.sort_by == 'created_at' and request.GET.order == 'asc' %}desc{% else %}asc{% endif %}" class="text-decoration-none text-dark">
@@ -149,7 +150,26 @@
     <tbody>
       {% for ticket in tickets %}
       <tr class="clickable-row">
-        <td>{{ ticket.id }}</td>
+        <td>
+          <a href="#" class="view-ticket text-decoration-none fw-bold"
+            data-bs-toggle="modal"
+            data-bs-target="#viewTicketModal"
+            data-id="{{ ticket.id }}"
+            data-title="{{ ticket.title }}"
+            data-description="{{ ticket.description }}"
+            data-creator="{{ ticket.creator.username }}"
+            data-client="{{ ticket.client.name }}"
+            data-technician="{{ ticket.technician.username|default:'Unassigned' }}"
+            data-priority="{{ ticket.priority }}"
+            data-deadline="{{ ticket.deadline|date:'Y-m-d H:i' }}"
+            data-status="{{ ticket.status }}"
+            data-created="{{ ticket.created_at|date:'Y-m-d H:i' }}"
+            data-issue-description="{{ ticket.issue_description|default:'' }}"
+            data-solution="{{ ticket.solution|default:'' }}"
+            data-signoff-attachment="{{ ticket.signoff_attachment|default:'' }}">
+            {{ ticket.id }}
+          </a>
+        </td>
         <td>{{ ticket.title }}</td>
         <td>
           {% if ticket.status == 'pending_approval' %}
@@ -166,6 +186,37 @@
         </td>
         <td><span class="badge rounded-pill bg-{{ ticket.priority|priority_color }} fw-bold text-uppercase">{{ ticket.priority }}</span></td>
         <td>{{ ticket.technician.username|default:'Unassigned' }}</td>
+        <td>
+            {% if ticket.assigned_to %}
+              {{ ticket.assigned_to.username }}
+              {% comment %} Button for reassigning if already assigned {% endcomment %}
+              {% if ticket.status == 'pending_approval' or ticket.status == 'completed' %}
+                <button class="btn btn-sm btn-secondary" disabled>Reassign</button>
+              {% else %}
+                <button class="btn btn-sm btn-warning reassign-ticket" 
+                        data-id="{{ ticket.id }}" 
+                        data-title="{{ ticket.title }}"
+                        data-technician="{{ ticket.assigned_to.id }}"
+                        data-technician-name="{{ ticket.assigned_to.username }}"
+                        data-bs-toggle="modal" 
+                        data-bs-target="#reassignTicketModal">
+                  Reassign
+                </button>
+              {% endif %}
+            {% else %}
+              {% comment %} Button for assigning if unassigned {% endcomment %}
+              {% if ticket.status == 'pending_approval' or ticket.status == 'completed' %}
+                <button class="btn btn-sm btn-secondary" disabled>Assign</button>
+              {% else %}
+                <button class="btn btn-sm btn-success assign-ticket-btn" 
+                        data-id="{{ ticket.id }}" 
+                        data-bs-toggle="modal" 
+                        data-bs-target="#assignTicketModal">
+                  Assign
+                </button>
+              {% endif %}
+            {% endif %}
+        </td>
         <td>{{ ticket.client.name }}</td>
         <td>{{ ticket.created_at|date:"d M Y" }}</td>
         <td>
@@ -187,39 +238,9 @@
         </td>
       </tr>
       <tr class="collapse" id="actionsPanel{{ ticket.id }}">
-        <td colspan="9">
+        <td colspan="10">
           <div class="action-panel p-3 my-2 bg-light rounded shadow-sm">
             <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2">
-              <a class="btn btn-sm btn-primary view-ticket" href="#"
-                data-bs-toggle="modal"
-                data-bs-target="#viewTicketModal"
-                data-id="{{ ticket.id }}"
-                data-title="{{ ticket.title }}"
-                data-description="{{ ticket.description }}"
-                data-creator="{{ ticket.creator.username }}"
-                data-client="{{ ticket.client.name }}"
-                data-technician="{{ ticket.technician.username|default:'Unassigned' }}"
-                data-priority="{{ ticket.priority }}"
-                data-deadline="{{ ticket.deadline|date:'Y-m-d H:i' }}"
-                data-status="{{ ticket.status }}"
-                data-created="{{ ticket.created_at|date:'Y-m-d H:i' }}">
-                <i class="bi bi-eye me-1"></i>View
-              </a>
-              <a class="btn btn-sm btn-info edit-ticket" href="#"
-                data-bs-toggle="modal"
-                data-bs-target="#editTicketModal"
-                data-id="{{ ticket.id }}"
-                data-title="{{ ticket.title }}"
-                data-description="{{ ticket.description }}"
-                data-priority="{{ ticket.priority }}"
-                data-status="{{ ticket.status }}"
-                data-deadline="{{ ticket.deadline|date:'Y-m-d\\TH:i' }}"
-                data-technician="{{ ticket.technician.id|default:'' }}"
-                data-technician-name="{{ ticket.technician.username|default:'Unassigned' }}"
-                data-client-id="{{ ticket.client.id }}"
-                data-client-name="{{ ticket.client.name }}">
-                <i class="bi bi-pencil me-1"></i>Edit
-              </a>
               {% if ticket.status == 'pending_approval' %}
                 <a class="btn btn-sm btn-success review-ticket" href="#"
                   data-bs-toggle="modal"
@@ -233,7 +254,10 @@
                   data-deadline="{{ ticket.deadline|date:'Y-m-d H:i' }}"
                   data-client="{{ ticket.client.name }}"
                   data-created="{{ ticket.created_at|date:'Y-m-d H:i' }}"
-                  data-status="{{ ticket.status }}">
+                  data-status="{{ ticket.status }}"
+                  data-issue-description="{{ ticket.issue_description|default:'' }}"
+                  data-solution="{{ ticket.solution|default:'' }}"
+                  data-signoff-attachment="{{ ticket.signoff_attachment|default:'' }}">
                   <i class="bi bi-check-circle me-1"></i>Review
                 </a>
               {% endif %}
@@ -258,7 +282,7 @@
       </tr>
       {% empty %}
       <tr>
-        <td colspan="9" class="text-center py-5">
+        <td colspan="10" class="text-center py-5">
           <i class="bi bi-ticket-perforated display-1 text-muted"></i>
           <h5 class="text-muted mt-3">No tickets found</h5>
           <p class="text-muted">Create a new ticket to get started</p>
@@ -312,6 +336,348 @@
   </ul>
 </nav>
 {% endif %}
+
+<!-- Approve Ticket Modal -->
+<div class="modal fade" id="approveTicketModal" tabindex="-1" aria-labelledby="approveTicketModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="POST" action="{% url 'adminportal:approve_ticket' 0 %}" enctype="multipart/form-data" id="approve-ticket-form">
+        {% csrf_token %}
+        <input type="hidden" name="ticket_id" id="approve-ticket-id">
+        <div class="modal-header">
+          <h5 class="modal-title">Review & Approve Ticket</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+
+<!-- Assign Ticket Modal -->
+<div class="modal fade" id="assignTicketModal" tabindex="-1" aria-labelledby="assignTicketModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="assignTicketForm" method="post" action="{% url 'adminportal:assign_ticket' %}">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title" id="assignTicketModalLabel">Assign Ticket</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="assignTicketId" name="ticket_id">
+          <div class="mb-3">
+            <label for="employeeSelect" class="form-label">Assign to Employee</label>
+            <select class="form-select" id="employeeSelect" name="employee_id" required>
+              <option value="">-- Select Employee --</option>
+              {% for employee in employees %}
+                <option value="{{ employee.id }}">{{ employee.username }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">Assign</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Approve Ticket Modal -->
+<div class="modal fade" id="approveTicketModal" tabindex="-1" aria-labelledby="approveTicketModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="POST" action="{% url 'adminportal:approve_ticket' 0 %}" enctype="multipart/form-data" id="approve-ticket-form">
+        {% csrf_token %}
+        <input type="hidden" name="ticket_id" id="approve-ticket-id">
+        <div class="modal-header">
+          <h5 class="modal-title">Review & Approve Ticket</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body row g-3">
+          <div class="col-md-6">
+            <label class="form-label text-muted">Title</label>
+            <input type="text" class="form-control-plaintext" id="approve-title" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted">Creator</label>
+            <input type="text" class="form-control-plaintext" id="approve-creator" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted">Client</label>
+            <input type="text" class="form-control-plaintext" id="approve-client" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted">Technician</label>
+            <input type="text" class="form-control-plaintext" id="approve-technician" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted">Priority</label>
+            <input type="text" class="form-control-plaintext" id="approve-priority" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted">Deadline</label>
+            <input type="text" class="form-control-plaintext" id="approve-deadline" readonly>
+          </div>
+          <div class="col-md-12">
+            <label class="form-label text-muted">Description</label>
+            <textarea class="form-control-plaintext" id="approve-description" rows="3" readonly></textarea>
+          </div>
+
+          <!-- Required Fields for Approval -->
+          <div class="col-md-12">
+            <label class="form-label">Issue Description <span class="text-danger">*</span></label>
+            <textarea name="issue_description" id="issue_description" class="form-control" rows="3" readonly></textarea>
+          </div>
+          <div class="col-md-12">
+            <label class="form-label">Solution <span class="text-danger">*</span></label>
+            <textarea name="solution" id="solution" class="form-control" rows="3" readonly></textarea>
+          </div>
+          <div class="col-md-12">
+            <label class="form-label">Sign-off Attachment (Optional)</label>
+            <div id="approve-signoff-attachment" class="fw-medium text-dark"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" id="reject-button"><i class="bi bi-x-circle me-2"></i>Reject</button>
+          <button type="submit" class="btn btn-success"><i class="bi bi-check-circle me-2"></i>Approve Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+        <div class="modal-body">
+          <p class="mb-3">Are you sure you want to reject ticket "<span id="reject-ticket-title" class="fw-medium"></span>"?</p>
+          <div class="mb-3">
+            <label for="rejection-reason" class="form-label">Reason for Rejection <span class="text-danger">*</span></label>
+            <textarea name="rejection_reason" id="rejection-reason" class="form-control" rows="3" required 
+              placeholder="Please provide a reason for rejecting this ticket..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger">Confirm Rejection</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Create Ticket Modal -->
+<div class="modal fade" id="createTicketModal" tabindex="-1" aria-labelledby="createTicketModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="POST" action="{% url 'adminportal:create_ticket' %}">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title" id="createTicketModalLabel">Create New Ticket</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body row g-3">
+          <div class="col-md-6">
+            <label for="title" class="form-label">Title <span class="text-danger">*</span></label>
+            <input type="text" name="title" id="title" class="form-control" required placeholder="Enter ticket title">
+          </div>
+          <div class="col-md-6">
+            <label for="deadline" class="form-label">Deadline</label>
+            <input type="datetime-local" name="deadline" id="deadline" class="form-control">
+          </div>
+          <div class="col-12">
+            <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
+            <textarea name="description" id="description" class="form-control" rows="3" required placeholder="Provide a detailed description of the issue..."></textarea>
+          </div>
+          <div class="col-md-4">
+            <label for="priority" class="form-label">Priority <span class="text-danger">*</span></label>
+            <select name="priority" id="priority" class="form-select" required>
+              <option value="high">High</option>
+              <option value="medium" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+            <p class="text-danger fw-bold mb-1">Default</p>
+            <input type="text" id="status" class="form-control" value="Pending" readonly>
+            <input type="hidden" name="status" value="pending">
+          </div>
+          <div class="col-md-4">
+            <label for="client" class="form-label">Client <span class="text-danger">*</span></label>
+            <select name="client" id="client" class="form-select" required>
+              {% for client in clients %}
+              <option value="{{ client.id }}">{{ client.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label for="technician" class="form-label">Technician</label>
+            <select name="technician" id="technician" class="form-select">
+              <option value="">-- Unassigned --</option>
+              {% for tech in technicians %}
+              <option value="{{ tech.id }}">{{ tech.username }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- View Ticket Modal -->
+<div class="modal fade" id="viewTicketModal" tabindex="-1" aria-labelledby="viewTicketModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Ticket Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Basic Information -->
+        <div class="mb-4">
+          <h6 class="mb-3 text-primary">Basic Information</h6>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="mb-1">
+                <label class="form-label text-muted">Title</label>
+                <div id="view-title" class="fw-medium text-dark"></div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-1">
+                <label class="form-label text-muted">Status</label>
+                <div id="view-status" class="fw-medium text-dark"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- People -->
+        <div class="mb-4">
+          <h6 class="mb-3 text-primary">People</h6>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="mb-1">
+                <label class="form-label text-muted">Client</label>
+                <div id="view-client" class="fw-medium text-dark"></div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-1">
+                <label class="form-label text-muted">Creator</label>
+                <div id="view-creator" class="fw-medium text-dark"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Time Information -->
+        <div class="mb-4">
+          <h6 class="mb-3 text-primary">Time Information</h6>
+          <div class="mb-1">
+            <label class="form-label text-muted">Deadline</label>
+            <div id="view-deadline" class="fw-medium text-dark"></div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="mb-4">
+          <h6 class="mb-3 text-primary">Description</h6>
+          <div id="view-description" class="fw-medium text-dark"></div>
+        </div>
+
+        <!-- Employee Submission Details -->
+        <div class="mb-4">
+          <h6 class="mb-3 text-primary">Employee Submission Details</h6>
+          <div class="row g-3">
+            <div class="col-md-12">
+              <label class="form-label text-muted">Issue Description</label>
+              <div id="view-issue-description" class="fw-medium text-dark"></div>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label text-muted">Solution</label>
+              <div id="view-solution" class="fw-medium text-dark"></div>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label text-muted">Sign-off Attachment</label>
+              <div id="view-signoff-attachment" class="fw-medium text-dark"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Priority Change Confirmation Modal -->
+<div class="modal fade" id="priorityChangeModal" tabindex="-1" aria-labelledby="priorityChangeModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Confirm Priority Change</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">Are you sure you want to change the priority of ticket "<span id="priority-ticket-title" class="fw-medium"></span>"?</p>
+        <div class="row">
+          <div class="col-6">
+            <label class="form-label text-muted">Current Priority:</label>
+            <div id="current-priority" class="fw-medium"></div>
+          </div>
+          <div class="col-6">
+            <label class="form-label text-muted">New Priority:</label>
+            <div id="new-priority" class="fw-medium"></div>
+          </div>
+        </div>
+        <div class="mt-3">
+          <label class="form-label text-muted">Assigned Technician:</label>
+          <div id="priority-technician" class="fw-medium"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-warning" id="confirm-priority-change">Confirm Priority Change</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reassign Ticket Modal -->
+<div class="modal fade" id="reassignTicketModal" tabindex="-1" aria-labelledby="reassignTicketModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{% url 'adminportal:reassign_ticket' %}" id="reassign-ticket-form">
+        {% csrf_token %}
+        <input type="hidden" name="ticket_id" id="reassign-ticket-id">
+        <input type="hidden" name="current_technician_id" id="reassign-current-technician-id">
+        <div class="modal-header">
+          <h5 class="modal-title" id="reassignTicketModalLabel">Reassign Ticket <span id="reassign-modal-ticket-title" class="fw-medium"></span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-3">Current Assignee: <span id="reassign-current-technician-name" class="fw-medium"></span></p>
+          <div class="mb-3">
+            <label for="new-technician-select" class="form-label">Select New Assignee <span class="text-danger">*</span></label>
+            <select name="new_technician_id" id="new-technician-select" class="form-select" required>
+              <option value="">-- Select Technician --</option>
+              {% for tech in technicians %}
+              <option value="{{ tech.id }}">{{ tech.username }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div id="reassign-error-message" class="alert alert-danger d-none" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Reassign Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 
 <!-- Approve Ticket Modal -->
 <div class="modal fade" id="approveTicketModal" tabindex="-1" aria-labelledby="approveTicketModalLabel" aria-hidden="true">
@@ -469,66 +835,6 @@
   </div>
 </div>
 
-<!-- Edit Ticket Modal -->
-<div class="modal fade" id="editTicketModal" tabindex="-1" aria-labelledby="editTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <form method="POST" action="{% url 'adminportal:edit_ticket' %}" id="edit-ticket-form">
-        {% csrf_token %}
-        <input type="hidden" name="ticket_id" id="edit-ticket-id">
-        <div class="modal-header">
-          <h5 class="modal-title">Edit Ticket</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body row g-3">
-          <div class="col-md-6">
-            <label for="edit-title" class="form-label">Title</label>
-            <input type="text" name="title" id="edit-title" class="form-control" readonly>
-          </div>
-          <div class="col-md-6">
-            <label for="edit-deadline" class="form-label">Deadline</label>
-            <input type="datetime-local" name="deadline" id="edit-deadline" class="form-control" readonly>
-          </div>
-          <div class="col-12">
-            <label for="edit-description" class="form-label">Description</label>
-            <textarea name="description" id="edit-description" class="form-control" rows="3" readonly></textarea>
-          </div>
-          <div class="col-md-4">
-            <label for="edit-priority" class="form-label fw-bold">Priority</label>
-            <select name="priority" id="edit-priority" class="form-select" required>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label for="edit-status" class="form-label">Status</label>
-            <input type="text" name="status" id="edit-status" class="form-control" readonly>
-          </div>
-          <div class="col-md-4">
-            <label for="edit-client" class="form-label">Client</label>
-            <input type="text" name="client_display" id="edit-client-display" class="form-control" readonly>
-            <input type="hidden" name="client" id="edit-client">
-          </div>
-          <div class="col-md-6">
-            <label for="edit-technician" class="form-label fw-bold">Technician</label>
-            <select name="technician" id="edit-technician" class="form-select">
-              <option value="">-- Unassigned --</option>
-              {% for tech in technicians %}
-                <option value="{{ tech.id }}">{{ tech.username }}</option>
-              {% endfor %}
-            </select>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="button" class="btn btn-primary" id="save-changes-btn">Save Changes</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
 <!-- View Ticket Modal -->
 <div class="modal fade" id="viewTicketModal" tabindex="-1" aria-labelledby="viewTicketModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg">
@@ -631,43 +937,6 @@
   </div>
 </div>
 
-<!-- Technician Reassignment Confirmation Modal -->
-<div class="modal fade" id="technicianChangeModal" tabindex="-1" aria-labelledby="technicianChangeModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Confirm Technician Reassignment</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <p class="mb-3">Are you sure you want to reassign ticket "<span id="reassign-ticket-title" class="fw-medium"></span>"?</p>
-        <div class="row">
-          <div class="col-6">
-            <label class="form-label text-muted">Current Technician:</label>
-            <div id="current-technician" class="fw-medium"></div>
-          </div>
-          <div class="col-6">
-            <label class="form-label text-muted">New Technician:</label>
-            <div id="new-technician" class="fw-medium"></div>
-          </div>
-        </div>
-        <div class="mt-3">
-          <label class="form-label text-muted">Priority:</label>
-          <div id="reassign-priority" class="fw-medium"></div>
-        </div>
-        <div class="mt-3">
-          <label class="form-label text-muted">Client:</label>
-          <div id="reassign-client" class="fw-medium"></div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" id="confirm-technician-change">Confirm Reassignment</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <script>
 // Global variables to track original values
 let originalPriority = '';
@@ -711,17 +980,26 @@ function populateAndShowEditModal(button) {
 // Handle View, Edit, and Reassign buttons
 document.addEventListener('DOMContentLoaded', function () {
   // View Ticket
-  document.querySelectorAll('.view-ticket').forEach(link => {
-    link.addEventListener('click', function () {
-      document.getElementById('view-title').textContent = this.dataset.title;
-      document.getElementById('view-status').textContent = this.dataset.status.replace(/_/g, ' ').charAt(0).toUpperCase() + 
-        this.dataset.status.slice(1).replace(/_/g, ' ');
-      document.getElementById('view-description').textContent = this.dataset.description;
-      document.getElementById('view-creator').textContent = this.dataset.creator;
-      document.getElementById('view-client').textContent = this.dataset.client;
-      document.getElementById('view-deadline').textContent = this.dataset.deadline || 'No deadline set';
-    });
-  });
+      document.querySelectorAll('.view-ticket').forEach(link => {
+        link.addEventListener('click', function () {
+          document.getElementById('view-title').textContent = this.dataset.title;
+          document.getElementById('view-status').textContent = this.dataset.status.replace(/_/g, ' ').charAt(0).toUpperCase() + 
+            this.dataset.status.slice(1).replace(/_/g, ' ');
+          document.getElementById('view-description').textContent = this.dataset.description;
+          document.getElementById('view-creator').textContent = this.dataset.creator;
+          document.getElementById('view-client').textContent = this.dataset.client;
+          document.getElementById('view-deadline').textContent = this.dataset.deadline || 'No deadline set';
+          document.getElementById('view-issue-description').textContent = this.dataset.issueDescription || 'N/A';
+          document.getElementById('view-solution').textContent = this.dataset.solution || 'N/A';
+          
+          const signoffAttachmentDiv = document.getElementById('view-signoff-attachment');
+          if (this.dataset.signoffAttachment) {
+            signoffAttachmentDiv.innerHTML = `<a href="${this.dataset.signoffAttachment}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-arrow-down me-1"></i>View Attachment</a>`;
+          } else {
+            signoffAttachmentDiv.innerHTML = '<span class="text-muted">No attachment</span>';
+          }
+        });
+      });
 
   // Edit Ticket
   document.querySelectorAll('.edit-ticket').forEach(link => {
@@ -733,13 +1011,111 @@ document.addEventListener('DOMContentLoaded', function () {
   // Reassign Ticket (uses the same modal as Edit)
   document.querySelectorAll('.reassign-ticket').forEach(link => {
     link.addEventListener('click', function (event) {
-      populateAndShowEditModal(event.currentTarget);
-      // Optionally, you could pre-select the technician dropdown or highlight it
-      // For now, it just opens the edit modal with technician field available
+      // Populate the new reassign modal
+      const button = event.currentTarget;
+      document.getElementById('reassign-ticket-id').value = button.getAttribute('data-id');
+      document.getElementById('reassign-modal-ticket-title').textContent = `#${button.getAttribute('data-id')} - ${button.getAttribute('data-title')}`;
+      document.getElementById('reassign-current-technician-id').value = button.getAttribute('data-technician');
+      document.getElementById('reassign-current-technician-name').textContent = button.getAttribute('data-technician-name') || 'Unassigned';
+      
+      // Pre-select the current technician in the new technician dropdown
+      const newTechnicianSelect = document.getElementById('new-technician-select');
+      newTechnicianSelect.value = button.getAttribute('data-technician');
+
+      // Clear any previous error messages
+      document.getElementById('reassign-error-message').classList.add('d-none');
+      document.getElementById('reassign-error-message').textContent = '';
+
+      const reassignModal = new bootstrap.Modal(document.getElementById('reassignTicketModal'));
+      reassignModal.show();
     });
   });
 
-  // Handle Save Changes Button with Validation
+  // Handle Reassign Ticket form submission
+  const reassignForm = document.getElementById('reassign-ticket-form');
+  if (reassignForm) {
+    reassignForm.addEventListener('submit', function(event) {
+      event.preventDefault(); // Prevent default form submission
+
+      const ticketId = document.getElementById('reassign-ticket-id').value;
+      const newTechnicianId = document.getElementById('new-technician-select').value;
+      const currentTechnicianId = document.getElementById('reassign-current-technician-id').value;
+      const ticketTitle = document.getElementById('reassign-modal-ticket-title').textContent;
+      const newTechnicianName = document.getElementById('new-technician-select').selectedOptions[0].text;
+      const currentTechnicianName = document.getElementById('reassign-current-technician-name').textContent;
+      const errorMessageDiv = document.getElementById('reassign-error-message');
+
+      if (newTechnicianId === currentTechnicianId) {
+        errorMessageDiv.textContent = 'Please select a different technician to reassign the ticket.';
+        errorMessageDiv.classList.remove('d-none');
+        return;
+      }
+
+      fetch(reassignForm.action, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ticket_id: ticketId,
+          new_technician_id: newTechnicianId
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Close modal
+          bootstrap.Modal.getInstance(document.getElementById('reassignTicketModal')).hide();
+
+          // Show toast
+          const toastContainer = document.body; // Or a specific container for toasts
+          const toastHtml = `
+            <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+              <div class="d-flex">
+                <div class="toast-body">
+                  Ticket ${ticketTitle} has been reassigned from ${currentTechnicianName} to ${newTechnicianName}.
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+              </div>
+            </div>
+          `;
+          const toastElement = document.createElement('div');
+          toastElement.innerHTML = toastHtml;
+          toastContainer.appendChild(toastElement.firstElementChild);
+          const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
+          toast.show();
+
+          // Optionally update the ticket row inline
+          const ticketRow = document.querySelector(`tr.clickable-row td:first-child:contains("${ticketId}")`).closest('tr');
+          if (ticketRow) {
+            const assigneeCell = ticketRow.querySelector('td:nth-child(5)'); // Assuming 5th column is Assignee
+            if (assigneeCell) {
+              assigneeCell.textContent = newTechnicianName;
+            }
+            // Update data-technician and data-technician-name on the reassign button for future reassignments
+            const reassignButton = ticketRow.nextElementSibling.querySelector('.reassign-ticket');
+            if (reassignButton) {
+              reassignButton.setAttribute('data-technician', newTechnicianId);
+              reassignButton.setAttribute('data-technician-name', newTechnicianName);
+            }
+          }
+
+        } else {
+          // Keep modal open and display error message
+          errorMessageDiv.textContent = data.message || 'Unable to reassign ticket. Please try again.';
+          errorMessageDiv.classList.remove('d-none');
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        errorMessageDiv.textContent = 'An unexpected error occurred. Please try again.';
+        errorMessageDiv.classList.remove('d-none');
+      });
+    });
+  }
+
+  // Handle Save Changes Button with Validation (for general edit modal, if it still exists)
   const saveChangesBtn = document.getElementById('save-changes-btn');
   
   if (saveChangesBtn) {
@@ -756,6 +1132,8 @@ document.addEventListener('DOMContentLoaded', function () {
       } else if (priorityChanged) {
         showPriorityChangeModal(currentPriority, currentTechnician, currentTechnicianText);
       } else if (technicianChanged) {
+        // This path should ideally be handled by the new reassign modal
+        // For now, keeping it for compatibility if editTicketModal is still used for technician changes
         showTechnicianChangeModal(currentTechnician, currentTechnicianText, currentPriority);
       } else {
         document.getElementById('edit-ticket-form').submit();
@@ -774,6 +1152,7 @@ function showPriorityChangeModal(newPriority, newTechnician, newTechnicianText) 
   priorityModal.show();
 }
 
+// This function is now largely redundant if reassignTicketModal is used, but kept for existing priority change flow
 function showTechnicianChangeModal(newTechnician, newTechnicianText, currentPriority) {
   document.getElementById('reassign-ticket-title').textContent = currentTicketData.title;
   document.getElementById('current-technician').textContent = originalTechnicianName || 'Unassigned';
@@ -785,7 +1164,7 @@ function showTechnicianChangeModal(newTechnician, newTechnicianText, currentPrio
   technicianModal.show();
 }
 
-// Handle confirmation buttons
+// Handle confirmation buttons (for priority change, if still used)
 document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('confirm-priority-change').addEventListener('click', function() {
     const currentTechnician = document.getElementById('edit-technician').value;
@@ -795,12 +1174,14 @@ document.addEventListener('DOMContentLoaded', function () {
     bootstrap.Modal.getInstance(document.getElementById('priorityChangeModal')).hide();
     
     if (technicianChanged) {
+      // This part should ideally be handled by the new reassign modal
       showTechnicianChangeModal(currentTechnician, currentTechnicianText, document.getElementById('edit-priority').value);
     } else {
       document.getElementById('edit-ticket-form').submit();
     }
   });
   
+  // This button is now largely redundant if reassignTicketModal is used
   document.getElementById('confirm-technician-change').addEventListener('click', function() {
     bootstrap.Modal.getInstance(document.getElementById('technicianChangeModal')).hide();
     document.getElementById('edit-ticket-form').submit();
@@ -834,20 +1215,24 @@ document.addEventListener('DOMContentLoaded', function () {
       document.getElementById('approve-priority').value = button.getAttribute('data-priority');
       document.getElementById('approve-deadline').value = button.getAttribute('data-deadline');
       document.getElementById('approve-client').value = button.getAttribute('data-client');
+      
+      // Populate employee-submitted fields
+      document.getElementById('issue_description').value = button.getAttribute('data-issue-description') || 'N/A';
+      document.getElementById('solution').value = button.getAttribute('data-solution') || 'N/A';
+      
+      const approveSignoffAttachmentDiv = document.getElementById('approve-signoff-attachment');
+      if (button.getAttribute('data-signoff-attachment')) {
+        const attachmentUrl = button.getAttribute('data-signoff-attachment');
+        approveSignoffAttachmentDiv.innerHTML = `<a href="${attachmentUrl}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-arrow-down me-1"></i>View Attachment</a>`;
+      } else {
+        approveSignoffAttachmentDiv.innerHTML = '<span class="text-muted">No attachment</span>';
+      }
     });
   });
 
-  // Handle reject button click with validation
+  // Handle reject button click (no validation needed for issue/solution as they are readonly)
   if (rejectButton) {
     rejectButton.addEventListener('click', function() {
-      const issueDescription = document.getElementById('issue_description').value.trim();
-      const solution = document.getElementById('solution').value.trim();
-      
-      if (!issueDescription || !solution) {
-        alert('Please fill in the Issue Description and Solution fields before rejecting the ticket.');
-        return false;
-      }
-      
       const rejectModalInstance = new bootstrap.Modal(rejectModal);
       rejectModalInstance.show();
     });
@@ -879,6 +1264,15 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   }
+});
+
+// Handle assign ticket button click
+const assignButtons = document.querySelectorAll(".assign-ticket-btn");
+assignButtons.forEach(btn => {
+  btn.addEventListener("click", function () {
+    const ticketId = this.getAttribute("data-id");
+    document.getElementById("assignTicketId").value = ticketId;
+  });
 });
 </script>
 

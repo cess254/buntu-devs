@@ -18,12 +18,13 @@ urlpatterns = [
     path('toggle-employee-status/<int:employee_id>/', views.toggle_employee_status, name='toggle_employee_status'),
     
     path('tickets/', views.tickets_view, name='tickets'),
-    path('tickets/edit/', views.edit_ticket, name='edit_ticket'),
     path('tickets/delete/', views.delete_ticket, name='delete_ticket'),
     path('tickets/create/', views.create_ticket, name='create_ticket'),
     path('tickets/approve/<int:ticket_id>/', views.approve_ticket, name='approve_ticket'),
     path('tickets/reject/<int:ticket_id>/', views.reject_ticket, name='reject_ticket'),
     path('tickets/update/', views.update_ticket, name='update_ticket'),
+    path('tickets/reassign/', views.reassign_ticket, name='reassign_ticket'),
+    path('tickets/assign/', views.assign_ticket, name='assign_ticket'),
     
     path('tickets/bulk-delete/', views.bulk_delete_tickets, name='bulk_delete_tickets'),
     
