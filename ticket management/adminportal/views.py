@@ -568,51 +568,6 @@ def reassign_ticket(request):
             return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
     return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
 
-@user_passes_test(is_admin)
-@require_POST
-def bulk_assign_tickets(request):
-    """
-    Handle bulk assignment of selected tickets to a technician.
-    Expects a list of ticket IDs and an employee ID in the POST data (JSON).
-    """
-    if request.method == 'POST':
-        try:
-            data = json.loads(request.body)
-            ticket_ids = data.get('ticket_ids', [])
-            employee_id = data.get('employee_id')
-
-            if not ticket_ids:
-                return JsonResponse({'success': False, 'message': 'No tickets selected for assignment.'}, status=400)
-            if not employee_id:
-                return JsonResponse({'success': False, 'message': 'No employee selected for assignment.'}, status=400)
-
-            employee = get_object_or_404(User, id=employee_id, role='employee')
-            
-            assigned_count = 0
-            for ticket_id in ticket_ids:
-                try:
-                    ticket = Ticket.objects.get(id=ticket_id)
-                    if ticket.technician != employee: # Only update if different
-                        ticket.technician = employee
-                        ticket.save()
-                        assigned_count += 1
-                except Ticket.DoesNotExist:
-                    # Log or handle tickets that don't exist, but continue with others
-                    print(f"Warning: Ticket with ID {ticket_id} not found for bulk assignment.")
-                    continue
-            
-            if assigned_count > 0:
-                return JsonResponse({'success': True, 'message': f'Successfully assigned {assigned_count} ticket(s) to {employee.username}.'})
-            else:
-                return JsonResponse({'success': False, 'message': 'No tickets were assigned (they might already be assigned to this technician or invalid).'})
-
-        except json.JSONDecodeError:
-            return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
-        except User.DoesNotExist:
-            return JsonResponse({'success': False, 'message': 'Selected employee not found or is not an employee.'}, status=404)
-        except Exception as e:
-            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
 
 @user_passes_test(is_admin)
 @require_POST
@@ -853,39 +808,43 @@ def settings_view(request):
 def bulk_delete_tickets(request):
     """
     Handle bulk deletion of selected tickets.
-    Expects a list of ticket IDs in the POST data.
+    Expects a list of ticket IDs in the request body as JSON.
     """
-    ticket_ids = request.POST.getlist('ticket_ids')
-    
-    if not ticket_ids:
-        messages.error(request, "No tickets selected for deletion.")
-        return redirect('adminportal:tickets')
-    
     try:
+        data = json.loads(request.body)
+        ticket_ids = data.get('ticket_ids', [])
+
+        if not ticket_ids:
+            return JsonResponse({'success': False, 'message': 'No tickets selected for deletion.'}, status=400)
+        
         # Convert string IDs to integers and validate
         valid_ids = []
         for ticket_id in ticket_ids:
-            if ticket_id.isdigit():
+            try:
                 valid_ids.append(int(ticket_id))
+            except ValueError:
+                # Log or handle invalid ID format, but continue processing others
+                print(f"Warning: Invalid ticket ID format encountered: {ticket_id}")
+                continue
         
         if not valid_ids:
-            messages.error(request, "Invalid ticket IDs provided.")
-            return redirect('adminportal:tickets')
+            return JsonResponse({'success': False, 'message': 'Invalid ticket IDs provided.'}, status=400)
         
         # Get tickets that exist and delete them
         tickets_to_delete = Ticket.objects.filter(id__in=valid_ids)
         deleted_count = tickets_to_delete.count()
         
         if deleted_count == 0:
-            messages.warning(request, "No valid tickets found to delete.")
+            return JsonResponse({'success': False, 'message': 'No valid tickets found to delete.'}, status=404)
         else:
             tickets_to_delete.delete()
-            messages.success(request, f"Successfully deleted {deleted_count} ticket(s).")
+            return JsonResponse({'success': True, 'message': f'Successfully deleted {deleted_count} ticket(s).'})
             
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
     except Exception as e:
-        messages.error(request, f"An error occurred while deleting tickets: {str(e)}")
-    
-    return redirect('adminportal:tickets')
+        return JsonResponse({'success': False, 'message': f'An error occurred while deleting tickets: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
 
 @user_passes_test(is_admin)
 def notifications_view(request):
