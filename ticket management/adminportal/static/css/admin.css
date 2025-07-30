@@ -441,6 +441,37 @@ body {
   color: #0d6efd; /* Vibrant blue */
 }
 
+.custom-pagination .page-item .page-link {
+  width: 38px; /* Fixed width for pagination buttons */
+  height: 38px; /* Fixed height for pagination buttons */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50% !important; /* Circular buttons */
+  border: 1px solid #e2e8f0; /* Light grey border */
+  color: #64748b; /* Darker grey text */
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.custom-pagination .page-item .page-link:hover {
+  background-color: #f1f5f9; /* Very light grey on hover */
+  border-color: #f1f5f9;
+  color: #0d6efd; /* Vibrant blue on hover */
+}
+
+.custom-pagination .page-item.active .page-link {
+  background-color: #0d6efd; /* Vibrant blue for active */
+  border-color: #0d6efd;
+  color: #ffffff;
+}
+
+.custom-pagination .page-item.disabled .page-link {
+  background-color: transparent;
+  border-color: #e2e8f0;
+  color: #cbd5e1; /* Lighter grey for disabled */
+}
+
 /* Form styling */
 .form-label {
   font-weight: 500;
@@ -606,54 +637,3 @@ h1, h2, h3, h4, h5, h6, .navbar, .sidebar, body {
   padding: 1rem;
   height: 100%;
 }
-/* ─── EXPANDABLE‑ROW ACTION PANEL ─── */
-.collapse + tr.collapse .action-panel,
-tr.collapse.show .action-panel {
-  display: block;
-}
-
-/* Card look & feel */
-.action-panel {
-  background-color: #ffffff;                    /* White card interior */
-  border-radius: 0.75rem;                          /* Match your ticket‑card radius */
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08);      /* Slightly deeper shadow */
-  margin: 0.5rem 1rem;                          /* Space from table edges */
-  padding: 1rem;                                /* Ample inner padding */
-  overflow: hidden;
-  opacity: 0;
-  transform: translateY(-12px) scale(0.97);
-  transform-origin: top center;
-  transition:
-    opacity 0.25s ease-out,
-    transform 0.25s ease-out,
-    box-shadow 0.25s ease-out;
-}
-
-/* Slide‑and‑fade in */
-tr.collapse.show .action-panel {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-/* Smooth height animation for the row itself */
-.collapsing {
-  transition: height 0.3s ease;
-}
-
-/* Keep clickable‑row hover subtle */
-.clickable-row:hover {
-  background-color:#ffffff;  /* Light grey, but softer than table hover */
-}
-
-/* Ensure table row borders don’t peek through */
-tr.collapse.show {
-  background-color: transparent;
-}
-
-/* Button spacing inside panel */
-.action-panel .btn {
-  margin-right: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-

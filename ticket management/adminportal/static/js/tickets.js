@@ -1,45 +1,6 @@
 
 
-// Global variables to track original values
-let originalPriority = '';
-let originalTechnician = '';
-let originalTechnicianName = '';
-let currentTicketData = {};
-
-// Function to populate and show the edit modal
-function populateAndShowEditModal(button) {
-  originalPriority = button.getAttribute('data-priority');
-  originalTechnician = button.getAttribute('data-technician');
-  originalTechnicianName = button.getAttribute('data-technician-name');
-  
-  currentTicketData = {
-    id: button.getAttribute('data-id'),
-    title: button.getAttribute('data-title'),
-    description: button.getAttribute('data-description'),
-    priority: button.getAttribute('data-priority'),
-    status: button.getAttribute('data-status'),
-    deadline: button.getAttribute('data-deadline'),
-    technician: button.getAttribute('data-technician'),
-    technicianName: button.getAttribute('data-technician-name'),
-    clientId: button.getAttribute('data-client-id'),
-    clientName: button.getAttribute('data-client-name')
-  };
-
-  document.getElementById('edit-ticket-id').value = currentTicketData.id;
-  document.getElementById('edit-title').value = currentTicketData.title;
-  document.getElementById('edit-description').value = currentTicketData.description;
-  document.getElementById('edit-priority').value = currentTicketData.priority;
-  document.getElementById('edit-status').value = currentTicketData.status;
-  document.getElementById('edit-deadline').value = currentTicketData.deadline;
-  document.getElementById('edit-technician').value = currentTicketData.technician;
-  document.getElementById('edit-client').value = currentTicketData.clientId;
-  document.getElementById('edit-client-display').value = currentTicketData.clientName;
-
-  const editModal = new bootstrap.Modal(document.getElementById('editTicketModal'));
-  editModal.show();
-}
-
-// Handle View, Edit, and Reassign buttons
+// Handle View and Reassign buttons
 document.addEventListener('DOMContentLoaded', function () {
   // View Ticket
       document.querySelectorAll('.view-ticket').forEach(link => {
@@ -62,13 +23,6 @@ document.addEventListener('DOMContentLoaded', function () {
           }
         });
       });
-
-  // Edit Ticket
-  document.querySelectorAll('.edit-ticket').forEach(link => {
-    link.addEventListener('click', function (event) {
-      populateAndShowEditModal(event.currentTarget);
-    });
-  });
 
   // Reassign Ticket (uses the same modal as Edit)
   document.querySelectorAll('.reassign-ticket').forEach(link => {
@@ -157,77 +111,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Handle Save Changes Button with Validation (for general edit modal, if it still exists)
-  const saveChangesBtn = document.getElementById('save-changes-btn');
-  
-  if (saveChangesBtn) {
-    saveChangesBtn.addEventListener('click', function() {
-      const currentPriority = document.getElementById('edit-priority').value;
-      const currentTechnician = document.getElementById('edit-technician').value;
-      const currentTechnicianText = document.getElementById('edit-technician').selectedOptions[0].text;
-      
-      const priorityChanged = currentPriority !== originalPriority;
-      const technicianChanged = currentTechnician !== originalTechnician;
-      
-      if (priorityChanged && technicianChanged) {
-        showPriorityChangeModal(currentPriority, currentTechnician, currentTechnicianText);
-      } else if (priorityChanged) {
-        showPriorityChangeModal(currentPriority, currentTechnician, currentTechnicianText);
-      } else if (technicianChanged) {
-        // This path should ideally be handled by the new reassign modal
-        // For now, keeping it for compatibility if editTicketModal is still used for technician changes
-        showTechnicianChangeModal(currentTechnician, currentTechnicianText, currentPriority);
-      } else {
-        document.getElementById('edit-ticket-form').submit();
-      }
-    });
-  }
-});
-
-function showPriorityChangeModal(newPriority, newTechnician, newTechnicianText) {
-  document.getElementById('priority-ticket-title').textContent = currentTicketData.title;
-  document.getElementById('current-priority').textContent = originalPriority.charAt(0).toUpperCase() + originalPriority.slice(1);
-  document.getElementById('new-priority').textContent = newPriority.charAt(0).toUpperCase() + newPriority.slice(1);
-  document.getElementById('priority-technician').textContent = newTechnicianText || 'Unassigned';
-  
-  const priorityModal = new bootstrap.Modal(document.getElementById('priorityChangeModal'));
-  priorityModal.show();
-}
-
-// This function is now largely redundant if reassignTicketModal is used, but kept for existing priority change flow
-function showTechnicianChangeModal(newTechnician, newTechnicianText, currentPriority) {
-  document.getElementById('reassign-ticket-title').textContent = currentTicketData.title;
-  document.getElementById('current-technician').textContent = originalTechnicianName || 'Unassigned';
-  document.getElementById('new-technician').textContent = newTechnicianText || 'Unassigned';
-  document.getElementById('reassign-priority').textContent = currentPriority.charAt(0).toUpperCase() + currentPriority.slice(1);
-  document.getElementById('reassign-client').textContent = currentTicketData.clientName;
-  
-  const technicianModal = new bootstrap.Modal(document.getElementById('technicianChangeModal'));
-  technicianModal.show();
-}
-
-// Handle confirmation buttons (for priority change, if still used)
-document.addEventListener('DOMContentLoaded', function () {
-  document.getElementById('confirm-priority-change').addEventListener('click', function() {
-    const currentTechnician = document.getElementById('edit-technician').value;
-    const currentTechnicianText = document.getElementById('edit-technician').selectedOptions[0].text;
-    const technicianChanged = currentTechnician !== originalTechnician;
-    
-    bootstrap.Modal.getInstance(document.getElementById('priorityChangeModal')).hide();
-    
-    if (technicianChanged) {
-      // This part should ideally be handled by the new reassign modal
-      showTechnicianChangeModal(currentTechnician, currentTechnicianText, document.getElementById('edit-priority').value);
-    } else {
-      document.getElementById('edit-ticket-form').submit();
-    }
-  });
-  
-  // This button is now largely redundant if reassignTicketModal is used
-  document.getElementById('confirm-technician-change').addEventListener('click', function() {
-    bootstrap.Modal.getInstance(document.getElementById('technicianChangeModal')).hide();
-    document.getElementById('edit-ticket-form').submit();
-  });
 });
 
 // Handle Approve and Reject Modals with Validation
@@ -522,8 +405,9 @@ document.addEventListener('DOMContentLoaded', function() {
           if (deleteModal) {
             deleteModal.hide();
           }
-          // Reload the page to reflect the deletion
-          location.reload();
+          // Store success message in sessionStorage before reloading
+          sessionStorage.setItem('bulkDeleteSuccessMessage', data.message);
+          location.reload(); // Reload the page to reflect the deletion
         } else {
           // This block should ideally not be reached if response.ok is checked,
           // unless the backend explicitly sends success: false with a 200 OK.
@@ -637,4 +521,30 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Initial count update on page load
   updateSelectedCount();
+
+  // Check for bulk delete success message in sessionStorage after page load
+  const bulkDeleteSuccessMessage = sessionStorage.getItem('bulkDeleteSuccessMessage');
+  if (bulkDeleteSuccessMessage) {
+    const toastContainer = document.getElementById('toast-container-fixed');
+    if (toastContainer) {
+      const toastHtml = `
+        <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+          <div class="d-flex">
+            <div class="toast-body">
+              ${bulkDeleteSuccessMessage}
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+          </div>
+        </div>
+      `;
+      const toastElement = document.createElement('div');
+      toastElement.innerHTML = toastHtml;
+      toastContainer.appendChild(toastElement.firstElementChild);
+      const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
+      toast.show();
+    } else {
+      console.error('Toast container #toast-container-fixed not found!');
+    }
+    sessionStorage.removeItem('bulkDeleteSuccessMessage'); // Clear the message after showing
+  }
 });

@@ -173,7 +173,7 @@
             {% endif %}
           </a>
         </th>
-        <th>Actions</th>
+        <th>Review</th>
       </tr>
     </thead>
     <tbody>
@@ -262,37 +262,26 @@
           {% endif %}
         </td>
         <td>
-          <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#actionsPanel{{ ticket.id }}" aria-expanded="false" aria-controls="actionsPanel{{ ticket.id }}">
-            Actions <i class="bi bi-chevron-down ms-2"></i>
-          </button>
-        </td>
-      </tr>
-      <tr class="collapse" id="actionsPanel{{ ticket.id }}">
-        <td colspan="10">
-          <div class="action-panel p-3 my-2 bg-light rounded shadow-sm">
-            <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2">
-              {% if ticket.status == 'pending_approval' %}
-                <a class="btn btn-sm btn-success review-ticket" href="#"
-                  data-bs-toggle="modal"
-                  data-bs-target="#approveTicketModal"
-                  data-id="{{ ticket.id }}"
-                  data-title="{{ ticket.title }}"
-                  data-description="{{ ticket.description }}"
-                  data-creator="{{ ticket.creator.username }}"
-                  data-technician="{{ ticket.technician.username|default:'Unassigned' }}"
-                  data-priority="{{ ticket.priority }}"
-                  data-deadline="{{ ticket.deadline|date:'Y-m-d H:i' }}"
-                  data-client="{{ ticket.client.name }}"
-                  data-created="{{ ticket.created_at|date:'Y-m-d H:i' }}"
-                  data-status="{{ ticket.status }}"
-                  data-issue-description="{{ ticket.issue_description|default:'' }}"
-                  data-solution="{{ ticket.solution|default:'' }}"
-                  data-signoff-attachment="{{ ticket.signoff_attachment|default:'' }}">
-                  <i class="bi bi-check-circle me-1"></i>Review
-                </a>
-              {% endif %}
-            </div>
-          </div>
+          {% if ticket.status == 'pending_approval' %}
+            <a class="btn btn-sm btn-success review-ticket" href="#"
+              data-bs-toggle="modal"
+              data-bs-target="#approveTicketModal"
+              data-id="{{ ticket.id }}"
+              data-title="{{ ticket.title }}"
+              data-description="{{ ticket.description }}"
+              data-creator="{{ ticket.creator.username }}"
+              data-technician="{{ ticket.technician.username|default:'Unassigned' }}"
+              data-priority="{{ ticket.priority }}"
+              data-deadline="{{ ticket.deadline|date:'Y-m-d H:i' }}"
+              data-client="{{ ticket.client.name }}"
+              data-created="{{ ticket.created_at|date:'Y-m-d H:i' }}"
+              data-status="{{ ticket.status }}"
+              data-issue-description="{{ ticket.issue_description|default:'' }}"
+              data-solution="{{ ticket.solution|default:'' }}"
+              data-signoff-attachment="{{ ticket.signoff_attachment|default:'' }}">
+              <i class="bi bi-check-circle me-1"></i>Review
+            </a>
+          {% endif %}
         </td>
       </tr>
       {% empty %}
@@ -313,43 +302,48 @@
 
 <!-- Pagination -->
 {% if tickets.has_other_pages %}
-<nav aria-label="Page navigation">
-  <ul class="pagination justify-content-center mt-4">
-    {% if tickets.has_previous %}
-      <li class="page-item">
-        <a class="page-link" href="?page={{ tickets.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}" aria-label="Previous">
-          <span aria-hidden="true">&laquo;</span>
-        </a>
-      </li>
-    {% else %}
-      <li class="page-item disabled">
-        <span class="page-link">&raquo;</span>
-      </li>
-    {% endif %}
-
-    {% for i in tickets.paginator.page_range %}
-      {% if tickets.number == i %}
-        <li class="page-item active"><span class="page-link">{{ i }}</span></li>
-      {% else %}
+<div class="d-flex justify-content-between align-items-center mt-4">
+  <div class="text-muted">
+    Showing {{ tickets.start_index }} to {{ tickets.end_index }} of {{ tickets.paginator.count }} entries
+  </div>
+  <nav aria-label="Page navigation">
+    <ul class="pagination justify-content-center mb-0 custom-pagination">
+      {% if tickets.has_previous %}
         <li class="page-item">
-          <a class="page-link" href="?page={{ i }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}">{{ i }}</a>
+          <a class="page-link" href="?page={{ tickets.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}" aria-label="Previous">
+            <span aria-hidden="true">&laquo;</span>
+          </a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">&laquo;</span>
         </li>
       {% endif %}
-    {% endfor %}
 
-    {% if tickets.has_next %}
-      <li class="page-item">
-        <a class="page-link" href="?page={{ tickets.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}" aria-label="Next">
-          <span aria-hidden="true">&raquo;</span>
-        </a>
-      </li>
-    {% else %}
-      <li class="page-item disabled">
-        <span class="page-link">&raquo;</span>
-      </li>
-    {% endif %}
-  </ul>
-</nav>
+      {% for i in tickets.paginator.page_range %}
+        {% if tickets.number == i %}
+          <li class="page-item active"><span class="page-link">{{ i }}</span></li>
+        {% else %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ i }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}">{{ i }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
+
+      {% if tickets.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ tickets.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}" aria-label="Next">
+            <span aria-hidden="true">&raquo;</span>
+          </a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">&raquo;</span>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+</div>
 {% endif %}
 
 <!-- Approve Ticket Modal -->
