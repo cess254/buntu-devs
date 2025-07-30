@@ -557,13 +557,59 @@ def reassign_ticket(request):
 
             ticket.technician = new_technician
             ticket.save()
-            return JsonResponse({'success': True, 'message': 'Ticket reassigned successfully.'})
+            return JsonResponse({'success': True, 'message': f'The ticket reassigned to {new_technician.username} successfully.'})
         except Ticket.DoesNotExist:
             return JsonResponse({'success': False, 'message': 'Ticket not found.'}, status=404)
         except User.DoesNotExist:
             return JsonResponse({'success': False, 'message': 'New technician not found or is not an employee.'}, status=404)
         except json.JSONDecodeError:
             return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_assign_tickets(request):
+    """
+    Handle bulk assignment of selected tickets to a technician.
+    Expects a list of ticket IDs and an employee ID in the POST data (JSON).
+    """
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            ticket_ids = data.get('ticket_ids', [])
+            employee_id = data.get('employee_id')
+
+            if not ticket_ids:
+                return JsonResponse({'success': False, 'message': 'No tickets selected for assignment.'}, status=400)
+            if not employee_id:
+                return JsonResponse({'success': False, 'message': 'No employee selected for assignment.'}, status=400)
+
+            employee = get_object_or_404(User, id=employee_id, role='employee')
+            
+            assigned_count = 0
+            for ticket_id in ticket_ids:
+                try:
+                    ticket = Ticket.objects.get(id=ticket_id)
+                    if ticket.technician != employee: # Only update if different
+                        ticket.technician = employee
+                        ticket.save()
+                        assigned_count += 1
+                except Ticket.DoesNotExist:
+                    # Log or handle tickets that don't exist, but continue with others
+                    print(f"Warning: Ticket with ID {ticket_id} not found for bulk assignment.")
+                    continue
+            
+            if assigned_count > 0:
+                return JsonResponse({'success': True, 'message': f'Successfully assigned {assigned_count} ticket(s) to {employee.username}.'})
+            else:
+                return JsonResponse({'success': False, 'message': 'No tickets were assigned (they might already be assigned to this technician or invalid).'})
+
+        except json.JSONDecodeError:
+            return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+        except User.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Selected employee not found or is not an employee.'}, status=404)
         except Exception as e:
             return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
     return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
