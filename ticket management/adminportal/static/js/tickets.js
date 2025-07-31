@@ -522,6 +522,18 @@ document.addEventListener('DOMContentLoaded', function() {
   // Initial count update on page load
   updateSelectedCount();
 
+  // Handle entries per page change
+  const entriesPerPageSelect = document.getElementById('entries-per-page');
+  if (entriesPerPageSelect) {
+    entriesPerPageSelect.addEventListener('change', function() {
+      const selectedValue = this.value;
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('per_page', selectedValue);
+      currentUrl.searchParams.set('page', 1); // Reset to first page when changing entries per page
+      window.location.href = currentUrl.toString();
+    });
+  }
+
   // Check for bulk delete success message in sessionStorage after page load
   const bulkDeleteSuccessMessage = sessionStorage.getItem('bulkDeleteSuccessMessage');
   if (bulkDeleteSuccessMessage) {
@@ -534,7 +546,7 @@ document.addEventListener('DOMContentLoaded', function() {
               ${bulkDeleteSuccessMessage}
             </div>
             <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-          </div>
+            </div>
         </div>
       `;
       const toastElement = document.createElement('div');

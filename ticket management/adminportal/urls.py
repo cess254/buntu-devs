@@ -10,6 +10,7 @@ urlpatterns = [
     path('clients/add/', views.add_client, name='add_client'),
     path('clients/edit/', views.edit_client, name='edit_client'),
     path('clients/delete/<int:client_id>/', views.delete_client, name='delete_client'),
+    path('clients/toggle-status/<int:client_id>/', views.toggle_client_status, name='toggle_client_status'),
     
     path('employees/', views.employees_view, name='employees'),
     path('add-employee/', views.add_employee, name='add_employee'),

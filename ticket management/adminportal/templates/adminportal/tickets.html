@@ -155,7 +155,6 @@
         <th>Status</th>
         <th>Priority</th>
         <th>Technician</th>
-        <th>Assigned To</th>
         <th>Client</th>
         <th>
           <a href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}sort_by=created_at&order={% if request.GET.sort_by == 'created_at' and request.GET.order == 'asc' %}desc{% else %}asc{% endif %}" class="text-decoration-none text-dark">
@@ -173,6 +172,7 @@
             {% endif %}
           </a>
         </th>
+        <th>Assigned To</th> {# Moved Assigned To header here #}
         <th>Review</th>
       </tr>
     </thead>
@@ -216,7 +216,21 @@
         </td>
         <td><span class="badge rounded-pill bg-{{ ticket.priority|priority_color }} fw-bold text-uppercase">{{ ticket.priority }}</span></td>
         <td>{{ ticket.technician.username|default:'Unassigned' }}</td>
+        <td>{{ ticket.client.name }}</td>
+        <td>{{ ticket.created_at|date:"d M Y" }}</td>
         <td>
+          {% if ticket.deadline %}
+            {% now "Y-m-d H:i" as current_time %}
+            {% if ticket.deadline|date:"Y-m-d H:i" < current_time %}
+              <span class="text-danger fw-bold">Overdue</span>
+            {% else %}
+              {{ ticket.deadline|date:"d M Y" }}
+            {% endif %}
+          {% else %}
+            No deadline
+          {% endif %}
+        </td>
+        <td> {# Moved Assigned To column content here #}
             {% if ticket.technician %} {# Check if a technician is assigned #}
               {% comment %} Button for reassigning if already assigned {% endcomment %}
               {% if ticket.status == 'pending_approval' or ticket.status == 'completed' %}
@@ -246,20 +260,6 @@
                 </button>
               {% endif %}
             {% endif %}
-        </td>
-        <td>{{ ticket.client.name }}</td>
-        <td>{{ ticket.created_at|date:"d M Y" }}</td>
-        <td>
-          {% if ticket.deadline %}
-            {% now "Y-m-d H:i" as current_time %}
-            {% if ticket.deadline|date:"Y-m-d H:i" < current_time %}
-              <span class="text-danger fw-bold">Overdue</span>
-            {% else %}
-              {{ ticket.deadline|date:"d M Y" }}
-            {% endif %}
-          {% else %}
-            No deadline
-          {% endif %}
         </td>
         <td>
           {% if ticket.status == 'pending_approval' %}
@@ -1836,15 +1836,9 @@
   </div>
 </div>
 
-<!-- Toast Container -->
-<div id="toast-container-fixed" style="position: fixed; top: 20px; right: 20px; z-index: 1050;"></div>
-
 <script>
   const totalTicketsCountFromDjango = {{ tickets.paginator.count }};
 </script>
 <script src="{% static 'js/tickets.js' %}"></script>
 
 {% endblock %}
-
-<!-- Toast Container -->
-<div id="toast-container-fixed" style="position: fixed; top: 20px; right: 20px; z-index: 1050;"></div>

@@ -66,9 +66,15 @@ class User(AbstractUser):
 
 
 class Client(models.Model):
+    STATUS_CHOICES = (
+        ('active', 'Active'),
+        ('inactive', 'Inactive'),
+    )
+
     name = models.CharField(max_length=100)
     email = models.EmailField()
     phone = models.CharField(max_length=20)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='active') # New status field
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

@@ -214,26 +214,34 @@ document.addEventListener('DOMContentLoaded', function() {
 
 //messages
   // Edit modal
-  const editModal = document.getElementById('editClientModal');
-  editModal.addEventListener('show.bs.modal', function (event) {
-    const btn = event.relatedTarget;
-    document.getElementById('edit-client-id').value = btn.getAttribute('data-id');
-    document.getElementById('edit-name').value = btn.getAttribute('data-name');
-    document.getElementById('edit-email').value = btn.getAttribute('data-email');
-    document.getElementById('edit-phone').value = btn.getAttribute('data-phone');
-    document.getElementById('edit-company').value = btn.getAttribute('data-company');
-  });
-
+  const editClientModal = document.getElementById('editClientModal');
+  if (editClientModal) {
+    editClientModal.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      document.getElementById('edit-client-id').value = btn.getAttribute('data-id');
+      document.getElementById('edit-name').value = btn.getAttribute('data-name');
+      document.getElementById('edit-email').value = btn.getAttribute('data-email');
+      document.getElementById('edit-phone').value = btn.getAttribute('data-phone');
+      
+      // Set the status dropdown value
+      const editStatusSelect = document.getElementById('edit-status');
+      if (editStatusSelect) {
+        editStatusSelect.value = btn.getAttribute('data-status');
+      }
+    });
+  }
   // Delete modal
   const deleteModal = document.getElementById('confirmDeleteModal');
-  deleteModal.addEventListener('show.bs.modal', function (event) {
-    const btn = event.relatedTarget;
-    const clientId = btn.getAttribute('data-id');
-    const clientName = btn.getAttribute('data-name');
+  if (deleteModal) {
+    deleteModal.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      const clientId = btn.getAttribute('data-id');
+      const clientName = btn.getAttribute('data-name');
 
-    document.getElementById('deleteClientName').textContent = clientName;
-    document.getElementById('deleteClientForm').action = `/admin/clients/delete/${clientId}/`;
-  });
+      document.getElementById('deleteClientName').textContent = clientName;
+      document.getElementById('deleteClientForm').action = `/admin/clients/delete/${clientId}/`;
+    });
+  }
 
   // Auto-close flash messages
   setTimeout(() => {

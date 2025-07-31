@@ -93,6 +93,19 @@ def clients_view(request):
     return render(request, 'adminportal/clients.html', context)
 
 @user_passes_test(is_admin)
+def toggle_client_status(request, client_id):
+    if request.method == 'POST':
+        client = get_object_or_404(Client, id=client_id)
+        new_status = request.POST.get('status')
+        if new_status in ['active', 'inactive']:
+            client.status = new_status.lower()
+            client.save()
+            messages.success(request, f'Client status updated to {client.status.capitalize()}.')
+        else:
+            messages.error(request, 'Invalid status provided.')
+    return redirect('adminportal:clients')
+
+@user_passes_test(is_admin)
 def add_client(request):
     if request.method == 'POST':
         name = request.POST.get('name')
@@ -169,12 +182,20 @@ def edit_client(request):
         old_client_name = client.name
         old_client_email = client.email
         old_client_phone = client.phone
+        old_client_status = client.status # Store old status
 
         client.name = request.POST.get('name')
         client.email = request.POST.get('email')
         client.phone = request.POST.get('phone')
-        client.save()
+        
+        new_status = request.POST.get('status')
+        if new_status in ['active', 'inactive']:
+            client.status = new_status
+        else:
+            messages.error(request, 'Invalid status provided for client.')
+            return redirect('adminportal:clients')
 
+        client.save()
         # Update associated User object's fields
         user.username = client.name
         user.email = client.email
@@ -190,6 +211,8 @@ def edit_client(request):
             changed_details.append(f"Email: From '{old_client_email}' to '{client.email}'")
         if old_client_phone != client.phone:
             changed_details.append(f"Phone: From '{old_client_phone}' to '{client.phone}'")
+        if old_client_status != client.status:
+            changed_details.append(f"Status: From '{old_client_status.capitalize()}' to '{client.status.capitalize()}'")
 
         if changed_details:
             email_subject = "Your Client Account Details Have Been Updated"
@@ -392,7 +415,8 @@ def tickets_view(request):
     
     # Pagination
     page = request.GET.get('page', 1)
-    paginator = Paginator(tickets, 10) # Show 10 tickets per page
+    per_page = request.GET.get('per_page', 10) # Get per_page from request, default to 10
+    paginator = Paginator(tickets, per_page)
 
     try:
         tickets = paginator.page(page)
@@ -522,7 +546,7 @@ def assign_ticket(request):
         try:
             ticket = Ticket.objects.get(pk=ticket_id)
             employee = User.objects.get(pk=employee_id, role='employee')
-            ticket.assigned_to = employee
+            ticket.technician = employee
             ticket.save()
             messages.success(request, f"✅ Ticket {ticket.id} assigned to {employee.username} successfully.")
         except Ticket.DoesNotExist:

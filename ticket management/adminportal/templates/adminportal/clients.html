@@ -81,6 +81,7 @@
           <tr>
             <th scope="col">Name</th>
             <th scope="col">Contact Information</th>
+            <th scope="col">Status</th> {# New Status Header #}
             <th scope="col">Tickets</th>
             <th scope="col">Actions</th>
           </tr>
@@ -93,12 +94,22 @@
               <i class="bi bi-envelope me-1"></i>{{ client.email }}<br>
               <i class="bi bi-phone me-1"></i>{{ client.phone }}
             </td>
+            <td>
+              <form action="{% url 'adminportal:toggle_client_status' client.id %}" method="post" class="d-inline toggle-client-status-form">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="{% if client.status == 'active' %}inactive{% else %}active{% endif %}">
+                <button type="submit" class="btn btn-sm {% if client.status == 'active' %}btn-success{% else %}btn-danger{% endif %}" title="Toggle Status">
+                  {{ client.status|capfirst }}
+                </button>
+              </form>
+            </td>
             <td><span class="badge bg-primary rounded-pill">{{ client.ticket_count }}</span></td>
             <td>
-              <button type="button" class="btn btn-sm btn-outline-primary me-2" title="Edit"
+              <button type="button" class="btn btn-sm btn-outline-primary me-2 edit-client-btn" title="Edit"
                  data-bs-toggle="modal" data-bs-target="#editClientModal"
                  data-id="{{ client.id }}" data-name="{{ client.name }}"
-                 data-email="{{ client.email }}" data-phone="{{ client.phone }}">
+                 data-email="{{ client.email }}" data-phone="{{ client.phone }}"
+                 data-status="{{ client.status }}"> {# Added data-status #}
                 <i class="bi bi-pencil"></i>
               </button>
               <button type="button" class="btn btn-sm btn-outline-danger" title="Delete"
@@ -109,7 +120,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="4" class="text-center text-muted py-4">No clients found</td></tr>
+          <tr><td colspan="5" class="text-center text-muted py-4">No clients found</td></tr> {# Updated colspan #}
           {% endfor %}
         </tbody>
       </table>
@@ -139,6 +150,13 @@
           <div class="mb-3">
             <label for="phone" class="form-label">Phone</label>
             <input type="text" class="form-control" id="phone" name="phone" required>
+          </div>
+          <div class="mb-3"> {# New status field for Add Client Modal #}
+            <label for="status" class="form-label">Status</label>
+            <select class="form-select" id="status" name="status" required>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
           </div>
           <!-- Password fields for new client - will be auto-generated -->
           <div class="mb-3">
@@ -178,7 +196,13 @@
             <label for="edit-phone" class="form-label">Phone</label>
             <input type="text" class="form-control" id="edit-phone" name="phone" required>
           </div>
-
+          <div class="mb-3"> {# New status field for Edit Client Modal #}
+            <label for="edit-status" class="form-label">Status</label>
+            <select class="form-select" id="edit-status" name="status" required>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
         </div>
         <div class="modal-footer">
           <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
