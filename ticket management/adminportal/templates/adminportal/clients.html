@@ -223,6 +223,26 @@
   </div>
 </div>
 
+<!-- Inactivate Client Confirmation Modal -->
+<div class="modal fade" id="confirmInactivateModal" tabindex="-1" aria-labelledby="confirmInactivateModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="confirmInactivateModalLabel">Confirm Client Inactivation</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to change the status of <strong id="inactivateClientName"></strong> to inactive?
+        This will prevent the client from accessing the portal.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmInactivateBtn">Confirm Inactivate</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Edit Client Modal -->
 <div class="modal fade" id="editClientModal" tabindex="-1" aria-labelledby="editClientModalLabel" aria-hidden="true">
   <div class="modal-dialog">

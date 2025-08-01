@@ -274,6 +274,44 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }, 3000);
 
+  // Handle client status toggle confirmation
+  const toggleClientStatusForms = document.querySelectorAll('.toggle-client-status-form');
+  let currentClientStatusForm = null; // To store the form that triggered the modal
+
+  toggleClientStatusForms.forEach(form => {
+    form.addEventListener('submit', function(event) {
+      const statusInput = this.querySelector('input[name="status"]');
+      const currentStatusButton = this.querySelector('button[type="submit"]');
+      const clientName = currentStatusButton.closest('tr').querySelector('td:first-child').textContent;
+
+      if (statusInput && statusInput.value === 'inactive') {
+        event.preventDefault(); // Prevent immediate form submission
+        currentClientStatusForm = this; // Store reference to the form
+
+        // Populate modal with client name
+        document.getElementById('inactivateClientName').textContent = clientName;
+
+        // Show the confirmation modal
+        const confirmInactivateModal = new bootstrap.Modal(document.getElementById('confirmInactivateModal'));
+        confirmInactivateModal.show();
+      }
+      // If status is 'active' (changing from inactive to active), allow normal submission
+    });
+  });
+
+  // Handle confirmation button click in the inactivate modal
+  const confirmInactivateBtn = document.getElementById('confirmInactivateBtn');
+  if (confirmInactivateBtn) {
+    confirmInactivateBtn.addEventListener('click', function() {
+      if (currentClientStatusForm) {
+        // Submit the stored form
+        currentClientStatusForm.submit();
+        // Hide the modal
+        bootstrap.Modal.getInstance(document.getElementById('confirmInactivateModal')).hide();
+      }
+    });
+  }
+
 // Global variables to track original values for priority changes
 let originalPriority = '';
 let currentTicketData = {}; // Used for priority change modal
