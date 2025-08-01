@@ -67,7 +67,8 @@ def admin_dashboard(request):
 @user_passes_test(is_admin)
 def clients_view(request):
     query = request.GET.get('q', '')
-    company_filter = request.GET.get('company')
+    per_page = request.GET.get('per_page', 10) # Get per_page from request, default to 10
+    
     clients_list = Client.objects.annotate(ticket_count=Count('ticket')).order_by('-ticket_count')
 
     if query:
@@ -76,19 +77,28 @@ def clients_view(request):
             Q(email__icontains=query)
         )
     
-    # Removed company_filter as 'company' field is removed from Client model
+    # Pagination
+    paginator = Paginator(clients_list, per_page)
+    page = request.GET.get('page', 1)
+
+    try:
+        clients = paginator.page(page)
+    except PageNotAnInteger:
+        clients = paginator.page(1)
+    except EmptyPage:
+        clients = paginator.page(paginator.num_pages)
 
     total_clients = Client.objects.count()
     total_tickets = Ticket.objects.count()
     avg_tickets_per_client = total_tickets / total_clients if total_clients > 0 else 0
 
     context = {
-        'clients': clients_list,
+        'clients': clients, # Pass the paginated object
         'total_clients': total_clients,
         'total_tickets': total_tickets,
         'avg_tickets_per_client': round(avg_tickets_per_client, 1),
         'search_query': query,
-        # Removed company_filter and companies from context
+        'per_page': int(per_page), # Pass the selected per_page back to the template
     }
     return render(request, 'adminportal/clients.html', context)
 
@@ -255,24 +265,46 @@ def delete_client(request, client_id):
 
 @user_passes_test(is_admin)
 def employees_view(request):
-    employees = User.objects.filter(role='employee')
+    query = request.GET.get('q', '')
+    per_page = request.GET.get('per_page', 10) # Get per_page from request, default to 10
+
+    employees_list = User.objects.filter(role='employee')
     
+    if query:
+        employees_list = employees_list.filter(
+            Q(username__icontains=query) |
+            Q(email__icontains=query)
+        )
+
+    # Pagination
+    paginator = Paginator(employees_list, per_page)
+    page = request.GET.get('page', 1)
+
+    try:
+        employees = paginator.page(page)
+    except PageNotAnInteger:
+        employees = paginator.page(1)
+    except EmptyPage:
+        employees = paginator.page(paginator.num_pages)
+
     # Calculate statistics
-    total_employees = employees.count()
+    total_employees = User.objects.filter(role='employee').count()
     total_tickets = Ticket.objects.count()
     avg_tickets_per_employee = total_tickets / total_employees if total_employees > 0 else 0
     
     # Find top performer (employee with most assigned tickets)
-    top_performer = employees.annotate(
+    top_performer = employees_list.annotate( # Use employees_list for top performer calculation
         ticket_count=Count('assigned_tickets')
     ).order_by('-ticket_count').first()
     
     context = {
-        'employees': employees,
+        'employees': employees, # Pass the paginated object
         'total_employees': total_employees,
         'total_tickets': total_tickets,
         'avg_tickets_per_employee': round(avg_tickets_per_employee, 1),
         'top_performer': top_performer,
+        'search_query': query,
+        'per_page': int(per_page), # Pass the selected per_page back to the template
     }
     
     return render(request, 'adminportal/employees.html', context)
