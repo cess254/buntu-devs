@@ -426,7 +426,10 @@ def tickets_view(request):
     technician_filter = request.GET.get('technician')
 
     if status_filter:
-        tickets = tickets.filter(status=status_filter)
+        if status_filter == 'overdue':
+            tickets = tickets.filter(deadline__lt=timezone.now()).exclude(status__in=['completed', 'rejected'])
+        else:
+            tickets = tickets.filter(status=status_filter)
     if priority_filter:
         tickets = tickets.filter(priority=priority_filter)
     if technician_filter:

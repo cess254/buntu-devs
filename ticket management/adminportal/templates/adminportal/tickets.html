@@ -40,6 +40,7 @@
               <option value="pending_approval" {% if request.GET.status == "pending_approval" %}selected{% endif %}>Pending Approval</option>
               <option value="completed" {% if request.GET.status == "completed" %}selected{% endif %}>Completed</option>
               <option value="rejected" {% if request.GET.status == "rejected" %}selected{% endif %}>Rejected</option>
+              <option value="overdue" {% if request.GET.status == "overdue" %}selected{% endif %}>Overdue</option>
             </select>
           </div>
           
@@ -210,6 +211,8 @@
             <span class="badge rounded-pill bg-info fw-bold text-uppercase">Pending</span>
           {% elif ticket.status == 'rejected' %}
             <span class="badge rounded-pill bg-danger fw-bold text-uppercase">Rejected</span>
+          {% elif ticket.deadline and ticket.deadline|date:"Y-m-d H:i" < current_time and ticket.status != 'completed' and ticket.status != 'rejected' %}
+            <span class="badge rounded-pill bg-danger fw-bold text-uppercase">Overdue</span>
           {% else %}
             <span class="badge rounded-pill bg-secondary fw-bold text-uppercase">{{ ticket.status|capfirst }}</span>
           {% endif %}

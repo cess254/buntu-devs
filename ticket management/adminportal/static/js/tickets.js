@@ -6,8 +6,7 @@ document.addEventListener('DOMContentLoaded', function () {
       document.querySelectorAll('.view-ticket').forEach(link => {
         link.addEventListener('click', function () {
           document.getElementById('view-title').textContent = this.dataset.title;
-          document.getElementById('view-status').textContent = this.dataset.status.replace(/_/g, ' ').charAt(0).toUpperCase() + 
-            this.dataset.status.slice(1).replace(/_/g, ' ');
+          document.getElementById('view-status').textContent = this.dataset.status.replace(/_/g, ' ').split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
           document.getElementById('view-description').textContent = this.dataset.description;
           document.getElementById('view-creator').textContent = this.dataset.creator;
           document.getElementById('view-client').textContent = this.dataset.client;

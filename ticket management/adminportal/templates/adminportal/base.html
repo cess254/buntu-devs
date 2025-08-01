@@ -68,10 +68,10 @@
         <div class="collapse {% if 'tickets' in request.path %}show{% endif %}" id="tickets-collapse">
           <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 small">
             <li><a class="nav-link py-1 {% if not request.GET.status and not request.GET.my and not request.GET.overdue %}active{% endif %}" href="{% url 'adminportal:tickets' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="All Tickets"><i class="bi bi-list-ul me-2"></i> <span class="sidebar-text">All Tickets</span></a></li>
-            <li><a class="nav-link py-1 {% if request.GET.status == 'pending' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=pending" data-bs-toggle="tooltip" data-bs-placement="right" title="Open Tickets"><i class="bi bi-hourglass-split me-2"></i> <span class="sidebar-text">Open Tickets</span></a></li>
-            <li><a class="nav-link py-1 {% if request.GET.my == '1' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?my=1" data-bs-toggle="tooltip" data-bs-placement="right" title="My Tickets"><i class="bi bi-person me-2"></i> <span class="sidebar-text">My Tickets</span></a></li>
-            <li><a class="nav-link py-1 {% if request.GET.status == 'completed' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=completed" data-bs-toggle="tooltip" data-bs-placement="right" title="Closed Tickets"><i class="bi bi-check-circle me-2"></i> <span class="sidebar-text">Closed Tickets</span></a></li>
-            <li><a class="nav-link py-1 {% if request.GET.overdue == '1' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?overdue=1" data-bs-toggle="tooltip" data-bs-placement="right" title="Overdue Tickets"><i class="bi bi-exclamation-diamond me-2"></i> <span class="sidebar-text">Overdue Tickets</span></a></li>
+            <li><a class="nav-link py-1 {% if request.GET.status == 'pending' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=pending" data-bs-toggle="tooltip" data-bs-placement="right" title="Pending Tickets"><i class="bi bi-hourglass-split me-2"></i> <span class="sidebar-text">Pending Tickets</span></a></li>
+            <li><a class="nav-link py-1 {% if request.GET.status == 'pending_approval' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=pending_approval" data-bs-toggle="tooltip" data-bs-placement="right" title="Pending Approval Tickets"><i class="bi bi-clock-history me-2"></i> <span class="sidebar-text">Pending Approval</span></a></li>
+            <li><a class="nav-link py-1 {% if request.GET.status == 'completed' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=completed" data-bs-toggle="tooltip" data-bs-placement="right" title="Completed Tickets"><i class="bi bi-check-circle me-2"></i> <span class="sidebar-text">Completed Tickets</span></a></li>
+            <li><a class="nav-link py-1 {% if request.GET.status == 'overdue' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=overdue" data-bs-toggle="tooltip" data-bs-placement="right" title="Overdue Tickets"><i class="bi bi-exclamation-diamond me-2"></i> <span class="sidebar-text">Overdue Tickets</span></a></li>
           </ul>
         </div>
       </li>
@@ -133,11 +133,11 @@
           </a>
           <div class="collapse {% if 'tickets' in request.path %}show{% endif %}" id="tickets-collapse-offcanvas">
             <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 small">
-              <li><a class="nav-link py-1 {% if not request.GET.status and not request.GET.my and not request.GET.overdue %}active{% endif %}" href="{% url 'adminportal:tickets' %}"><i class="bi bi-list-ul me-2"></i> All Tickets</a></li>
-              <li><a class="nav-link py-1 {% if request.GET.status == 'pending' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=pending"><i class="bi bi-hourglass-split me-2"></i> Open Tickets</a></li>
-              <li><a class="nav-link py-1 {% if request.GET.my == '1' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?my=1"><i class="bi bi-person me-2"></i> My Tickets</a></li>
-              <li><a class="nav-link py-1 {% if request.GET.status == 'completed' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=completed"><i class="bi bi-check-circle me-2"></i> Closed Tickets</a></li>
-              <li><a class="nav-link py-1 {% if request.GET.overdue == '1' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?overdue=1"><i class="bi bi-exclamation-diamond me-2"></i> Overdue Tickets</a></li>
+            <li><a class="nav-link py-1 {% if not request.GET.status and not request.GET.my and not request.GET.overdue %}active{% endif %}" href="{% url 'adminportal:tickets' %}"><i class="bi bi-list-ul me-2"></i> All Tickets</a></li>
+              <li><a class="nav-link py-1 {% if request.GET.status == 'pending' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=pending"><i class="bi bi-hourglass-split me-2"></i> Pending Tickets</a></li>
+              <li><a class="nav-link py-1 {% if request.GET.status == 'pending_approval' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=pending_approval"><i class="bi bi-clock-history me-2"></i> Pending Approval</a></li>
+              <li><a class="nav-link py-1 {% if request.GET.status == 'completed' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=completed"><i class="bi bi-check-circle me-2"></i> Completed Tickets</a></li>
+              <li><a class="nav-link py-1 {% if request.GET.status == 'overdue' %}active{% endif %}" href="{% url 'adminportal:tickets' %}?status=overdue"><i class="bi bi-exclamation-diamond me-2"></i> Overdue Tickets</a></li>
             </ul>
           </div>
         </li>
