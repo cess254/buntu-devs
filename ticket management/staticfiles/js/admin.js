@@ -115,6 +115,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Handle entries-per-page dropdown for clients page
+  const clientsEntriesPerPageSelect = document.getElementById('entries-per-page');
+  if (clientsEntriesPerPageSelect) {
+    clientsEntriesPerPageSelect.addEventListener('change', function() {
+      const selectedValue = this.value;
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('per_page', selectedValue);
+      currentUrl.searchParams.set('page', 1); // Reset to first page when changing entries per page
+      window.location.href = currentUrl.toString();
+    });
+  }
+
+  // Handle entries-per-page dropdown for employees page
+  const employeesEntriesPerPageSelect = document.getElementById('employees-entries-per-page');
+  if (employeesEntriesPerPageSelect) {
+    employeesEntriesPerPageSelect.addEventListener('change', function() {
+      const selectedValue = this.value;
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('per_page', selectedValue);
+      currentUrl.searchParams.set('page', 1); // Reset to first page when changing entries per page
+      window.location.href = currentUrl.toString();
+    });
+  }
+
   // Initialize Bootstrap Toasts
   var toastElList = [].slice.call(document.querySelectorAll('.toast'));
   var toastList = toastElList.map(function (toastEl) {
@@ -214,26 +238,34 @@ document.addEventListener('DOMContentLoaded', function() {
 
 //messages
   // Edit modal
-  const editModal = document.getElementById('editClientModal');
-  editModal.addEventListener('show.bs.modal', function (event) {
-    const btn = event.relatedTarget;
-    document.getElementById('edit-client-id').value = btn.getAttribute('data-id');
-    document.getElementById('edit-name').value = btn.getAttribute('data-name');
-    document.getElementById('edit-email').value = btn.getAttribute('data-email');
-    document.getElementById('edit-phone').value = btn.getAttribute('data-phone');
-    document.getElementById('edit-company').value = btn.getAttribute('data-company');
-  });
-
+  const editClientModal = document.getElementById('editClientModal');
+  if (editClientModal) {
+    editClientModal.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      document.getElementById('edit-client-id').value = btn.getAttribute('data-id');
+      document.getElementById('edit-name').value = btn.getAttribute('data-name');
+      document.getElementById('edit-email').value = btn.getAttribute('data-email');
+      document.getElementById('edit-phone').value = btn.getAttribute('data-phone');
+      
+      // Set the status dropdown value
+      const editStatusSelect = document.getElementById('edit-status');
+      if (editStatusSelect) {
+        editStatusSelect.value = btn.getAttribute('data-status');
+      }
+    });
+  }
   // Delete modal
   const deleteModal = document.getElementById('confirmDeleteModal');
-  deleteModal.addEventListener('show.bs.modal', function (event) {
-    const btn = event.relatedTarget;
-    const clientId = btn.getAttribute('data-id');
-    const clientName = btn.getAttribute('data-name');
+  if (deleteModal) {
+    deleteModal.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      const clientId = btn.getAttribute('data-id');
+      const clientName = btn.getAttribute('data-name');
 
-    document.getElementById('deleteClientName').textContent = clientName;
-    document.getElementById('deleteClientForm').action = `/admin/clients/delete/${clientId}/`;
-  });
+      document.getElementById('deleteClientName').textContent = clientName;
+      document.getElementById('deleteClientForm').action = `/admin/clients/delete/${clientId}/`;
+    });
+  }
 
   // Auto-close flash messages
   setTimeout(() => {
@@ -241,6 +273,44 @@ document.addEventListener('DOMContentLoaded', function() {
       bootstrap.Alert.getOrCreateInstance(alert).close();
     });
   }, 3000);
+
+  // Handle client status toggle confirmation
+  const toggleClientStatusForms = document.querySelectorAll('.toggle-client-status-form');
+  let currentClientStatusForm = null; // To store the form that triggered the modal
+
+  toggleClientStatusForms.forEach(form => {
+    form.addEventListener('submit', function(event) {
+      const statusInput = this.querySelector('input[name="status"]');
+      const currentStatusButton = this.querySelector('button[type="submit"]');
+      const clientName = currentStatusButton.closest('tr').querySelector('td:first-child').textContent;
+
+      if (statusInput && statusInput.value === 'inactive') {
+        event.preventDefault(); // Prevent immediate form submission
+        currentClientStatusForm = this; // Store reference to the form
+
+        // Populate modal with client name
+        document.getElementById('inactivateClientName').textContent = clientName;
+
+        // Show the confirmation modal
+        const confirmInactivateModal = new bootstrap.Modal(document.getElementById('confirmInactivateModal'));
+        confirmInactivateModal.show();
+      }
+      // If status is 'active' (changing from inactive to active), allow normal submission
+    });
+  });
+
+  // Handle confirmation button click in the inactivate modal
+  const confirmInactivateBtn = document.getElementById('confirmInactivateBtn');
+  if (confirmInactivateBtn) {
+    confirmInactivateBtn.addEventListener('click', function() {
+      if (currentClientStatusForm) {
+        // Submit the stored form
+        currentClientStatusForm.submit();
+        // Hide the modal
+        bootstrap.Modal.getInstance(document.getElementById('confirmInactivateModal')).hide();
+      }
+    });
+  }
 
 // Global variables to track original values for priority changes
 let originalPriority = '';
@@ -612,13 +682,6 @@ document.addEventListener('DOMContentLoaded', function() {
           // After successful deletion, refresh the page or remove rows
           // window.location.reload(); 
         }
-      } else if (selectedAction === 'assign') {
-        const bulkAssignTicketsModal = new bootstrap.Modal(document.getElementById('bulkAssignTicketsModal'));
-        document.getElementById('bulkAssignTicketIds').value = selectedIds.join(',');
-        document.getElementById('bulkAssignCount').textContent = selectedIds.length;
-        document.getElementById('bulkEmployeeSelect').value = ''; // Clear previous selection
-        document.getElementById('bulk-assign-error-message').classList.add('d-none'); // Hide any previous errors
-        bulkAssignTicketsModal.show();
       } else {
         alert('Please select a bulk action.');
       }

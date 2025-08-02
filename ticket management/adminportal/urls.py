@@ -29,6 +29,8 @@ urlpatterns = [
     
     path('tickets/bulk-delete/', views.bulk_delete_tickets, name='bulk_delete_tickets'),
     path('tickets/bulk-assign/', views.bulk_assign_tickets, name='bulk_assign_tickets'),
+    path('tickets/bulk-reassign/', views.bulk_reassign_tickets, name='bulk_reassign_tickets'),
+    path('tickets/validate-bulk-action/', views.validate_bulk_action, name='validate_bulk_action'),
     
     path('profile-settings/', views.profile_settings, name='profile_settings'),
     path('settings/', views.settings_view, name='settings'),

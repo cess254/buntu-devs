@@ -648,23 +648,28 @@ def bulk_assign_tickets(request):
 
             employee = get_object_or_404(User, id=employee_id, role='employee')
             
+            tickets_to_assign = Ticket.objects.filter(id__in=ticket_ids)
+            
+            # Check if any selected ticket is already assigned
+            assigned_tickets_in_selection = tickets_to_assign.exclude(technician=None)
+            if assigned_tickets_in_selection.exists():
+                messages.error(request, "⚠️ Cannot assign tickets that are already assigned. Please use 'Reassign selected' for these tickets.")
+                return JsonResponse({'success': False, 'message': 'Cannot assign tickets that are already assigned. Please use \'Reassign selected\' for these tickets.'}, status=400)
+
             assigned_count = 0
-            for ticket_id in ticket_ids:
-                try:
-                    ticket = Ticket.objects.get(id=ticket_id)
-                    if ticket.technician != employee: # Only update if different
-                        ticket.technician = employee
-                        ticket.save()
-                        assigned_count += 1
-                except Ticket.DoesNotExist:
-                    # Log or handle tickets that don't exist, but continue with others
-                    print(f"Warning: Ticket with ID {ticket_id} not found for bulk assignment.")
-                    continue
+            for ticket in tickets_to_assign:
+                # Only assign if currently unassigned
+                if ticket.technician is None:
+                    ticket.technician = employee
+                    ticket.save()
+                    assigned_count += 1
             
             if assigned_count > 0:
+                messages.success(request, f'✅ Successfully assigned {assigned_count} ticket(s) to {employee.username}.')
                 return JsonResponse({'success': True, 'message': f'Successfully assigned {assigned_count} ticket(s) to {employee.username}.'})
             else:
-                return JsonResponse({'success': False, 'message': 'No tickets were assigned (they might already be assigned to this technician or invalid).'})
+                messages.info(request, 'No new assignments were made (selected tickets might already be assigned).')
+                return JsonResponse({'success': False, 'message': 'No new assignments were made (selected tickets might already be assigned).'})
 
         except json.JSONDecodeError:
             return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
@@ -673,6 +678,102 @@ def bulk_assign_tickets(request):
         except Exception as e:
             return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
     return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_reassign_tickets(request):
+    """
+    Handle bulk re-assignment of selected tickets to a technician.
+    Expects a list of ticket IDs and an employee ID in the POST data (JSON).
+    """
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            ticket_ids = data.get('ticket_ids', [])
+            employee_id = data.get('employee_id')
+
+            if not ticket_ids:
+                return JsonResponse({'success': False, 'message': 'No tickets selected for re-assignment.'}, status=400)
+            
+            new_technician = None
+            if employee_id: # Employee ID can be empty to unassign
+                new_technician = get_object_or_404(User, id=employee_id, role='employee')
+            
+            tickets_to_reassign = Ticket.objects.filter(id__in=ticket_ids)
+
+            # Check if any selected ticket is unassigned
+            unassigned_tickets_in_selection = tickets_to_reassign.filter(technician=None)
+            if unassigned_tickets_in_selection.exists():
+                messages.error(request, "⚠️ Cannot reassign unassigned tickets. Please use 'Assign selected' for these tickets.")
+                return JsonResponse({'success': False, 'message': 'Cannot reassign unassigned tickets. Please use \'Assign selected\' for these tickets.'}, status=400)
+
+            reassigned_count = 0
+            for ticket in tickets_to_reassign:
+                # Only reassign if currently assigned and different from new technician
+                if ticket.technician is not None and ticket.technician != new_technician:
+                    ticket.technician = new_technician
+                    ticket.save()
+                    reassigned_count += 1
+            
+            if reassigned_count > 0:
+                technician_name = new_technician.username if new_technician else 'Unassigned'
+                messages.success(request, f'✅ Successfully re-assigned {reassigned_count} ticket(s) to {technician_name}.')
+                return JsonResponse({'success': True, 'message': f'Successfully re-assigned {reassigned_count} ticket(s) to {technician_name}.'})
+            else:
+                messages.info(request, 'No new re-assignments were made (tickets might already be assigned to this technician or no valid assigned tickets were selected).')
+                return JsonResponse({'success': False, 'message': 'No new re-assignments were made (tickets might already be assigned to this technician or no valid assigned tickets were selected).'})
+
+        except json.JSONDecodeError:
+            return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+        except User.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Selected employee not found or is not an employee.'}, status=404)
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def validate_bulk_action(request):
+    """
+    Validates if selected tickets are suitable for a given bulk action (assign/reassign).
+    """
+    try:
+        data = json.loads(request.body)
+        ticket_ids = data.get('ticket_ids', [])
+        action = data.get('action')
+
+        if not ticket_ids:
+            return JsonResponse({'success': False, 'message': 'No tickets selected.'}, status=400)
+
+        tickets = Ticket.objects.filter(id__in=ticket_ids)
+        
+        if action == 'assign':
+            # For 'assign', all selected tickets must be unassigned
+            assigned_tickets_in_selection = tickets.exclude(technician=None)
+            if assigned_tickets_in_selection.exists():
+                assigned_info = [{'id': t.id, 'technician_id': t.technician_id} for t in assigned_tickets_in_selection]
+                return JsonResponse({'success': False, 'message': f'Cannot assign tickets that are already assigned. Details: {assigned_info}. Please use \'Reassign selected\' for these tickets.'}, status=400)
+            
+            unassigned_info = [{'id': t.id, 'technician_id': t.technician_id} for t in tickets.filter(technician=None)]
+            return JsonResponse({'success': True, 'message': f'Tickets are ready for assignment. Unassigned: {unassigned_info}'})
+        
+        elif action == 'reassign_selected':
+            # For 'reassign', all selected tickets must be assigned
+            unassigned_tickets_in_selection = tickets.filter(technician=None)
+            if unassigned_tickets_in_selection.exists():
+                unassigned_info = [{'id': t.id, 'technician_id': t.technician_id} for t in unassigned_tickets_in_selection]
+                return JsonResponse({'success': False, 'message': f'Cannot reassign unassigned tickets. Details: {unassigned_info}. Please use \'Assign selected\' for these tickets.'}, status=400)
+            
+            assigned_info = [{'id': t.id, 'technician_id': t.technician_id} for t in tickets.exclude(technician=None)]
+            return JsonResponse({'success': True, 'message': f'Tickets are ready for re-assignment. Assigned: {assigned_info}'})
+        
+        else:
+            return JsonResponse({'success': False, 'message': 'Invalid action specified for validation.'}, status=400)
+
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'An error occurred during validation: {str(e)}'}, status=500)
 
 
 from django.contrib.auth import update_session_auth_hash

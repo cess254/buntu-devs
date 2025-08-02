@@ -4,7 +4,18 @@
 
 {% block content %}
 <div class="px-4 pt-4">
-  <h4 class="mb-4">Clients</h4>
+  <h4 class="mb-4">All Clients</h4>
+  <p class="card-subtitle mb-3 text-muted">{{ total_clients }} client{{ total_clients|pluralize }} found</p>
+  <div class="d-flex align-items-center mb-3">
+    <label for="employee-entries-per-page" class="form-label me-2 mb-0">Show</label>
+    <select class="form-select form-select-sm w-auto" id="employee-entries-per-page" onchange="window.location.href = '?page=1&per_page=' + this.value;">
+      <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+      <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
+      <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+      <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+    </select>
+    <span class="ms-2">entries</span>
+  </div>
   <table class="table table-bordered">
     <thead class="table-light">
         <tr>
@@ -34,5 +45,47 @@
       {% endfor %}
     </tbody>
   </table>
+
+  <!-- Pagination Controls -->
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <div class="text-muted">
+      Showing {{ clients.start_index }} to {{ clients.end_index }} of {{ clients.paginator.count }} entries
+    </div>
+    <nav aria-label="Employee Client pagination">
+      <ul class="pagination justify-content-center mb-0">
+      {% if clients.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ clients.previous_page_number }}&per_page={{ per_page }}">Previous</a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">Previous</span>
+        </li>
+      {% endif %}
+
+      {% for i in clients.paginator.page_range %}
+        {% if clients.number == i %}
+          <li class="page-item active" aria-current="page">
+            <span class="page-link">{{ i }}</span>
+          </li>
+        {% else %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ i }}&per_page={{ per_page }}">{{ i }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
+
+      {% if clients.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ clients.next_page_number }}&per_page={{ per_page }}">Next</a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">Next</span>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+  </div>
 </div>
 {% endblock %}

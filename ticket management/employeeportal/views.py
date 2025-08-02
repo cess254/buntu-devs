@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from core.models import Ticket, Client
 
 
@@ -56,16 +57,34 @@ def employee_tickets(request):
 
     tickets = tickets.order_by('status', '-created_at')
 
+    per_page = request.GET.get('per_page', 10) # Default to 10 entries per page
+    try:
+        per_page = int(per_page)
+    except ValueError:
+        per_page = 10 # Fallback to default if not a valid integer
+
+    paginator = Paginator(tickets, per_page)
+    page = request.GET.get('page', 1)
+
+    try:
+        paginated_tickets = paginator.page(page)
+    except PageNotAnInteger:
+        paginated_tickets = paginator.page(1)
+    except EmptyPage:
+        paginated_tickets = paginator.page(paginator.num_pages)
+
     clients = Client.objects.all()
     from core.models import User
     admins = User.objects.filter(role='admin')
 
     return render(request, 'employeeportal/tickets.html', {
-        'tickets': tickets,
+        'tickets': paginated_tickets,
         'clients': clients,
         'status': status,
         'filter_option': filter_option,
         'search_query': search_query,
+        'per_page': per_page,
+        'total_tickets': tickets.count(),
         'admins': admins,
     })
 
@@ -82,8 +101,29 @@ def ticket_detail(request, pk):
 from core.models import Client
 @login_required
 def employee_clients(request):
-    clients = Client.objects.all()
-    return render(request, 'employeeportal/clients.html', {'clients': clients})
+    clients_list = Client.objects.all().order_by('name') # Order by name for consistent pagination
+
+    per_page = request.GET.get('per_page', 10) # Default to 10 entries per page
+    try:
+        per_page = int(per_page)
+    except ValueError:
+        per_page = 10 # Fallback to default if not a valid integer
+
+    paginator = Paginator(clients_list, per_page)
+    page = request.GET.get('page', 1)
+
+    try:
+        clients = paginator.page(page)
+    except PageNotAnInteger:
+        clients = paginator.page(1)
+    except EmptyPage:
+        clients = paginator.page(paginator.num_pages)
+
+    return render(request, 'employeeportal/clients.html', {
+        'clients': clients,
+        'per_page': per_page,
+        'total_clients': clients_list.count(),
+    })
 
 
 #employee create ticket

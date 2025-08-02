@@ -47,7 +47,17 @@
 </div>
 
 <div class="container mt-4">
-  
+  <p class="card-subtitle mb-3 text-muted">{{ total_tickets }} ticket{{ total_tickets|pluralize }} found</p>
+  <div class="d-flex align-items-center mb-3">
+    <label for="employee-ticket-entries-per-page" class="form-label me-2 mb-0">Show</label>
+    <select class="form-select form-select-sm w-auto" id="employee-ticket-entries-per-page" onchange="window.location.href = '?page=1&per_page=' + this.value + '{% if search_query %}&search={{ search_query }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if filter_option %}&filter={{ filter_option }}{% endif %}';">
+      <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+      <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
+      <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+      <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+    </select>
+    <span class="ms-2">entries</span>
+  </div>
   <table class="table table-bordered">
     <thead class="table-light">
       <tr>
@@ -64,7 +74,19 @@
       {% for ticket in tickets %}
         <tr>
           <td>{{ ticket.id }}</td>
-          <td>{{ ticket.status }}</td>
+          <td>
+            {% if ticket.status == 'pending' %}
+              <span class="badge bg-warning text-dark">{{ ticket.status|capfirst }}</span>
+            {% elif ticket.status == 'in_progress' %}
+              <span class="badge bg-info text-dark">{{ ticket.status|capfirst }}</span>
+            {% elif ticket.status == 'completed' %}
+              <span class="badge bg-success">{{ ticket.status|capfirst }}</span>
+            {% elif ticket.status == 'pending_approval' %}
+              <span class="badge bg-primary">{{ ticket.status|capfirst }}</span>
+            {% else %}
+              <span class="badge bg-secondary">{{ ticket.status|capfirst }}</span>
+            {% endif %}
+          </td>
           <td>{{ ticket.title }}</td>
           <td>{{ ticket.client.name }}</td>
           
@@ -85,6 +107,48 @@
       {% endfor %}
     </tbody>
   </table>
+
+  <!-- Pagination Controls -->
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <div class="text-muted">
+      Showing {{ tickets.start_index }} to {{ tickets.end_index }} of {{ tickets.paginator.count }} entries
+    </div>
+    <nav aria-label="Employee Ticket pagination">
+      <ul class="pagination justify-content-center mb-0">
+      {% if tickets.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ tickets.previous_page_number }}&per_page={{ per_page }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if filter_option %}&filter={{ filter_option }}{% endif %}">Previous</a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">Previous</span>
+        </li>
+      {% endif %}
+
+      {% for i in tickets.paginator.page_range %}
+        {% if tickets.number == i %}
+          <li class="page-item active" aria-current="page">
+            <span class="page-link">{{ i }}</span>
+          </li>
+        {% else %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ i }}&per_page={{ per_page }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if filter_option %}&filter={{ filter_option }}{% endif %}">{{ i }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
+
+      {% if tickets.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ tickets.next_page_number }}&per_page={{ per_page }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if filter_option %}&filter={{ filter_option }}{% endif %}">Next</a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">Next</span>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+  </div>
 </div>
 
 <!--create ticket modal-->

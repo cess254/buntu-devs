@@ -1,52 +1,12 @@
 
 
-// Global variables to track original values
-let originalPriority = '';
-let originalTechnician = '';
-let originalTechnicianName = '';
-let currentTicketData = {};
-
-// Function to populate and show the edit modal
-function populateAndShowEditModal(button) {
-  originalPriority = button.getAttribute('data-priority');
-  originalTechnician = button.getAttribute('data-technician');
-  originalTechnicianName = button.getAttribute('data-technician-name');
-  
-  currentTicketData = {
-    id: button.getAttribute('data-id'),
-    title: button.getAttribute('data-title'),
-    description: button.getAttribute('data-description'),
-    priority: button.getAttribute('data-priority'),
-    status: button.getAttribute('data-status'),
-    deadline: button.getAttribute('data-deadline'),
-    technician: button.getAttribute('data-technician'),
-    technicianName: button.getAttribute('data-technician-name'),
-    clientId: button.getAttribute('data-client-id'),
-    clientName: button.getAttribute('data-client-name')
-  };
-
-  document.getElementById('edit-ticket-id').value = currentTicketData.id;
-  document.getElementById('edit-title').value = currentTicketData.title;
-  document.getElementById('edit-description').value = currentTicketData.description;
-  document.getElementById('edit-priority').value = currentTicketData.priority;
-  document.getElementById('edit-status').value = currentTicketData.status;
-  document.getElementById('edit-deadline').value = currentTicketData.deadline;
-  document.getElementById('edit-technician').value = currentTicketData.technician;
-  document.getElementById('edit-client').value = currentTicketData.clientId;
-  document.getElementById('edit-client-display').value = currentTicketData.clientName;
-
-  const editModal = new bootstrap.Modal(document.getElementById('editTicketModal'));
-  editModal.show();
-}
-
-// Handle View, Edit, and Reassign buttons
+// Handle View and Reassign buttons
 document.addEventListener('DOMContentLoaded', function () {
   // View Ticket
       document.querySelectorAll('.view-ticket').forEach(link => {
         link.addEventListener('click', function () {
           document.getElementById('view-title').textContent = this.dataset.title;
-          document.getElementById('view-status').textContent = this.dataset.status.replace(/_/g, ' ').charAt(0).toUpperCase() + 
-            this.dataset.status.slice(1).replace(/_/g, ' ');
+          document.getElementById('view-status').textContent = this.dataset.status.replace(/_/g, ' ').split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
           document.getElementById('view-description').textContent = this.dataset.description;
           document.getElementById('view-creator').textContent = this.dataset.creator;
           document.getElementById('view-client').textContent = this.dataset.client;
@@ -62,13 +22,6 @@ document.addEventListener('DOMContentLoaded', function () {
           }
         });
       });
-
-  // Edit Ticket
-  document.querySelectorAll('.edit-ticket').forEach(link => {
-    link.addEventListener('click', function (event) {
-      populateAndShowEditModal(event.currentTarget);
-    });
-  });
 
   // Reassign Ticket (uses the same modal as Edit)
   document.querySelectorAll('.reassign-ticket').forEach(link => {
@@ -88,8 +41,14 @@ document.addEventListener('DOMContentLoaded', function () {
       document.getElementById('reassign-error-message').classList.add('d-none');
       document.getElementById('reassign-error-message').textContent = '';
 
-      const reassignModal = new bootstrap.Modal(document.getElementById('reassignTicketModal'));
-      reassignModal.show();
+      const reassignModalElement = document.getElementById('reassignTicketModal');
+      if (reassignModalElement) {
+        const reassignModal = new bootstrap.Modal(reassignModalElement);
+        console.log('Reassign modal object created:', reassignModal);
+        reassignModal.show();
+      } else {
+        console.error('ReassignTicketModal element not found!');
+      }
     });
   });
 
@@ -127,41 +86,15 @@ document.addEventListener('DOMContentLoaded', function () {
       .then(response => response.json())
       .then(data => {
         if (data.success) {
+          // Store data to be used after modal closes
+          window.reassignedTicketId = ticketId;
+          window.reassignedCurrentTechnicianName = currentTechnicianName; // Store current technician name
+          window.reassignedNewTechnicianName = newTechnicianName;
+          window.reassignedNewTechnicianId = newTechnicianId;
+          window.reassignSuccess = true; // Flag for success
+
           // Close modal
           bootstrap.Modal.getInstance(document.getElementById('reassignTicketModal')).hide();
-
-          // Show toast
-          const toastContainer = document.body; // Or a specific container for toasts
-          const toastHtml = `
-            <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
-              <div class="d-flex">
-                <div class="toast-body">
-                  Ticket ${ticketTitle} has been reassigned from ${currentTechnicianName} to ${newTechnicianName}.
-                </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-              </div>
-            </div>
-          `;
-          const toastElement = document.createElement('div');
-          toastElement.innerHTML = toastHtml;
-          toastContainer.appendChild(toastElement.firstElementChild);
-          const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
-          toast.show();
-
-          // Optionally update the ticket row inline
-          const ticketRow = document.querySelector(`tr.clickable-row td:first-child:contains("${ticketId}")`).closest('tr');
-          if (ticketRow) {
-            const assigneeCell = ticketRow.querySelector('td:nth-child(5)'); // Assuming 5th column is Assignee
-            if (assigneeCell) {
-              assigneeCell.textContent = newTechnicianName;
-            }
-            // Update data-technician and data-technician-name on the reassign button for future reassignments
-            const reassignButton = ticketRow.nextElementSibling.querySelector('.reassign-ticket');
-            if (reassignButton) {
-              reassignButton.setAttribute('data-technician', newTechnicianId);
-              reassignButton.setAttribute('data-technician-name', newTechnicianName);
-            }
-          }
 
         } else {
           // Keep modal open and display error message
@@ -177,77 +110,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Handle Save Changes Button with Validation (for general edit modal, if it still exists)
-  const saveChangesBtn = document.getElementById('save-changes-btn');
-  
-  if (saveChangesBtn) {
-    saveChangesBtn.addEventListener('click', function() {
-      const currentPriority = document.getElementById('edit-priority').value;
-      const currentTechnician = document.getElementById('edit-technician').value;
-      const currentTechnicianText = document.getElementById('edit-technician').selectedOptions[0].text;
-      
-      const priorityChanged = currentPriority !== originalPriority;
-      const technicianChanged = currentTechnician !== originalTechnician;
-      
-      if (priorityChanged && technicianChanged) {
-        showPriorityChangeModal(currentPriority, currentTechnician, currentTechnicianText);
-      } else if (priorityChanged) {
-        showPriorityChangeModal(currentPriority, currentTechnician, currentTechnicianText);
-      } else if (technicianChanged) {
-        // This path should ideally be handled by the new reassign modal
-        // For now, keeping it for compatibility if editTicketModal is still used for technician changes
-        showTechnicianChangeModal(currentTechnician, currentTechnicianText, currentPriority);
-      } else {
-        document.getElementById('edit-ticket-form').submit();
-      }
-    });
-  }
-});
-
-function showPriorityChangeModal(newPriority, newTechnician, newTechnicianText) {
-  document.getElementById('priority-ticket-title').textContent = currentTicketData.title;
-  document.getElementById('current-priority').textContent = originalPriority.charAt(0).toUpperCase() + originalPriority.slice(1);
-  document.getElementById('new-priority').textContent = newPriority.charAt(0).toUpperCase() + newPriority.slice(1);
-  document.getElementById('priority-technician').textContent = newTechnicianText || 'Unassigned';
-  
-  const priorityModal = new bootstrap.Modal(document.getElementById('priorityChangeModal'));
-  priorityModal.show();
-}
-
-// This function is now largely redundant if reassignTicketModal is used, but kept for existing priority change flow
-function showTechnicianChangeModal(newTechnician, newTechnicianText, currentPriority) {
-  document.getElementById('reassign-ticket-title').textContent = currentTicketData.title;
-  document.getElementById('current-technician').textContent = originalTechnicianName || 'Unassigned';
-  document.getElementById('new-technician').textContent = newTechnicianText || 'Unassigned';
-  document.getElementById('reassign-priority').textContent = currentPriority.charAt(0).toUpperCase() + currentPriority.slice(1);
-  document.getElementById('reassign-client').textContent = currentTicketData.clientName;
-  
-  const technicianModal = new bootstrap.Modal(document.getElementById('technicianChangeModal'));
-  technicianModal.show();
-}
-
-// Handle confirmation buttons (for priority change, if still used)
-document.addEventListener('DOMContentLoaded', function () {
-  document.getElementById('confirm-priority-change').addEventListener('click', function() {
-    const currentTechnician = document.getElementById('edit-technician').value;
-    const currentTechnicianText = document.getElementById('edit-technician').selectedOptions[0].text;
-    const technicianChanged = currentTechnician !== originalTechnician;
-    
-    bootstrap.Modal.getInstance(document.getElementById('priorityChangeModal')).hide();
-    
-    if (technicianChanged) {
-      // This part should ideally be handled by the new reassign modal
-      showTechnicianChangeModal(currentTechnician, currentTechnicianText, document.getElementById('edit-priority').value);
-    } else {
-      document.getElementById('edit-ticket-form').submit();
-    }
-  });
-  
-  // This button is now largely redundant if reassignTicketModal is used
-  document.getElementById('confirm-technician-change').addEventListener('click', function() {
-    bootstrap.Modal.getInstance(document.getElementById('technicianChangeModal')).hide();
-    document.getElementById('edit-ticket-form').submit();
-  });
 });
 
 // Handle Approve and Reject Modals with Validation
@@ -339,8 +201,76 @@ assignButtons.forEach(btn => {
   });
 });
 
-// Ensure modal backdrops are removed when modals are hidden
-document.querySelectorAll('.modal').forEach(modalElement => {
+// Handle the reassignTicketModal hidden event to show the toast
+const reassignTicketModalElement = document.getElementById('reassignTicketModal');
+if (reassignTicketModalElement) {
+  reassignTicketModalElement.addEventListener('hidden.bs.modal', function () {
+    // Remove any lingering backdrops
+    const backdrops = document.querySelectorAll('.modal-backdrop');
+    backdrops.forEach(backdrop => backdrop.remove());
+
+    if (window.reassignSuccess) {
+      // Construct the specific success message
+      const successMessage = `Ticket #${window.reassignedTicketId} has been reassigned from ${window.reassignedCurrentTechnicianName} to ${window.reassignedNewTechnicianName}.`;
+
+      // Optionally update the ticket row inline
+      const ticketId = window.reassignedTicketId;
+      const ticketLink = document.querySelector(`a.view-ticket[data-id="${ticketId}"]`);
+      let ticketRow = null;
+      if (ticketLink) {
+        ticketRow = ticketLink.closest('tr.clickable-row');
+      }
+
+      if (ticketRow) {
+        // Find the cell containing the technician's name. Assuming it's the 6th column (index 5)
+        // based on the tickets.html structure: Checkbox, ID, Title, Status, Priority, Technician, Assigned To, Client, Created At, Deadline, Actions
+        const technicianCell = ticketRow.querySelector('td:nth-child(6)'); 
+        if (technicianCell) {
+          technicianCell.textContent = window.reassignedNewTechnicianName;
+        }
+
+        // Update data-technician and data-technician-name on the reassign button for future reassignments
+        // The reassign button is in the 7th column ("Assigned To") of the same row
+        const reassignButton = ticketRow.querySelector('.reassign-ticket');
+        if (reassignButton) {
+          reassignButton.setAttribute('data-technician', window.reassignedNewTechnicianId);
+          reassignButton.setAttribute('data-technician-name', window.reassignedNewTechnicianName);
+        }
+      }
+
+      // Show toast
+      const toastContainer = document.getElementById('toast-container-fixed');
+      if (toastContainer) {
+        const toastHtml = `
+          <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+              <div class="toast-body">
+                ${successMessage}
+              </div>
+              <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+          </div>
+        `;
+        const toastElement = document.createElement('div');
+        toastElement.innerHTML = toastHtml;
+        toastContainer.appendChild(toastElement.firstElementChild);
+        const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
+        toast.show();
+      } else {
+        console.error('Toast container #toast-container-fixed not found!');
+      }
+      // Clear the stored data and flag
+      delete window.reassignSuccess;
+      delete window.reassignedTicketId;
+      delete window.reassignedCurrentTechnicianName;
+      delete window.reassignedNewTechnicianName;
+      delete window.reassignedNewTechnicianId;
+    }
+  });
+}
+
+// Ensure other modal backdrops are removed when modals are hidden
+document.querySelectorAll('.modal:not(#reassignTicketModal)').forEach(modalElement => {
   modalElement.addEventListener('hidden.bs.modal', function () {
     const backdrops = document.querySelectorAll('.modal-backdrop');
     backdrops.forEach(backdrop => backdrop.remove());
@@ -353,12 +283,17 @@ document.addEventListener('DOMContentLoaded', function() {
   const ticketCheckboxes = document.querySelectorAll('.ticket-checkbox');
   const bulkActionGoButton = document.getElementById('bulk-action-go');
   const selectedTicketsCountSpan = document.getElementById('selected-tickets-count');
-  const totalTicketsCount = {{ tickets.paginator.count }};
+  const bulkActionSelect = document.getElementById('bulk-action-select');
+  const bulkActionForm = document.getElementById('bulk-action-form');
 
   function updateSelectedCount() {
     const checkedCount = document.querySelectorAll('.ticket-checkbox:checked').length;
-    selectedTicketsCountSpan.textContent = `${checkedCount} of ${totalTicketsCount} selected`;
+    selectedTicketsCountSpan.textContent = `${checkedCount} of ${totalTicketsCountFromDjango} selected`;
     bulkActionGoButton.disabled = checkedCount === 0;
+    // Reset dropdown to default if no tickets are selected
+    if (checkedCount === 0) {
+      bulkActionSelect.value = "";
+    }
   }
 
   if (selectAllCheckbox) {
@@ -382,7 +317,245 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   });
 
+  // Handle bulk action dropdown change
+  if (bulkActionSelect) {
+    bulkActionSelect.addEventListener('change', function() {
+      const selectedAction = this.value;
+      if (selectedAction === 'assign') {
+        bulkActionForm.action = "{% url 'adminportal:bulk_assign_tickets' %}";
+        bulkActionGoButton.setAttribute('data-bs-toggle', 'modal');
+        bulkActionGoButton.setAttribute('data-bs-target', '#bulkAssignTicketsModal');
+        bulkActionGoButton.type = 'button'; // Change to button to prevent immediate form submission
+      } else if (selectedAction === 'delete') {
+        bulkActionForm.action = "{% url 'adminportal:bulk_delete_tickets' %}";
+        bulkActionGoButton.removeAttribute('data-bs-toggle');
+        bulkActionGoButton.removeAttribute('data-bs-target');
+        bulkActionGoButton.type = 'submit'; // Revert to submit for delete
+      } else {
+        bulkActionGoButton.removeAttribute('data-bs-toggle');
+        bulkActionGoButton.removeAttribute('data-bs-target');
+        bulkActionGoButton.type = 'submit'; // Default to submit
+      }
+    });
+  }
+
+  // Handle "Go" button click for bulk actions
+  if (bulkActionGoButton) {
+    bulkActionGoButton.addEventListener('click', function(event) {
+      const selectedAction = bulkActionSelect.value;
+      const selectedTicketIds = Array.from(document.querySelectorAll('.ticket-checkbox:checked')).map(cb => cb.value);
+
+      if (selectedAction === 'assign') {
+        event.preventDefault(); // Prevent form submission if action is assign
+        if (selectedTicketIds.length > 0) {
+          document.getElementById('bulkAssignTicketIds').value = JSON.stringify(selectedTicketIds);
+          document.getElementById('bulkAssignCount').textContent = selectedTicketIds.length;
+          const bulkAssignModal = new bootstrap.Modal(document.getElementById('bulkAssignTicketsModal'));
+          bulkAssignModal.show();
+        } else {
+          alert('Please select at least one ticket to assign.');
+        }
+      } else if (selectedAction === 'delete') {
+        event.preventDefault(); // Prevent default form submission for delete to show modal
+        if (selectedTicketIds.length === 0) {
+          alert('Please select at least one ticket to delete.');
+        } else {
+          document.getElementById('bulkDeleteTicketIds').value = JSON.stringify(selectedTicketIds); // Populate hidden input
+          document.getElementById('delete-count').textContent = selectedTicketIds.length;
+          const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmationModal'));
+          deleteModal.show();
+        }
+      } else {
+        event.preventDefault(); // Prevent submission if no action is selected
+        alert('Please select an action.');
+      }
+    });
+  }
+
+  // Handle confirmation for deleting tickets
+  const confirmDeleteTicketsBtn = document.getElementById('confirm-delete-tickets');
+  if (confirmDeleteTicketsBtn) {
+    confirmDeleteTicketsBtn.addEventListener('click', function() {
+      const selectedTicketIds = JSON.parse(document.getElementById('bulkDeleteTicketIds').value);
+      const deleteUrl = document.getElementById('bulk-action-form').getAttribute('data-delete-url');
+      const deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmationModal'));
+
+      fetch(deleteUrl, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ ticket_ids: selectedTicketIds })
+      })
+      .then(response => {
+        if (!response.ok) {
+          return response.json().then(errorData => {
+            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+          }).catch(() => {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          });
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data.success) {
+          // Close the modal
+          if (deleteModal) {
+            deleteModal.hide();
+          }
+          // Store success message in sessionStorage before reloading
+          sessionStorage.setItem('bulkDeleteSuccessMessage', data.message);
+          location.reload(); // Reload the page to reflect the deletion
+        } else {
+          // This block should ideally not be reached if response.ok is checked,
+          // unless the backend explicitly sends success: false with a 200 OK.
+          if (deleteModal) {
+            deleteModal.hide();
+          }
+          alert(data.message || 'An error occurred during deletion.');
+          console.error('Bulk delete failed:', data.message);
+        }
+      })
+      .catch(error => {
+        // Close the modal and show a generic error
+        if (deleteModal) {
+          deleteModal.hide();
+        }
+        alert(error.message || 'An unexpected error occurred. Please try again.');
+        console.error('Error during bulk delete fetch:', error);
+      });
+    });
+  }
+
+  // Handle Bulk Assign Tickets form submission
+  const bulkAssignTicketsForm = document.getElementById('bulkAssignTicketsForm');
+  if (bulkAssignTicketsForm) {
+    bulkAssignTicketsForm.addEventListener('submit', function(event) {
+      event.preventDefault(); // Prevent default form submission
+
+      const ticketIds = JSON.parse(document.getElementById('bulkAssignTicketIds').value);
+      const employeeId = document.getElementById('bulkEmployeeSelect').value;
+      const employeeName = document.getElementById('bulkEmployeeSelect').selectedOptions[0].text;
+      const errorMessageDiv = document.getElementById('bulk-assign-error-message');
+
+      if (!employeeId) {
+        errorMessageDiv.textContent = 'Please select an employee to assign the tickets to.';
+        errorMessageDiv.classList.remove('d-none');
+        return;
+      }
+
+      fetch(bulkAssignTicketsForm.action, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ticket_ids: ticketIds,
+          employee_id: employeeId
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Store data to be used after modal closes
+          window.bulkAssignSuccess = true;
+          window.bulkAssignedCount = ticketIds.length;
+          window.bulkAssignedEmployeeName = employeeName;
+
+          // Close modal
+          bootstrap.Modal.getInstance(document.getElementById('bulkAssignTicketsModal')).hide();
+
+          // Optionally, refresh the page or update table rows
+          location.reload(); // Simple refresh for now
+        } else {
+          errorMessageDiv.textContent = data.message || 'Unable to bulk assign tickets. Please try again.';
+          errorMessageDiv.classList.remove('d-none');
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        errorMessageDiv.textContent = 'An unexpected error occurred. Please try again.';
+        errorMessageDiv.classList.remove('d-none');
+      });
+    });
+  }
+
+  // Handle the bulkAssignTicketsModal hidden event to show the toast
+  const bulkAssignTicketsModalElement = document.getElementById('bulkAssignTicketsModal');
+  if (bulkAssignTicketsModalElement) {
+    bulkAssignTicketsModalElement.addEventListener('hidden.bs.modal', function () {
+      const backdrops = document.querySelectorAll('.modal-backdrop');
+      backdrops.forEach(backdrop => backdrop.remove());
+
+      if (window.bulkAssignSuccess) {
+        const successMessage = `${window.bulkAssignedCount} tickets have been successfully assigned to ${window.bulkAssignedEmployeeName}.`;
+        const toastContainer = document.getElementById('toast-container-fixed');
+        if (toastContainer) {
+          const toastHtml = `
+            <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+              <div class="d-flex">
+                <div class="toast-body">
+                  ${successMessage}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+              </div>
+            </div>
+          `;
+          const toastElement = document.createElement('div');
+          toastElement.innerHTML = toastHtml;
+          toastContainer.appendChild(toastElement.firstElementChild);
+          const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
+          toast.show();
+        } else {
+          console.error('Toast container #toast-container-fixed not found!');
+        }
+        delete window.bulkAssignSuccess;
+        delete window.bulkAssignedCount;
+        delete window.bulkAssignedEmployeeName;
+      }
+    });
+  }
+
   // Initial count update on page load
   updateSelectedCount();
-});
 
+  // Handle entries per page change
+  const entriesPerPageSelect = document.getElementById('entries-per-page');
+  if (entriesPerPageSelect) {
+    entriesPerPageSelect.addEventListener('change', function() {
+      const selectedValue = this.value;
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('per_page', selectedValue);
+      currentUrl.searchParams.set('page', 1); // Reset to first page when changing entries per page
+      window.location.href = currentUrl.toString();
+    });
+  }
+
+  // Check for bulk delete success message in sessionStorage after page load
+  const bulkDeleteSuccessMessage = sessionStorage.getItem('bulkDeleteSuccessMessage');
+  if (bulkDeleteSuccessMessage) {
+    const toastContainer = document.getElementById('toast-container-fixed');
+    if (toastContainer) {
+      const toastHtml = `
+        <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+          <div class="d-flex">
+            <div class="toast-body">
+              ${bulkDeleteSuccessMessage}
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+      `;
+      const toastElement = document.createElement('div');
+      toastElement.innerHTML = toastHtml;
+      toastContainer.appendChild(toastElement.firstElementChild);
+      const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
+      toast.show();
+    } else {
+      console.error('Toast container #toast-container-fixed not found!');
+    }
+    sessionStorage.removeItem('bulkDeleteSuccessMessage'); // Clear the message after showing
+  }
+});

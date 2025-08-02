@@ -1,0 +1,690 @@
+document.addEventListener('DOMContentLoaded', () => {
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  const sidebar = document.getElementById('sidebar');
+  const mainContent = document.getElementById('mainContent');
+  const sidebarCollapsedKey = 'sidebarCollapsed';
+
+  // Function to initialize tooltips
+  function initializeTooltips() {
+    // Destroy existing tooltips before re-initializing
+    const existingTooltips = document.querySelectorAll('.tooltip');
+    existingTooltips.forEach(tooltip => tooltip.remove());
+
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+      return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+  }
+
+  // Load sidebar state from localStorage
+  if (sidebar && mainContent) {
+    const isCollapsed = localStorage.getItem(sidebarCollapsedKey) === 'true';
+    if (isCollapsed) {
+      sidebar.classList.add('collapsed');
+      mainContent.classList.add('collapsed');
+    }
+    // Initialize tooltips on page load, but only once
+    initializeTooltips();
+  }
+
+  if (sidebarToggle && sidebar && mainContent) {
+    const sidebarToggleIcon = sidebarToggle.querySelector('i');
+    const ticketsNavLink = document.querySelector('a[data-bs-toggle="collapse"][href="#tickets-collapse"]');
+    const ticketsCollapseDiv = document.getElementById('tickets-collapse');
+
+    function updateToggleButtonIcon() {
+      if (sidebar.classList.contains('collapsed')) {
+        sidebarToggleIcon.classList.remove('bi-x');
+        sidebarToggleIcon.classList.add('bi-list');
+        if (ticketsCollapseDiv) {
+          ticketsCollapseDiv.classList.remove('show'); // Ensure sub-menu is hidden when sidebar is collapsed
+          ticketsCollapseDiv.style.display = 'none'; // Explicitly hide the collapse div
+        }
+        // When sidebar is collapsed, disable collapse for Tickets and make it a direct link
+        if (ticketsNavLink) {
+          ticketsNavLink.removeAttribute('data-bs-toggle');
+          ticketsNavLink.href = '/admin/tickets/'; // Direct link to main tickets page
+          ticketsNavLink.setAttribute('aria-expanded', 'false'); // Explicitly set aria-expanded
+        }
+      } else {
+        sidebarToggleIcon.classList.remove('bi-list');
+        sidebarToggleIcon.classList.add('bi-x');
+        // When sidebar is expanded, enable collapse for Tickets
+        if (ticketsNavLink) {
+          ticketsNavLink.setAttribute('data-bs-toggle', 'collapse');
+          ticketsNavLink.href = '#tickets-collapse';
+          // The 'show' class will be handled by Django template based on request.path,
+          // but we can set aria-expanded to true if it's currently showing
+          if (ticketsCollapseDiv && ticketsCollapseDiv.classList.contains('show')) {
+            ticketsNavLink.setAttribute('aria-expanded', 'true');
+          } else {
+            ticketsNavLink.setAttribute('aria-expanded', 'false');
+          }
+        }
+        if (ticketsCollapseDiv) {
+          ticketsCollapseDiv.style.display = ''; // Revert to default display
+        }
+      }
+    }
+
+    // Initial update on page load
+    updateToggleButtonIcon();
+
+    sidebarToggle.addEventListener('click', () => {
+      console.log('Sidebar toggle clicked!'); // Debugging line
+      sidebar.classList.toggle('collapsed');
+      mainContent.classList.toggle('collapsed');
+
+      // Save sidebar state to localStorage
+      const isCollapsed = sidebar.classList.contains('collapsed');
+      localStorage.setItem(sidebarCollapsedKey, isCollapsed);
+
+      // Update icon after toggle
+      updateToggleButtonIcon();
+    });
+
+    // Handle click on Tickets nav link to prevent sidebar expansion when collapsed
+    if (ticketsNavLink) {
+      ticketsNavLink.addEventListener('click', (e) => {
+        if (sidebar.classList.contains('collapsed')) {
+          e.preventDefault(); // Prevent Bootstrap collapse from triggering
+          window.location.href = '/admin/tickets/'; // Manually navigate
+        }
+      });
+    }
+
+    // Handle clicks on sub-links within the tickets-collapse dropdown
+    const ticketsCollapseSubLinks = document.querySelectorAll('#tickets-collapse .nav-link');
+    ticketsCollapseSubLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        if (sidebar.classList.contains('collapsed')) {
+          e.preventDefault(); // Prevent default navigation
+          e.stopPropagation(); // Stop event from bubbling up to parent collapse
+          window.location.href = e.currentTarget.href; // Manually navigate
+        }
+      });
+    });
+
+    // Prevent tickets-collapse from showing when sidebar is collapsed
+    if (ticketsCollapseDiv) {
+      ticketsCollapseDiv.addEventListener('show.bs.collapse', (e) => {
+        if (sidebar.classList.contains('collapsed')) {
+          e.preventDefault(); // Prevent the collapse from showing
+        }
+      });
+    }
+  }
+
+  // Handle entries-per-page dropdown for clients page
+  const clientsEntriesPerPageSelect = document.getElementById('entries-per-page');
+  if (clientsEntriesPerPageSelect) {
+    clientsEntriesPerPageSelect.addEventListener('change', function() {
+      const selectedValue = this.value;
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('per_page', selectedValue);
+      currentUrl.searchParams.set('page', 1); // Reset to first page when changing entries per page
+      window.location.href = currentUrl.toString();
+    });
+  }
+
+  // Handle entries-per-page dropdown for employees page
+  const employeesEntriesPerPageSelect = document.getElementById('employees-entries-per-page');
+  if (employeesEntriesPerPageSelect) {
+    employeesEntriesPerPageSelect.addEventListener('change', function() {
+      const selectedValue = this.value;
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('per_page', selectedValue);
+      currentUrl.searchParams.set('page', 1); // Reset to first page when changing entries per page
+      window.location.href = currentUrl.toString();
+    });
+  }
+
+  // Initialize Bootstrap Toasts
+  var toastElList = [].slice.call(document.querySelectorAll('.toast'));
+  var toastList = toastElList.map(function (toastEl) {
+    return new bootstrap.Toast(toastEl, { autohide: true, delay: 5000 });
+  });
+  toastList.forEach(toast => toast.show());
+
+  // Initialize Bootstrap Alerts for dismissal
+  var alertList = document.querySelectorAll('.alert-dismissible');
+  alertList.forEach(function (alert) {
+    new bootstrap.Alert(alert);
+  });
+
+  // Handle settings page tab activation based on URL hash
+  const settingsList = document.getElementById('settingsList');
+  if (settingsList) {
+    const hash = window.location.hash;
+    if (hash) {
+      const targetTab = settingsList.querySelector(`a[href="${hash}"]`);
+      if (targetTab) {
+        const bsTab = new bootstrap.Tab(targetTab);
+        bsTab.show();
+      }
+    }
+  }
+});
+
+const searchInput = document.querySelector('input[type="search"]');
+const dropdown = document.getElementById('searchDropdown');
+
+let debounceTimeout;
+
+searchInput.addEventListener('input', function () {
+  clearTimeout(debounceTimeout);
+
+  const query = this.value.trim();
+  if (query.length < 2) {
+    dropdown.style.display = 'none';
+    return;
+  }
+
+  debounceTimeout = setTimeout(() => {
+    fetch(`/admin/search/?q=${encodeURIComponent(query)}`)
+      .then(res => res.json())
+      .then(data => {
+        renderDropdown(data);
+      });
+  }, 300);
+});
+
+function renderDropdown(data) {
+  if (!data) return;
+
+  let html = '';
+
+  if (data.tickets.length > 0) {
+    html += `<h6 class="dropdown-header">🎫 Tickets</h6>`;
+    data.tickets.forEach(ticket => {
+      html += `<a class="dropdown-item" href="/admin/tickets/#ticket-${ticket.id}">${ticket.title}</a>`;
+    });
+  }
+
+  if (data.clients.length > 0) {
+    html += `<h6 class="dropdown-header">👤 Clients</h6>`;
+    data.clients.forEach(client => {
+      html += `<a class="dropdown-item" href="/admin/clients/#client-${client.id}">${client.name}</a>`;
+    });
+  }
+
+  if (data.employees.length > 0) {
+    html += `<h6 class="dropdown-header">🛠 Employees</h6>`;
+    data.employees.forEach(emp => {
+      html += `<a class="dropdown-item" href="/admin/employees/#employee-${emp.id}">${emp.name}</a>`;
+    });
+  }
+
+  if (!html) html = `<span class="dropdown-item text-muted">No results found</span>`;
+
+  dropdown.innerHTML = html;
+  dropdown.style.display = 'block';
+}
+document.addEventListener('click', function (e) {
+  if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+    dropdown.style.display = 'none';
+  }
+});
+
+// Prevent sidebar tickets dropdown from closing on item click
+document.addEventListener('DOMContentLoaded', function() {
+  const ticketsDropdownMenu = document.querySelector('#ticketsDropdown + .dropdown-menu');
+  if (ticketsDropdownMenu) {
+    ticketsDropdownMenu.addEventListener('click', function (e) {
+      e.stopPropagation();
+    });
+  }
+});
+
+//messages
+  // Edit modal
+  const editClientModal = document.getElementById('editClientModal');
+  if (editClientModal) {
+    editClientModal.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      document.getElementById('edit-client-id').value = btn.getAttribute('data-id');
+      document.getElementById('edit-name').value = btn.getAttribute('data-name');
+      document.getElementById('edit-email').value = btn.getAttribute('data-email');
+      document.getElementById('edit-phone').value = btn.getAttribute('data-phone');
+      
+      // Set the status dropdown value
+      const editStatusSelect = document.getElementById('edit-status');
+      if (editStatusSelect) {
+        editStatusSelect.value = btn.getAttribute('data-status');
+      }
+    });
+  }
+  // Delete modal
+  const deleteModal = document.getElementById('confirmDeleteModal');
+  if (deleteModal) {
+    deleteModal.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      const clientId = btn.getAttribute('data-id');
+      const clientName = btn.getAttribute('data-name');
+
+      document.getElementById('deleteClientName').textContent = clientName;
+      document.getElementById('deleteClientForm').action = `/admin/clients/delete/${clientId}/`;
+    });
+  }
+
+  // Auto-close flash messages
+  setTimeout(() => {
+    document.querySelectorAll('.alert').forEach(alert => {
+      bootstrap.Alert.getOrCreateInstance(alert).close();
+    });
+  }, 3000);
+
+  // Handle client status toggle confirmation
+  const toggleClientStatusForms = document.querySelectorAll('.toggle-client-status-form');
+  let currentClientStatusForm = null; // To store the form that triggered the modal
+
+  toggleClientStatusForms.forEach(form => {
+    form.addEventListener('submit', function(event) {
+      const statusInput = this.querySelector('input[name="status"]');
+      const currentStatusButton = this.querySelector('button[type="submit"]');
+      const clientName = currentStatusButton.closest('tr').querySelector('td:first-child').textContent;
+
+      if (statusInput && statusInput.value === 'inactive') {
+        event.preventDefault(); // Prevent immediate form submission
+        currentClientStatusForm = this; // Store reference to the form
+
+        // Populate modal with client name
+        document.getElementById('inactivateClientName').textContent = clientName;
+
+        // Show the confirmation modal
+        const confirmInactivateModal = new bootstrap.Modal(document.getElementById('confirmInactivateModal'));
+        confirmInactivateModal.show();
+      }
+      // If status is 'active' (changing from inactive to active), allow normal submission
+    });
+  });
+
+  // Handle confirmation button click in the inactivate modal
+  const confirmInactivateBtn = document.getElementById('confirmInactivateBtn');
+  if (confirmInactivateBtn) {
+    confirmInactivateBtn.addEventListener('click', function() {
+      if (currentClientStatusForm) {
+        // Submit the stored form
+        currentClientStatusForm.submit();
+        // Hide the modal
+        bootstrap.Modal.getInstance(document.getElementById('confirmInactivateModal')).hide();
+      }
+    });
+  }
+
+// Global variables to track original values for priority changes
+let originalPriority = '';
+let currentTicketData = {}; // Used for priority change modal
+
+// Function to populate and show the edit modal (if still used for other edits)
+function populateAndShowEditModal(button) {
+  originalPriority = button.getAttribute('data-priority');
+  
+  currentTicketData = {
+    id: button.getAttribute('data-id'),
+    title: button.getAttribute('data-title'),
+    description: button.getAttribute('data-description'),
+    priority: button.getAttribute('data-priority'),
+    status: button.getAttribute('data-status'),
+    deadline: button.getAttribute('data-deadline'),
+    technician: button.getAttribute('data-technician'),
+    technicianName: button.getAttribute('data-technician-name'),
+    clientId: button.getAttribute('data-client-id'),
+    clientName: button.getAttribute('data-client-name')
+  };
+
+  // Assuming editTicketModal still exists for other purposes, populate its fields
+  const editTicketId = document.getElementById('edit-ticket-id');
+  if (editTicketId) editTicketId.value = currentTicketData.id;
+  const editTitle = document.getElementById('edit-title');
+  if (editTitle) editTitle.value = currentTicketData.title;
+  const editDescription = document.getElementById('edit-description');
+  if (editDescription) editDescription.value = currentTicketData.description;
+  const editPriority = document.getElementById('edit-priority');
+  if (editPriority) editPriority.value = currentTicketData.priority;
+  const editStatus = document.getElementById('edit-status');
+  if (editStatus) editStatus.value = currentTicketData.status;
+  const editDeadline = document.getElementById('edit-deadline');
+  if (editDeadline) editDeadline.value = currentTicketData.deadline;
+  const editTechnician = document.getElementById('edit-technician');
+  if (editTechnician) editTechnician.value = currentTicketData.technician;
+  const editClient = document.getElementById('edit-client');
+  if (editClient) editClient.value = currentTicketData.clientId;
+  const editClientDisplay = document.getElementById('edit-client-display');
+  if (editClientDisplay) editClientDisplay.value = currentTicketData.clientName;
+
+  const editModal = new bootstrap.Modal(document.getElementById('editTicketModal'));
+  editModal.show();
+}
+
+// Handle View and Reassign buttons
+document.addEventListener('DOMContentLoaded', function () {
+  // View Ticket
+  document.querySelectorAll('.view-ticket').forEach(link => {
+    link.addEventListener('click', function () {
+      document.getElementById('view-title').textContent = this.dataset.title;
+      document.getElementById('view-status').textContent = this.dataset.status.replace(/_/g, ' ').charAt(0).toUpperCase() + 
+        this.dataset.status.slice(1).replace(/_/g, ' ');
+      document.getElementById('view-description').textContent = this.dataset.description;
+      document.getElementById('view-creator').textContent = this.dataset.creator;
+      document.getElementById('view-client').textContent = this.dataset.client;
+      document.getElementById('view-deadline').textContent = this.dataset.deadline || 'No deadline set';
+    });
+  });
+
+  // Reassign Ticket
+  document.querySelectorAll('.reassign-ticket').forEach(link => {
+    link.addEventListener('click', function (event) {
+      const button = event.currentTarget;
+      document.getElementById('reassign-ticket-id').value = button.getAttribute('data-id');
+      document.getElementById('reassign-modal-ticket-title').textContent = `#${button.getAttribute('data-id')} - ${button.getAttribute('data-title')}`;
+      document.getElementById('reassign-current-technician-id').value = button.getAttribute('data-technician');
+      document.getElementById('reassign-current-technician-name').textContent = button.getAttribute('data-technician-name') || 'Unassigned';
+      
+      const newTechnicianSelect = document.getElementById('new-technician-select');
+      newTechnicianSelect.value = button.getAttribute('data-technician');
+
+      document.getElementById('reassign-error-message').classList.add('d-none');
+      document.getElementById('reassign-error-message').textContent = '';
+
+      const reassignModal = new bootstrap.Modal(document.getElementById('reassignTicketModal'));
+      reassignModal.show();
+    });
+  });
+
+  // Handle Reassign Ticket form submission
+  const reassignForm = document.getElementById('reassign-ticket-form');
+  if (reassignForm) {
+    reassignForm.addEventListener('submit', function(event) {
+      event.preventDefault();
+
+      const ticketId = document.getElementById('reassign-ticket-id').value;
+      const newTechnicianId = document.getElementById('new-technician-select').value;
+      const currentTechnicianId = document.getElementById('reassign-current-technician-id').value;
+      const ticketTitle = document.getElementById('reassign-modal-ticket-title').textContent;
+      const newTechnicianName = document.getElementById('new-technician-select').selectedOptions[0].text;
+      const currentTechnicianName = document.getElementById('reassign-current-technician-name').textContent;
+      const errorMessageDiv = document.getElementById('reassign-error-message');
+
+      if (newTechnicianId === currentTechnicianId) {
+        errorMessageDiv.textContent = 'Please select a different technician to reassign the ticket.';
+        errorMessageDiv.classList.remove('d-none');
+        return;
+      }
+
+      fetch(reassignForm.action, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ticket_id: ticketId,
+          new_technician_id: newTechnicianId
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          bootstrap.Modal.getInstance(document.getElementById('reassignTicketModal')).hide();
+
+          const toastContainer = document.body;
+          const toastHtml = `
+            <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+              <div class="d-flex">
+                <div class="toast-body">
+                  Ticket ${ticketTitle} has been reassigned from ${currentTechnicianName} to ${newTechnicianName}.
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+              </div>
+            </div>
+          `;
+          const toastElement = document.createElement('div');
+          toastElement.innerHTML = toastHtml;
+          toastContainer.appendChild(toastElement.firstElementChild);
+          const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
+          toast.show();
+
+          const ticketRow = document.querySelector(`tr.clickable-row td:first-child:contains("${ticketId.split(' - ')[0].replace('#', '')}")`).closest('tr');
+          if (ticketRow) {
+            const assigneeCell = ticketRow.querySelector('td:nth-child(5)');
+            if (assigneeCell) {
+              assigneeCell.textContent = newTechnicianName;
+            }
+            const reassignButton = ticketRow.nextElementSibling.querySelector('.reassign-ticket');
+            if (reassignButton) {
+              reassignButton.setAttribute('data-technician', newTechnicianId);
+              reassignButton.setAttribute('data-technician-name', newTechnicianName);
+            }
+          }
+
+        } else {
+          errorMessageDiv.textContent = data.message || 'Unable to reassign ticket. Please try again.';
+          errorMessageDiv.classList.remove('d-none');
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        errorMessageDiv.textContent = 'An unexpected error occurred. Please try again.';
+        errorMessageDiv.classList.remove('d-none');
+      });
+    });
+  }
+
+  // Handle Save Changes Button with Validation (for general edit modal, if it still exists)
+  const saveChangesBtn = document.getElementById('save-changes-btn');
+  
+  if (saveChangesBtn) {
+    saveChangesBtn.addEventListener('click', function() {
+      const currentPriority = document.getElementById('edit-priority').value;
+      const currentTechnician = document.getElementById('edit-technician').value;
+      const currentTechnicianText = document.getElementById('edit-technician').selectedOptions[0].text;
+      
+      const priorityChanged = currentPriority !== originalPriority;
+      const technicianChanged = currentTechnician !== originalTechnician;
+      
+      if (priorityChanged && technicianChanged) {
+        showPriorityChangeModal(currentPriority, currentTechnician, currentTechnicianText);
+      } else if (priorityChanged) {
+        showPriorityChangeModal(currentPriority, currentTechnician, currentTechnicianText);
+      } else if (technicianChanged) {
+        // This path should ideally be handled by the new reassign modal
+        // For now, keeping it for compatibility if editTicketModal is still used for technician changes
+        showTechnicianChangeModal(currentTechnician, currentTechnicianText, currentPriority);
+      } else {
+        document.getElementById('edit-ticket-form').submit();
+      }
+    });
+  }
+});
+
+function showPriorityChangeModal(newPriority, newTechnician, newTechnicianText) {
+  document.getElementById('priority-ticket-title').textContent = currentTicketData.title;
+  document.getElementById('current-priority').textContent = originalPriority.charAt(0).toUpperCase() + originalPriority.slice(1);
+  document.getElementById('new-priority').textContent = newPriority.charAt(0).toUpperCase() + newPriority.slice(1);
+  document.getElementById('priority-technician').textContent = newTechnicianText || 'Unassigned';
+  
+  const priorityModal = new bootstrap.Modal(document.getElementById('priorityChangeModal'));
+  priorityModal.show();
+}
+
+// This function is now largely redundant if reassignTicketModal is used, but kept for existing priority change flow
+function showTechnicianChangeModal(newTechnician, newTechnicianText, currentPriority) {
+  document.getElementById('reassign-ticket-title').textContent = currentTicketData.title;
+  document.getElementById('current-technician').textContent = originalTechnicianName || 'Unassigned';
+  document.getElementById('new-technician').textContent = newTechnicianText || 'Unassigned';
+  document.getElementById('reassign-priority').textContent = currentPriority.charAt(0).toUpperCase() + currentPriority.slice(1);
+  document.getElementById('reassign-client').textContent = currentTicketData.clientName;
+  
+  const technicianModal = new bootstrap.Modal(document.getElementById('technicianChangeModal'));
+  technicianModal.show();
+}
+
+// Handle confirmation buttons (for priority change, if still used)
+document.addEventListener('DOMContentLoaded', function () {
+  document.getElementById('confirm-priority-change').addEventListener('click', function() {
+    const currentTechnician = document.getElementById('edit-technician').value;
+    const currentTechnicianText = document.getElementById('edit-technician').selectedOptions[0].text;
+    const technicianChanged = currentTechnician !== originalTechnician;
+    
+    bootstrap.Modal.getInstance(document.getElementById('priorityChangeModal')).hide();
+    
+    if (technicianChanged) {
+      // This part should ideally be handled by the new reassign modal
+      showTechnicianChangeModal(currentTechnician, currentTechnicianText, document.getElementById('edit-priority').value);
+    } else {
+      document.getElementById('edit-ticket-form').submit();
+    }
+  });
+  
+  // This button is now largely redundant if reassignTicketModal is used
+  document.getElementById('confirm-technician-change').addEventListener('click', function() {
+    bootstrap.Modal.getInstance(document.getElementById('technicianChangeModal')).hide();
+    document.getElementById('edit-ticket-form').submit();
+  });
+});
+
+// Handle Approve and Reject Modals with Validation
+document.addEventListener('DOMContentLoaded', function () {
+  const approveModal = document.getElementById('approveTicketModal');
+  const rejectModal = document.getElementById('rejectTicketModal');
+  const rejectButton = document.getElementById('reject-button');
+  let currentTicketId = '';
+  let currentTicketTitle = '';
+
+  // Handle Approve Modal from dropdown
+  document.querySelectorAll('.review-ticket').forEach(link => {
+    link.addEventListener('click', function (event) {
+      const button = event.currentTarget;
+      const form = document.getElementById('approve-ticket-form');
+
+      currentTicketId = button.getAttribute('data-id');
+      currentTicketTitle = button.getAttribute('data-title');
+
+      form.action = form.action.replace(/\/\d+\/?$/, `/${currentTicketId}/`);
+      document.getElementById('approve-ticket-id').value = currentTicketId;
+
+      document.getElementById('approve-title').value = button.getAttribute('data-title');
+      document.getElementById('approve-description').value = button.getAttribute('data-description');
+      document.getElementById('approve-creator').value = button.getAttribute('data-creator');
+      document.getElementById('approve-technician').value = button.getAttribute('data-technician');
+      document.getElementById('approve-priority').value = button.getAttribute('data-priority');
+      document.getElementById('approve-deadline').value = button.getAttribute('data-deadline');
+      document.getElementById('approve-client').value = button.getAttribute('data-client');
+    });
+  });
+
+  // Handle reject button click with validation
+  if (rejectButton) {
+    rejectButton.addEventListener('click', function() {
+      const issueDescription = document.getElementById('issue_description').value.trim();
+      const solution = document.getElementById('solution').value.trim();
+      
+      if (!issueDescription || !solution) {
+        alert('Please fill in the Issue Description and Solution fields before rejecting the ticket.');
+        return false;
+      }
+      
+      const rejectModalInstance = new bootstrap.Modal(rejectModal);
+      rejectModalInstance.show();
+    });
+  }
+
+  if (rejectModal) {
+    rejectModal.addEventListener('show.bs.modal', function() {
+      const form = document.getElementById('reject-ticket-form');
+      
+      form.action = form.action.replace(/\/\d+\/?$/, `/${currentTicketId}/`);
+      
+      document.getElementById('reject-ticket-id').value = currentTicketId;
+      document.getElementById('reject-ticket-title').textContent = currentTicketTitle;
+      
+      document.getElementById('rejection-reason').value = '';
+
+      const approveModalInstance = bootstrap.Modal.getInstance(approveModal);
+      if (approveModalInstance) {
+        approveModalInstance.hide();
+      }
+    });
+
+    document.getElementById('reject-ticket-form').addEventListener('submit', function(e) {
+      const reason = document.getElementById('rejection-reason').value.trim();
+      if (!reason) {
+        e.preventDefault();
+        alert('Please provide a reason for rejecting the ticket.');
+        return false;
+      }
+    });
+  }
+});
+
+// Bulk Actions for Tickets
+document.addEventListener('DOMContentLoaded', function() {
+  const selectAllCheckbox = document.getElementById('select-all-tickets');
+  const ticketCheckboxes = document.querySelectorAll('.ticket-checkbox');
+  const selectedTicketsCountSpan = document.getElementById('selected-tickets-count');
+  const bulkActionSelect = document.getElementById('bulk-action-select');
+  const bulkActionGoButton = document.getElementById('bulk-action-go');
+
+  function updateSelectedCount() {
+    const checkedCheckboxes = document.querySelectorAll('.ticket-checkbox:checked');
+    const totalTickets = document.querySelectorAll('.ticket-checkbox').length; // Get total tickets
+    selectedTicketsCountSpan.textContent = `${checkedCheckboxes.length} of ${totalTickets} selected`;
+    bulkActionGoButton.disabled = checkedCheckboxes.length === 0 || bulkActionSelect.value === '';
+  }
+
+  if (selectAllCheckbox) {
+    selectAllCheckbox.addEventListener('change', function() {
+      ticketCheckboxes.forEach(checkbox => {
+        checkbox.checked = this.checked;
+      });
+      updateSelectedCount();
+    });
+  }
+
+  ticketCheckboxes.forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+      if (!this.checked) {
+        selectAllCheckbox.checked = false;
+      } else {
+        const allChecked = Array.from(ticketCheckboxes).every(cb => cb.checked);
+        selectAllCheckbox.checked = allChecked;
+      }
+      updateSelectedCount();
+    });
+  });
+
+  if (bulkActionSelect) {
+    bulkActionSelect.addEventListener('change', updateSelectedCount);
+  }
+
+  // Initial update on page load
+  updateSelectedCount();
+
+  // Handle "Go" button click for bulk actions
+  if (bulkActionGoButton) {
+    bulkActionGoButton.addEventListener('click', function(e) {
+      e.preventDefault();
+      const selectedAction = bulkActionSelect.value;
+      const selectedIds = Array.from(document.querySelectorAll('.ticket-checkbox:checked')).map(cb => cb.value);
+
+      if (selectedIds.length === 0) {
+        alert('No tickets selected.');
+        return;
+      }
+
+      if (selectedAction === 'delete') {
+        if (confirm(`Are you sure you want to delete ${selectedIds.length} selected tickets?`)) {
+          // Implement actual deletion logic here (e.g., fetch API call)
+          console.log('Deleting tickets:', selectedIds);
+          // For now, just a placeholder. In a real app, you'd send an AJAX request.
+          alert('Deletion functionality to be implemented.');
+          // After successful deletion, refresh the page or remove rows
+          // window.location.reload(); 
+        }
+      } else {
+        alert('Please select a bulk action.');
+      }
+    });
+  }
+});

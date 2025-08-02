@@ -123,8 +123,8 @@
   <div class="d-flex justify-content-start align-items-center mb-3">
     <label for="bulk-action-select" class="form-label me-2 mb-0">Action:</label>
     <select id="bulk-action-select" name="action" class="form-select w-auto me-2">
-      <option value="" disabled selected>─ ─ ─ ─ ─ ─ ─ ─ </option>
-      <option value="assign">Assign selected</option>
+      <option value="assign" selected>Assign selected</option>
+      <option value="reassign_selected">Reassign selected</option>
       <option value="delete">Delete selected</option>
     </select>
     <button type="submit" class="btn btn-primary me-2" id="bulk-action-go" disabled>Go</button>
@@ -410,6 +410,39 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
           <button type="submit" class="btn btn-success">Assign Selected</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Reassign Tickets Modal -->
+<div class="modal fade" id="bulkReassignTicketsModal" tabindex="-1" aria-labelledby="bulkReassignTicketsModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="bulkReassignTicketsForm" method="post" action="{% url 'adminportal:bulk_reassign_tickets' %}">
+        {% csrf_token %}
+        <input type="hidden" id="bulkReassignTicketIds" name="ticket_ids">
+        <div class="modal-header">
+          <h5 class="modal-title" id="bulkReassignTicketsModalLabel">Bulk Reassign Tickets</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-3">Reassigning <span id="bulkReassignCount" class="fw-medium">0</span> selected tickets.</p>
+          <div class="mb-3">
+            <label for="bulkReassignEmployeeSelect" class="form-label">Reassign to Employee</label>
+            <select class="form-select" id="bulkReassignEmployeeSelect" name="employee_id" required>
+              <option value="">-- Select Employee --</option>
+              {% for technician in technicians %}
+                <option value="{{ technician.id }}">{{ technician.username }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div id="bulk-reassign-error-message" class="alert alert-danger d-none" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Reassign Selected</button>
         </div>
       </form>
     </div>
@@ -1840,7 +1873,7 @@
 </div>
 
 <script>
-  const totalTicketsCountFromDjango = {{ tickets.paginator.count }};
+  const totalTicketsCountFromDjango = parseInt("{{ tickets.paginator.count|default:0 }}");
 </script>
 <script src="{% static 'js/tickets.js' %}"></script>
 
