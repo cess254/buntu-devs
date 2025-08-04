@@ -462,13 +462,11 @@ def tickets_view(request):
     
     clients = Client.objects.all()
     technicians = User.objects.filter(role='employee')
-    active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
     
     return render(request, 'adminportal/tickets.html', {
         'tickets': tickets,
         'clients': clients,
         'technicians': technicians,
-        'active_ticket_profile': active_ticket_profile,
     })
 
 

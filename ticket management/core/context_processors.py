@@ -1,6 +1,7 @@
-from .models import Notification, Message, MessageThread, Ticket, SystemSetting
+from .models import Notification, Message, MessageThread, Ticket, SystemSetting, TicketConfigurationProfile
 
 def header_data(request):
+    active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
     system_settings = SystemSetting.objects.first() # Get the first (and likely only) instance
     system_name = system_settings.system_name if system_settings else "Ticket Management System"
     system_logo_url = system_settings.system_logo.url if system_settings and system_settings.system_logo else None
@@ -55,4 +56,5 @@ def header_data(request):
         'my_tickets': my_tickets,
         'closed_tickets': closed_tickets,
         'overdue_tickets': overdue_tickets,
+        'active_ticket_profile': active_ticket_profile,
     }

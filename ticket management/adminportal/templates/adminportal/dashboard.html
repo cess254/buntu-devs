@@ -1,4 +1,5 @@
 {% extends 'adminportal/base.html' %}
+{% load status_styling %}
 
 {% block content %}
 <div class="container-fluid px-4">
@@ -114,7 +115,8 @@
             {% for ticket in recent_activity %}
             <li class="list-group-item d-flex justify-content-between align-items-center px-0">
               <div>
-                <span class="badge {% if ticket.status == 'pending' %}bg-warning{% elif ticket.status == 'completed' %}bg-success{% else %}bg-secondary{% endif %} me-2">{{ ticket.get_status_display }}</span>
+                {% get_status_color ticket.status as status_color %}
+                <span class="badge me-2" style="background-color: {{ status_color }};">{{ ticket.get_status_display }}</span>
                 <strong>{{ ticket.title }}</strong> - <span class="text-muted">{{ ticket.client.name }}</span>
               </div>
               <div>

@@ -1,6 +1,7 @@
 {% extends 'adminportal/base.html' %}
 {% load ticket_filters %}
 {% load static %}
+{% load status_styling %}
 
 {% block content %}
 
@@ -203,30 +204,10 @@
         </td>
         <td>{{ ticket.title }}</td>
         <td>
-          {% if active_ticket_profile %}
-            <span class="badge rounded-pill fw-bold text-uppercase" style="background-color: 
-              {% if ticket.status == 'pending' %}{{ active_ticket_profile.pending_color }}
-              {% elif ticket.status == 'pending_approval' %}{{ active_ticket_profile.pending_approval_color }}
-              {% elif ticket.status == 'completed' %}{{ active_ticket_profile.completed_color }}
-              {% elif ticket.status == 'rejected' %}{{ active_ticket_profile.rejected_color }}
-              {% else %}#6c757d{% endif %};">
-              {{ ticket.status|capfirst }}
-            </span>
-          {% else %}
-            {% if ticket.status == 'pending_approval' %}
-              <span class="badge rounded-pill bg-warning fw-bold text-uppercase">Pending Approval</span>
-            {% elif ticket.status == 'completed' %}
-              <span class="badge rounded-pill bg-success fw-bold text-uppercase">Completed</span>
-            {% elif ticket.status == 'pending' %}
-              <span class="badge rounded-pill bg-info fw-bold text-uppercase">Pending</span>
-            {% elif ticket.status == 'rejected' %}
-              <span class="badge rounded-pill bg-danger fw-bold text-uppercase">Rejected</span>
-            {% elif ticket.deadline and ticket.deadline|date:"Y-m-d H:i" < current_time and ticket.status != 'completed' and ticket.status != 'rejected' %}
-              <span class="badge rounded-pill bg-danger fw-bold text-uppercase">Overdue</span>
-            {% else %}
-              <span class="badge rounded-pill bg-secondary fw-bold text-uppercase">{{ ticket.status|capfirst }}</span>
-            {% endif %}
-          {% endif %}
+          {% get_status_color ticket.status as status_color %}
+          <span class="badge rounded-pill fw-bold text-uppercase" style="background-color: {{ status_color }};">
+            {{ ticket.status|capfirst }}
+          </span>
         </td>
         <td><span class="badge rounded-pill bg-{{ ticket.priority|priority_color }} fw-bold text-uppercase">{{ ticket.priority }}</span></td>
         <td>{{ ticket.technician.username|default:'Unassigned' }}</td>
