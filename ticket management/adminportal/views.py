@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
-from core.models import Ticket, Client, User, Notification, SystemSetting
+from core.models import Ticket, Client, User, Notification, SystemSetting, TicketConfigurationProfile
 from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db.models import Count, Q, Avg, DurationField, ExpressionWrapper, F, Case, When, Value, IntegerField
@@ -339,7 +339,7 @@ def add_employee(request):
         # No need for user.save() here as create_user already saves
 
         # Generate password reset link
-        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        uid = urlsafe_base66_encode(force_bytes(user.pk))
         token = default_token_generator.make_token(user)
         reset_password_path = reverse('password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
         reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
@@ -462,11 +462,13 @@ def tickets_view(request):
     
     clients = Client.objects.all()
     technicians = User.objects.filter(role='employee')
+    active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
     
     return render(request, 'adminportal/tickets.html', {
         'tickets': tickets,
         'clients': clients,
         'technicians': technicians,
+        'active_ticket_profile': active_ticket_profile,
     })
 
 
@@ -482,6 +484,8 @@ def delete_ticket(request):
     return redirect('adminportal:tickets')
 
 def create_ticket(request):
+    active_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
+    
     if request.method == 'POST':
         title = request.POST.get('title')
         description = request.POST.get('description')
@@ -489,11 +493,16 @@ def create_ticket(request):
         deadline = request.POST.get('deadline')
         client_id = request.POST.get('client')
         technician_id = request.POST.get('technician')
+
+        # Use default priority and status from active profile if available, otherwise fallback
+        default_priority = active_profile.default_priority if active_profile else 'medium'
+        default_status = active_profile.default_status if active_profile else 'pending'
+
         ticket = Ticket(
             title=title,
             description=description,
-            priority=priority,
-            status='pending', # Set status to pending by default
+            priority=priority if priority else default_priority, # Use form value or default
+            status=default_status, # Always use default status from profile for new tickets
             deadline=deadline if deadline else None,
             client=get_object_or_404(Client, id=client_id),
             creator=request.user
@@ -777,7 +786,7 @@ def validate_bulk_action(request):
 
 
 from django.contrib.auth import update_session_auth_hash
-from .forms import ChangePasswordForm, SystemSettingsForm, TicketConfigurationForm, UsersAuthenticationForm, NotificationsEmailsForm, DashboardReportsForm, IntegrationsForm
+from .forms import ChangePasswordForm, SystemSettingsForm, TicketConfigurationForm, UsersAuthenticationForm, NotificationsEmailsForm, DashboardReportsForm, IntegrationsForm, TicketCommentsForm
 from core.models import SystemSetting
 
 @user_passes_test(is_admin)
@@ -889,6 +898,8 @@ def global_search_results_view(request):
 @login_required
 def settings_view(request):
     system_settings_instance, created = SystemSetting.objects.get_or_create(pk=1) # Assuming a single SystemSetting instance
+    ticket_profiles = TicketConfigurationProfile.objects.all().order_by('name')
+    active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
 
     if request.method == 'POST':
         form_type = request.POST.get('form_type')
@@ -902,14 +913,23 @@ def settings_view(request):
             else:
                 messages.error(request, "Error updating System Settings. Please check the form.")
         elif form_type == 'ticket_configuration':
-            form = TicketConfigurationForm(request.POST)
+            profile_id = request.POST.get('profile_id')
+            if profile_id:
+                profile_instance = get_object_or_404(TicketConfigurationProfile, id=profile_id)
+                form = TicketConfigurationForm(request.POST, instance=profile_instance)
+            else:
+                form = TicketConfigurationForm(request.POST) # For creating new profile
+
             if form.is_valid():
-                # Process and save ticket configuration settings (these are not model-backed)
-                # You would typically save these to SystemSetting or a dedicated config model
-                messages.success(request, "Ticket Configuration updated successfully!")
+                new_profile = form.save(commit=False)
+                if new_profile.is_active:
+                    # Deactivate all other profiles if this one is set to active
+                    TicketConfigurationProfile.objects.exclude(id=new_profile.id).update(is_active=False)
+                new_profile.save()
+                messages.success(request, "Ticket Configuration Profile updated successfully!")
                 return redirect('adminportal:settings')
             else:
-                messages.error(request, "Error updating Ticket Configuration. Please check the form.")
+                messages.error(request, "Error updating Ticket Configuration Profile. Please check the form.")
         elif form_type == 'users_authentication':
             form = UsersAuthenticationForm(request.POST)
             if form.is_valid():
@@ -934,6 +954,18 @@ def settings_view(request):
                 return redirect('adminportal:settings')
             else:
                 messages.error(request, "Error updating Dashboard & Reports Settings. Please check the form.")
+        elif form_type == 'ticket_comments':
+            form = TicketCommentsForm(request.POST)
+            if form.is_valid():
+                # Process and save ticket comments settings
+                # For now, we'll just save to a dummy SystemSetting field or similar if needed
+                # Or, if these are truly transient settings, they might be handled differently.
+                # For demonstration, let's assume we'd save them to SystemSetting or a new model.
+                # For now, just show success.
+                messages.success(request, "Ticket Comments Settings updated successfully!")
+                return redirect('adminportal:settings')
+            else:
+                messages.error(request, "Error updating Ticket Comments Settings. Please check the form.")
         elif form_type == 'integrations':
             form = IntegrationsForm(request.POST)
             if form.is_valid():
@@ -945,12 +977,19 @@ def settings_view(request):
         else:
             messages.error(request, "Invalid form submission.")
 
-    # For GET request or invalid POST, initialize forms
+    # Initialize all forms for GET request or initial display
     system_settings_form = SystemSettingsForm(instance=system_settings_instance)
-    ticket_config_form = TicketConfigurationForm()
+    
+    # Initialize ticket_config_form based on active profile or a new instance
+    if active_ticket_profile:
+        ticket_config_form = TicketConfigurationForm(instance=active_ticket_profile)
+    else:
+        ticket_config_form = TicketConfigurationForm() # For creating a new one if none exist
+
     users_auth_form = UsersAuthenticationForm()
     notifications_emails_form = NotificationsEmailsForm()
     dashboard_reports_form = DashboardReportsForm()
+    ticket_comments_form = TicketCommentsForm() # Initialize the new form
     integrations_form = IntegrationsForm()
 
     context = {
@@ -959,9 +998,29 @@ def settings_view(request):
         'users_auth_form': users_auth_form,
         'notifications_emails_form': notifications_emails_form,
         'dashboard_reports_form': dashboard_reports_form,
+        'ticket_comments_form': ticket_comments_form, # Add to context
         'integrations_form': integrations_form,
+        'ticket_profiles': ticket_profiles,
+        'active_ticket_profile': active_ticket_profile,
     }
     return render(request, 'adminportal/settings.html', context)
+
+@user_passes_test(is_admin)
+@require_POST
+def set_active_ticket_profile(request, profile_id):
+    if request.method == 'POST':
+        try:
+            # Deactivate all other profiles
+            TicketConfigurationProfile.objects.update(is_active=False)
+            
+            # Set the selected profile as active
+            profile = get_object_or_404(TicketConfigurationProfile, id=profile_id)
+            profile.is_active = True
+            profile.save()
+            messages.success(request, f"Ticket configuration profile '{profile.name}' set as active.")
+        except Exception as e:
+            messages.error(request, f"Error setting active profile: {e}")
+    return redirect('adminportal:settings')
 
 @user_passes_test(is_admin)
 @require_POST

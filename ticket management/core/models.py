@@ -191,16 +191,76 @@ class EmailNotificationSetting(models.Model):
     def __str__(self):
         return f"EmailNotificationSetting for {self.user.email}"
 
+class TicketConfigurationProfile(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    default_priority = models.CharField(
+        max_length=10,
+        choices=[('low', 'Low'), ('medium', 'Medium'), ('high', 'High')],
+        default='medium'
+    )
+    default_status = models.CharField(
+        max_length=20,
+        choices=[
+            ('pending', 'Pending'),
+            ('pending_approval', 'Pending Approval'),
+            ('completed', 'Completed'),
+            ('rejected', 'Rejected'),
+        ],
+        default='pending'
+    )
+    auto_assignment_rules = models.TextField(
+        blank=True,
+        null=True,
+        help_text="JSON or text rules for automatic ticket assignment."
+    )
+    automatic_reassignment_settings = models.TextField(
+        blank=True,
+        null=True,
+        help_text="JSON or text rules for automatic ticket reassignment."
+    )
+    is_active = models.BooleanField(default=False) # To mark one as active
+    pending_color = models.CharField(max_length=7, default="#FFA500", help_text="Hex color for 'Pending' status")
+    pending_approval_color = models.CharField(max_length=7, default="#ADD8E6", help_text="Hex color for 'Pending Approval' status")
+    completed_color = models.CharField(max_length=7, default="#008000", help_text="Hex color for 'Completed' status")
+    rejected_color = models.CharField(max_length=7, default="#FF0000", help_text="Hex color for 'Rejected' status")
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.is_active:
+            # If this profile is being set to active, ensure no other profile is active
+            if TicketConfigurationProfile.objects.filter(is_active=True).exclude(pk=self.pk).exists():
+                raise ValidationError("Only one Ticket Configuration Profile can be active at a time.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean() # Call clean method to enforce validation
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
 class SystemSetting(models.Model):
+    DATE_FORMAT_CHOICES = [
+        ('Y-m-d', 'YYYY-MM-DD'),
+        ('m/d/Y', 'MM/DD/YYYY'),
+        ('d/m/Y', 'DD/MM/YYYY'),
+        ('F j, Y', 'Month Day, Year'),
+        ('M d, Y', 'Mon Day, Year'),
+        ('j M Y', 'Day Mon Year'),
+        ('Y-m-d H:i:s', 'YYYY-MM-DD HH:MM:SS '),
+    ]
+
     system_name = models.CharField(max_length=100, default="Ticket Management System")
     system_logo = models.ImageField(upload_to="system_logos/", null=True, blank=True)
     default_theme = models.CharField(max_length=10, choices=[('light','Light'),('dark','Dark'),('auto','Auto')], default='light')
     timezone = models.CharField(max_length=50, default="UTC")
-    date_format = models.CharField(max_length=20, default="d/m/Y")
+    date_format = models.CharField(max_length=20, choices=DATE_FORMAT_CHOICES, default="Y-m-d")
     language = models.CharField(max_length=10, default="en")
     maintenance_mode = models.BooleanField(default=False)
-    working_hours_start = models.TimeField(null=True, blank=True)
-    working_hours_end = models.TimeField(null=True, blank=True)
+
+    # Removed ticket configuration settings from here, they are now in TicketConfigurationProfile
+    # default_ticket_priority = models.CharField(...)
+    # default_ticket_status = models.CharField(...)
+    # ticket_auto_assignment_rules = models.TextField(...)
 
     def __str__(self):
         return self.system_name

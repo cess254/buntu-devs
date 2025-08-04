@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import PasswordChangeForm
-from core.models import SystemSetting, User
+from core.models import SystemSetting, User, TicketConfigurationProfile
 
 class ChangePasswordForm(PasswordChangeForm):
     old_password = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}), label="Current Password")
@@ -15,19 +15,21 @@ class SystemSettingsForm(forms.ModelForm):
         model = SystemSetting
         fields = [
             'system_name', 'system_logo', 'default_theme', 'timezone',
-            'date_format', 'language', 'maintenance_mode', 'working_hours_start',
-            'working_hours_end'
+            'date_format', 'maintenance_mode'
         ]
         widgets = {
             'system_name': forms.TextInput(attrs={'class': 'form-control'}),
             'system_logo': forms.FileInput(attrs={'class': 'form-control-file'}),
             'default_theme': forms.Select(attrs={'class': 'form-control'}),
-            'timezone': forms.Select(attrs={'class': 'form-control'}),
-            'date_format': forms.TextInput(attrs={'class': 'form-control'}),
-            'language': forms.Select(attrs={'class': 'form-control'}),
+            'timezone': forms.Select(attrs={'class': 'form-control'}, choices=[
+                ('UTC', 'UTC'),
+                ('America/New_York', 'America/New_York'),
+                ('Europe/London', 'Europe/London'),
+                ('Asia/Tokyo', 'Asia/Tokyo'),
+                ('Africa/Nairobi', 'Africa/Nairobi'),
+            ]),
+            'date_format': forms.Select(attrs={'class': 'form-control'}, choices=SystemSetting.DATE_FORMAT_CHOICES),
             'maintenance_mode': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'working_hours_start': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
-            'working_hours_end': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
         }
         labels = {
             'system_name': 'System Name/Title',
@@ -35,48 +37,41 @@ class SystemSettingsForm(forms.ModelForm):
             'default_theme': 'Default Theme',
             'timezone': 'Timezone',
             'date_format': 'Date Format',
-            'language': 'Language',
             'maintenance_mode': 'Maintenance Mode',
-            'working_hours_start': 'Working Hours Start',
-            'working_hours_end': 'Working Hours End',
         }
 
-class TicketConfigurationForm(forms.Form):
-    default_priority_new_tickets = forms.ChoiceField(
-        choices=[('low', 'Low'), ('medium', 'Medium'), ('high', 'High')],
-        widget=forms.Select(attrs={'class': 'form-control'}),
-        label="Default Priority for New Tickets"
-    )
-    default_status_new_tickets = forms.ChoiceField(
-        choices=[('open', 'Open'), ('pending', 'Pending'), ('closed', 'Closed')],
-        widget=forms.Select(attrs={'class': 'form-control'}),
-        label="Default Status for New Tickets"
-    )
-    ticket_auto_assignment_rules = forms.CharField(
-        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-        label="Ticket Auto-Assignment Rules",
-        required=False
-    )
-    sla_management_enabled = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        label="SLA Management Enabled"
-    )
-    custom_ticket_fields = forms.CharField(
-        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-        label="Custom Ticket Fields (JSON)",
-        required=False
-    )
-    ticket_status_workflow = forms.CharField(
-        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-        label="Ticket Status Workflow (JSON)",
-        required=False
-    )
-    attachment_settings = forms.CharField(
-        widget=forms.TextInput(attrs={'class': 'form-control'}),
-        label="Attachment Settings (e.g., max size, allowed types)",
-        required=False
-    )
+class TicketConfigurationForm(forms.ModelForm):
+    class Meta:
+        model = TicketConfigurationProfile
+        fields = [
+            'name', 'default_priority', 'default_status',
+            'auto_assignment_rules', 'automatic_reassignment_settings', 'is_active',
+            'pending_color', 'pending_approval_color', 'completed_color', 'rejected_color'
+        ]
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control'}),
+            'default_priority': forms.Select(attrs={'class': 'form-control'}),
+            'default_status': forms.Select(attrs={'class': 'form-control'}),
+            'auto_assignment_rules': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'automatic_reassignment_settings': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'pending_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
+            'pending_approval_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
+            'completed_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
+            'rejected_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
+        }
+        labels = {
+            'name': 'Configuration Profile Name',
+            'default_priority': 'Default Priority for New Tickets',
+            'default_status': 'Default Status for New Tickets',
+            'auto_assignment_rules': 'Ticket Auto-Assignment Rules',
+            'automatic_reassignment_settings': 'Automatic Reassignment Settings',
+            'is_active': 'Set as Active Profile',
+            'pending_color': 'Pending Status Color',
+            'pending_approval_color': 'Pending Approval Status Color',
+            'completed_color': 'Completed Status Color',
+            'rejected_color': 'Rejected Status Color',
+        }
 
 class UsersAuthenticationForm(forms.Form):
     password_min_length = forms.IntegerField(
@@ -158,6 +153,45 @@ class DashboardReportsForm(forms.Form):
         required=False,
         widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         label="Dashboard Customization Enabled"
+    )
+
+class TicketCommentsForm(forms.Form):
+    enable_ticket_comments = forms.BooleanField(
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        label="Enable Ticket Comments"
+    )
+    public_comments_interaction = forms.BooleanField(
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        label="Public Comments Interaction"
+    )
+    private_comments_interaction = forms.BooleanField(
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        label="Private Comments Interaction"
+    )
+    admin_can_comment = forms.BooleanField(
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        label="Admin Can Comment"
+    )
+    employee_can_comment = forms.BooleanField(
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        label="Employee Can Comment"
+    )
+    client_can_comment = forms.BooleanField(
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        label="Client Can Comment"
+    )
+    comments_length = forms.IntegerField(
+        widget=forms.NumberInput(attrs={'class': 'form-control'}),
+        label="Comments Length",
+        required=False,
+        min_value=1,
+        initial=500
     )
 
 class IntegrationsForm(forms.Form):

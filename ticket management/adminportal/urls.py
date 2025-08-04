@@ -34,6 +34,7 @@ urlpatterns = [
     
     path('profile-settings/', views.profile_settings, name='profile_settings'),
     path('settings/', views.settings_view, name='settings'),
+    path('settings/ticket-config/set-active/<int:profile_id>/', views.set_active_ticket_profile, name='set_active_ticket_profile'),
     
     path('search/', views.global_search, name='global_search'),
     path('search-results/', views.global_search_results_view, name='global_search_results'),

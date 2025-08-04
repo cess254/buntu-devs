@@ -24,7 +24,7 @@
       {% else %}
         {{ n.content }}
       {% endif %}
-      <small class="text-muted float-end">{{ n.created_at }}</small>
+      <small class="text-muted float-end">{{ n.created_at|date:date_format }}</small>
     </li>
   {% empty %}
     <li class="list-group-item">No notifications.</li>

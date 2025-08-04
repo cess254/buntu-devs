@@ -1,6 +1,11 @@
-from .models import Notification, Message, MessageThread, Ticket
+from .models import Notification, Message, MessageThread, Ticket, SystemSetting
 
 def header_data(request):
+    system_settings = SystemSetting.objects.first() # Get the first (and likely only) instance
+    system_name = system_settings.system_name if system_settings else "Ticket Management System"
+    system_logo_url = system_settings.system_logo.url if system_settings and system_settings.system_logo else None
+    date_format = system_settings.date_format if system_settings else "d/m/Y" # Default date format
+
     if request.user.is_authenticated:
         notifications = Notification.objects.filter(user=request.user).order_by('-created_at')[:5]
         unread_notifications = Notification.objects.filter(user=request.user, is_read=False).order_by('-created_at')
@@ -37,6 +42,9 @@ def header_data(request):
         overdue_tickets = 0
 
     return {
+        'system_name': system_name, # Add system_name to context
+        'system_logo_url': system_logo_url, # Add system_logo_url to context
+        'date_format': date_format, # Add date_format to context
         'header_notifications': notifications,
         'header_unread_notifications': unread_notifications,
         'header_unread_count': unread_notification_count, # Renamed for clarity

@@ -2,12 +2,12 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
 from django.core.mail import send_mail
-from .models import User, Client, Ticket, Notification, Message
+from .models import User, Client, Ticket, Notification, Message, SystemSetting
 
 
 
 from .models import (
-    User, Client, Ticket, Notification, Message
+    User, Client, Ticket, Notification, Message, SystemSetting
 )
 
 # --- Custom User Admin ---
@@ -84,6 +84,14 @@ class TicketAdmin(admin.ModelAdmin):
                 except Exception as e:
                     self.message_user(request, f"Email sending failed: {e}", level='error')
 
+class SystemSettingAdmin(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        # Allow adding only if no SystemSetting instance exists
+        return not SystemSetting.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        # Prevent deletion of the single SystemSetting instance
+        return False
 
 # Register everything
 admin.site.register(User, CustomUserAdmin)
@@ -91,3 +99,4 @@ admin.site.register(Client)
 admin.site.register(Ticket, TicketAdmin)
 admin.site.register(Notification)
 admin.site.register(Message)
+admin.site.register(SystemSetting, SystemSettingAdmin)

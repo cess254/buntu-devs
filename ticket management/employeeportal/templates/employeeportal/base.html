@@ -188,7 +188,7 @@
                   <form method="post" action="{% url 'employeeportal:mark_notification_read' notif.id %}" class="d-inline">{% csrf_token %}
                     <button type="submit" class="dropdown-item {% if not notif.is_read %}notification-unread{% else %}notification-read{% endif %} py-2" style="white-space: normal;">
                       {{ notif.content|truncatechars:70 }}
-                      <br><small class="text-muted">{{ notif.created_at|date:'M d, H:i' }}</small>
+                      <br><small class="text-muted">{{ notif.created_at|date:date_format }}</small>
                     </button>
                   </form>
                 </li>
@@ -214,7 +214,7 @@
                 <li>
                   <a class="dropdown-item py-2" href="{% url 'employeeportal:employee_messages' %}" style="white-space: normal;">
                     <span class="fw-bold">{{ msg.sender.username }}</span>: {{ msg.content|truncatechars:70 }}
-                    <br><small class="text-muted">{{ msg.created_at|date:'M d, H:i' }}</small>
+                    <br><small class="text-muted">{{ msg.created_at|date:date_format }}</small>
                   </a>
                 </li>
               {% empty %}

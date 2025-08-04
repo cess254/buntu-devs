@@ -203,31 +203,42 @@
         </td>
         <td>{{ ticket.title }}</td>
         <td>
-          {% if ticket.status == 'pending_approval' %}
-            <span class="badge rounded-pill bg-warning fw-bold text-uppercase">Pending Approval</span>
-          {% elif ticket.status == 'completed' %}
-            <span class="badge rounded-pill bg-success fw-bold text-uppercase">Completed</span>
-          {% elif ticket.status == 'pending' %}
-            <span class="badge rounded-pill bg-info fw-bold text-uppercase">Pending</span>
-          {% elif ticket.status == 'rejected' %}
-            <span class="badge rounded-pill bg-danger fw-bold text-uppercase">Rejected</span>
-          {% elif ticket.deadline and ticket.deadline|date:"Y-m-d H:i" < current_time and ticket.status != 'completed' and ticket.status != 'rejected' %}
-            <span class="badge rounded-pill bg-danger fw-bold text-uppercase">Overdue</span>
+          {% if active_ticket_profile %}
+            <span class="badge rounded-pill fw-bold text-uppercase" style="background-color: 
+              {% if ticket.status == 'pending' %}{{ active_ticket_profile.pending_color }}
+              {% elif ticket.status == 'pending_approval' %}{{ active_ticket_profile.pending_approval_color }}
+              {% elif ticket.status == 'completed' %}{{ active_ticket_profile.completed_color }}
+              {% elif ticket.status == 'rejected' %}{{ active_ticket_profile.rejected_color }}
+              {% else %}#6c757d{% endif %};">
+              {{ ticket.status|capfirst }}
+            </span>
           {% else %}
-            <span class="badge rounded-pill bg-secondary fw-bold text-uppercase">{{ ticket.status|capfirst }}</span>
+            {% if ticket.status == 'pending_approval' %}
+              <span class="badge rounded-pill bg-warning fw-bold text-uppercase">Pending Approval</span>
+            {% elif ticket.status == 'completed' %}
+              <span class="badge rounded-pill bg-success fw-bold text-uppercase">Completed</span>
+            {% elif ticket.status == 'pending' %}
+              <span class="badge rounded-pill bg-info fw-bold text-uppercase">Pending</span>
+            {% elif ticket.status == 'rejected' %}
+              <span class="badge rounded-pill bg-danger fw-bold text-uppercase">Rejected</span>
+            {% elif ticket.deadline and ticket.deadline|date:"Y-m-d H:i" < current_time and ticket.status != 'completed' and ticket.status != 'rejected' %}
+              <span class="badge rounded-pill bg-danger fw-bold text-uppercase">Overdue</span>
+            {% else %}
+              <span class="badge rounded-pill bg-secondary fw-bold text-uppercase">{{ ticket.status|capfirst }}</span>
+            {% endif %}
           {% endif %}
         </td>
         <td><span class="badge rounded-pill bg-{{ ticket.priority|priority_color }} fw-bold text-uppercase">{{ ticket.priority }}</span></td>
         <td>{{ ticket.technician.username|default:'Unassigned' }}</td>
         <td>{{ ticket.client.name }}</td>
-        <td>{{ ticket.created_at|date:"d M Y" }}</td>
+        <td>{{ ticket.created_at|date:date_format }}</td>
         <td>
           {% if ticket.deadline %}
             {% now "Y-m-d H:i" as current_time %}
             {% if ticket.deadline|date:"Y-m-d H:i" < current_time %}
               <span class="text-danger fw-bold">Overdue</span>
             {% else %}
-              {{ ticket.deadline|date:"d M Y" }}
+              {{ ticket.deadline|date:date_format }}
             {% endif %}
           {% else %}
             No deadline
@@ -476,16 +487,16 @@
           <div class="col-md-4">
             <label for="priority" class="form-label">Priority <span class="text-danger">*</span></label>
             <select name="priority" id="priority" class="form-select" required>
-              <option value="high">High</option>
-              <option value="medium" selected>Medium</option>
-              <option value="low">Low</option>
+              <option value="high" {% if active_ticket_profile.default_priority == 'high' %}selected{% endif %}>High</option>
+              <option value="medium" {% if active_ticket_profile.default_priority == 'medium' %}selected{% endif %}>Medium</option>
+              <option value="low" {% if active_ticket_profile.default_priority == 'low' %}selected{% endif %}>Low</option>
             </select>
           </div>
           <div class="col-md-4">
             <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
             <p class="text-danger fw-bold mb-1">Default</p>
-            <input type="text" id="status" class="form-control" value="Pending" readonly>
-            <input type="hidden" name="status" value="pending">
+            <input type="text" id="status" class="form-control" value="{{ active_ticket_profile.default_status|default:'pending'|capfirst }}" readonly>
+            <input type="hidden" name="status" value="{{ active_ticket_profile.default_status|default:'pending' }}">
           </div>
           <div class="col-md-4">
             <label for="client" class="form-label">Client <span class="text-danger">*</span></label>

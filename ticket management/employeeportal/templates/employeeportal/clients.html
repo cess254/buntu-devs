@@ -38,7 +38,7 @@
               <i class="bi bi-phone-fill me-2"></i> {{ client.phone }}
             {% endif %}
           </td>
-          <td>{{ client.created_at|date:"M d, Y" }}</td>
+          <td>{{ client.created_at|date:date_format }}</td>
         </tr>
       {% empty %}
         <tr><td colspan="4">No clients found.</td></tr>

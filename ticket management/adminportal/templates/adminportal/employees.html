@@ -130,7 +130,7 @@
                 {{ employee.status|capfirst }}
               </span>
             </td>
-            <td>{{ employee.date_joined|date:"d M Y" }}</td>
+            <td>{{ employee.date_joined|date:date_format }}</td>
             <td>
               <button type="button" class="btn btn-sm btn-outline-primary me-2" title="Edit" data-bs-toggle="modal" 
                  data-bs-target="#editEmployeeModal" 

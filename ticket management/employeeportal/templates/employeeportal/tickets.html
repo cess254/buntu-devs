@@ -90,7 +90,7 @@
           <td>{{ ticket.title }}</td>
           <td>{{ ticket.client.name }}</td>
           
-          <td>{{ ticket.created_at|date:"M d, Y" }}</td>
+          <td>{{ ticket.created_at|date:date_format }}</td>
           <td>
    <button class="btn btn-sm btn-primary view-details-btn" 
         data-id="{{ ticket.id }}" 

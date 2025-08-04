@@ -34,7 +34,7 @@
         <li class="list-group-item {% if not msg.is_read %}list-group-item-new{% else %}list-group-item-read{% endif %}">
           From {{ msg.sender.email }}: {{ msg.content }}
           <small class="text-muted float-end">
-            {{ msg.created_at|date:"F j, Y, g:i a" }}
+            {{ msg.created_at|date:date_format }}
             <form action="{% url 'employeeportal:delete_message' msg.pk %}" method="post" class="d-inline ms-1 delete-message-form">
               {% csrf_token %}
               <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Delete Message">
@@ -56,7 +56,7 @@
         <li class="list-group-item list-group-item-new">
             From {{ msg.sender.email }}: {{ msg.content }}
           <small class="text-muted float-end">
-            {{ msg.created_at|date:"F j, Y, g:i a" }}
+            {{ msg.created_at|date:date_format }}
             <form action="{% url 'employeeportal:delete_message' msg.pk %}" method="post" class="d-inline ms-1 delete-message-form">
               {% csrf_token %}
               <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Delete Message">
@@ -78,7 +78,7 @@
         <li class="list-group-item list-group-item-read">
           To {{ msg.receiver.email }}: {{ msg.content }}
           <small class="text-muted float-end">
-            {{ msg.created_at|date:"F j, Y, g:i a" }}
+            {{ msg.created_at|date:date_format }}
             <form action="{% url 'employeeportal:delete_message' msg.pk %}" method="post" class="d-inline ms-1 delete-message-form">
               {% csrf_token %}
               <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Delete Message">

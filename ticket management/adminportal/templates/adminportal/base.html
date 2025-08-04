@@ -28,10 +28,14 @@
   <aside class="sidebar d-flex flex-column flex-shrink-0 p-3 vh-100 position-fixed" id="sidebar">
     <div class="d-flex align-items-center justify-content-between mb-4">
       <a href="{% url 'adminportal:dashboard' %}" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-white text-decoration-none">
-        <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 40px; height: 40px;">
-          T
-        </div>
-        <span class="fs-5 fw-bold sidebar-text">Admin Portal</span>
+        {% if system_logo_url %}
+          <img src="{{ system_logo_url }}" alt="System Logo" class="rounded-circle me-2" style="width: 40px; height: 40px; object-fit: cover;">
+        {% else %}
+          <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 40px; height: 40px;">
+            {{ system_name|slice:":1"|upper }}
+          </div>
+        {% endif %}
+        <span class="fs-5 fw-bold sidebar-text">{{ system_name }}</span>
       </a>
       <button class="btn btn-link text-white d-lg-none p-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSidebar" aria-controls="offcanvasSidebar">
         <i class="bi bi-list fs-4"></i>
@@ -107,7 +111,7 @@
   <!-- Offcanvas Sidebar for Mobile -->
   <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasSidebar" aria-labelledby="offcanvasSidebarLabel" style="width: 240px; background-color: #0f172a;">
     <div class="offcanvas-header">
-      <h5 class="offcanvas-title text-white" id="offcanvasSidebarLabel">Admin Portal</h5>
+      <h5 class="offcanvas-title text-white" id="offcanvasSidebarLabel">{{ system_name }}</h5>
       <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column justify-content-between">

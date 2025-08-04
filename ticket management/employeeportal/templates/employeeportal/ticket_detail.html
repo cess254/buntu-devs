@@ -11,8 +11,8 @@
       <p class="card-text"><strong>Client:</strong> {{ ticket.client.name }}</p>
       <p class="card-text"><strong>Status:</strong> {{ ticket.status }}</p>
       <p class="card-text"><strong>Priority:</strong> {{ ticket.priority }}</p>
-      <p class="card-text"><strong>Created At:</strong> {{ ticket.created_at }}</p>
-      <p class="card-text"><strong>Deadline:</strong> {{ ticket.deadline }}</p>
+      <p class="card-text"><strong>Created At:</strong> {{ ticket.created_at|date:date_format }}</p>
+      <p class="card-text"><strong>Deadline:</strong> {{ ticket.deadline|date:date_format }}</p>
 
       {% if ticket.technician %}
         <p class="card-text"><strong>Technician:</strong> {{ ticket.technician.email }}</p>
