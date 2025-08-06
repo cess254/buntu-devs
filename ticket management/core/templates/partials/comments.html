@@ -1,30 +1,194 @@
-<h5>Ticket Comments / Logs Settings</h5>
-<form method="post">
-  {% csrf_token %}
-  
-  <div class="form-check mb-3">
-    <input class="form-check-input" type="checkbox" id="enableComments" name="enable_comments">
-    <label class="form-check-label" for="enableComments">Enable Ticket Commenting</label>
+{% load comment_filters %}
+<details class="comments-section mt-4">
+  <summary class="d-flex align-items-center">
+    <span class="comments-toggle fw-bold text-primary">
+      <svg class="arrow me-2" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m9 18 6-6-6-6"/>
+      </svg>
+      {{ ticket.comments.count }} Comment{{ ticket.comments.count|pluralize }}
+    </span>
+  </summary>
+
+  <!-- ✅ COMMENTS LIST -->
+  <div class="comments-list mt-3">
+    {% for comment in ticket.comments.all %}
+      {% if request.user.is_authenticated and request.user.role == 'admin' %}
+        <div class="comment border rounded p-3 mb-3 {% if comment.is_public %}bg-white{% else %}bg-light{% endif %} shadow-sm">
+          <div class="d-flex justify-content-between mb-1">
+            <div class="text-secondary small">
+              <strong>
+                {% if comment.user %}
+                  {{ comment.user.email }}
+                {% elif comment.client %}
+                  {{ comment.client.name }}
+                {% else %}
+                  Anonymous
+                {% endif %}
+              </strong>
+              · {{ comment.created_at|timesince }} ago
+              {% if not comment.is_public %}<em>(Private)</em>{% endif %}
+            </div>
+            <div class="d-flex gap-2 align-items-center">
+              <a href="#" data-bs-toggle="modal" data-bs-target="#shareModal-{{ comment.id }}" class="text-muted" title="Share comment">
+                <i class="bi bi-at fs-5"></i>
+              </a>
+              <a href="#" class="text-muted" title="Pin comment">
+                <i class="bi bi-pin-angle fs-5"></i>
+              </a>
+            </div>
+          </div>
+          <p class="mb-0">{{ comment.content }}</p>
+        </div>
+      {% endif %}
+    {% empty %}
+      <p class="text-muted">No comments yet.</p>
+    {% endfor %}
   </div>
 
-  <div class="mb-3">
-    <label class="form-label">Allowed Roles to Comment</label>
-    <select class="form-select" name="comment_roles" multiple>
-      <option value="admin">Admin</option>
-      <option value="employee">Employee</option>
-    </select>
-    <small class="form-text text-muted">Hold Ctrl (Windows) or Cmd (Mac) to select multiple roles.</small>
-  </div>
+  <!-- ✅ COMMENT SHARE MODALS -->
+  {% for comment in ticket.comments.all %}
+    <div class="modal fade" id="shareModal-{{ comment.id }}" tabindex="-1" aria-labelledby="shareModalLabel-{{ comment.id }}" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <form method="POST" action="{% url 'adminportal:share_comment' comment.id %}">
+            {% csrf_token %}
+            <div class="modal-header">
+              <h5 class="modal-title" id="shareModalLabel-{{ comment.id }}">Share Comment</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <label for="share-input-{{ comment.id }}" class="form-label">Share with</label>
+              <input type="text" class="form-control" name="share_with" id="share-input-{{ comment.id }}" placeholder="@" autocomplete="off">
+              <div class="list-group mt-2" id="user-results-{{ comment.id }}"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-primary">Share</button>
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
 
-  <div class="mb-3">
-    <label for="maxLength" class="form-label">Maximum Comment Length (characters)</label>
-    <input type="number" class="form-control" id="maxLength" name="max_comment_length" min="50" max="1000" placeholder="Enter a value like 250">
-  </div>
+  <!-- ✅ ADD COMMENT FORM -->
+  {% if system_settings.enable_ticket_comments and request.user.is_authenticated %}
+    <button id="addCommentButton" class="btn btn-outline-secondary mt-4">Add comment</button>
 
-  <div class="form-check mb-3">
-    <input class="form-check-input" type="checkbox" id="showTimestamps" name="show_timestamps">
-    <label class="form-check-label" for="showTimestamps">Show Timestamps on Comments</label>
-  </div>
+    <div id="commentBoxContainer" class="add-comment mt-4" style="display: none;">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
 
-  <button type="submit" class="btn btn-outline-primary">Save Comment Settings</button>
-</form>
+        <div class="mb-2 position-relative">
+          <textarea name="content" id="comment-content" class="form-control" rows="3" required placeholder="Write a comment, @mention people..." maxlength="{{ system_settings.comments_length }}"></textarea>
+          <small class="form-text text-muted">Max length: {{ system_settings.comments_length }} characters.</small>
+
+          <!-- 🔍 Real-time mention suggestions -->
+          <div class="list-group position-absolute w-100" id="mention-results" style="z-index: 1000; display: none;"></div>
+        </div>
+
+        <div class="d-flex justify-content-end align-items-center">
+          <button type="button" class="btn btn-outline-secondary me-2" id="cancelCommentButton">Cancel</button>
+
+          {% if system_settings.public_comments_interaction and system_settings.private_comments_interaction %}
+            <div class="form-check form-switch me-2">
+              <input class="form-check-input" type="checkbox" id="commentVisibilityToggle" name="is_public" checked>
+              <label class="form-check-label" for="commentVisibilityToggle">Public</label>
+            </div>
+          {% elif system_settings.public_comments_interaction %}
+            <input type="hidden" name="is_public" value="true">
+            <span class="badge bg-info me-2">Public Only</span>
+          {% elif system_comments_interaction %}
+            <input type="hidden" name="is_public" value="false">
+            <span class="badge bg-warning me-2">Private Only</span>
+          {% endif %}
+
+          <button type="submit" class="btn btn-primary">Add comment</button>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+</details>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // Comment box visibility toggle
+  const addCommentButton = document.getElementById('addCommentButton');
+  const commentBoxContainer = document.getElementById('commentBoxContainer');
+  const cancelCommentButton = document.getElementById('cancelCommentButton');
+
+  if (addCommentButton && commentBoxContainer && cancelCommentButton) {
+    addCommentButton.addEventListener('click', function() {
+      addCommentButton.style.display = 'none';
+      commentBoxContainer.style.display = 'block';
+      document.getElementById('comment-content').focus();
+    });
+
+    cancelCommentButton.addEventListener('click', function() {
+      commentBoxContainer.style.display = 'none';
+      addCommentButton.style.display = 'block';
+    });
+  }
+
+  // Real-time mention feature
+  const commentContent = document.getElementById('comment-content');
+  const mentionResults = document.getElementById('mention-results');
+  let allUsers = [];
+
+  // Fetch users asynchronously
+  fetch("{% url 'adminportal:get_users_json' %}")
+    .then(response => response.json())
+    .then(data => {
+      allUsers = data;
+    })
+    .catch(error => console.error('Error fetching users:', error));
+
+  commentContent.addEventListener('input', function(event) {
+    const cursorPos = this.selectionStart;
+    const text = this.value.substring(0, cursorPos);
+    const atPos = text.lastIndexOf('@');
+    
+    if (atPos > -1 && (atPos === 0 || text[atPos - 1] === ' ')) {
+      const searchText = text.substring(atPos + 1).toLowerCase();
+      const results = allUsers.filter(user => 
+        user.username.toLowerCase().includes(searchText) || 
+        user.email.toLowerCase().includes(searchText)
+      ).slice(0, 5);
+      
+      if (results.length > 0) {
+        mentionResults.innerHTML = '';
+        mentionResults.style.display = 'block';
+        
+        results.forEach(user => {
+          const div = document.createElement('div');
+          div.className = 'list-group-item list-group-item-action';
+          div.innerHTML = `<strong>@${user.username}</strong> <small>${user.email}</small>`;
+          
+          div.addEventListener('click', () => {
+            const before = this.value.substring(0, atPos);
+            const after = this.value.substring(cursorPos);
+            this.value = `${before}@${user.username} ${after}`;
+            mentionResults.style.display = 'none';
+            this.focus();
+            this.selectionEnd = before.length + user.username.length + 2;
+          });
+          
+          mentionResults.appendChild(div);
+        });
+      } else {
+        mentionResults.style.display = 'none';
+      }
+    } else {
+      mentionResults.style.display = 'none';
+    }
+  });
+
+  // Click outside to close mention results
+  document.addEventListener('click', function(e) {
+    if (!mentionResults.contains(e.target) && e.target !== commentContent) {
+      mentionResults.style.display = 'none';
+    }
+  });
+});
+</script>

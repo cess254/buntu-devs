@@ -155,44 +155,25 @@ class DashboardReportsForm(forms.Form):
         label="Dashboard Customization Enabled"
     )
 
-class TicketCommentsForm(forms.Form):
-    enable_ticket_comments = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        label="Enable Ticket Comments"
-    )
-    public_comments_interaction = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        label="Public Comments Interaction"
-    )
-    private_comments_interaction = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        label="Private Comments Interaction"
-    )
-    admin_can_comment = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        label="Admin Can Comment"
-    )
-    employee_can_comment = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        label="Employee Can Comment"
-    )
-    client_can_comment = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        label="Client Can Comment"
-    )
-    comments_length = forms.IntegerField(
-        widget=forms.NumberInput(attrs={'class': 'form-control'}),
-        label="Comments Length",
-        required=False,
-        min_value=1,
-        initial=500
-    )
+class TicketCommentsForm(forms.ModelForm):
+    class Meta:
+        model = SystemSetting
+        fields = [
+            'enable_ticket_comments', 'public_comments_interaction',
+            'private_comments_interaction', 'comments_length'
+        ]
+        widgets = {
+            'enable_ticket_comments': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'public_comments_interaction': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'private_comments_interaction': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'comments_length': forms.NumberInput(attrs={'class': 'form-control'}),
+        }
+        labels = {
+            'enable_ticket_comments': 'Enable Ticket Comments',
+            'public_comments_interaction': 'Public Comments Interaction',
+            'private_comments_interaction': 'Private Comments Interaction',
+            'comments_length': 'Comments Length',
+        }
 
 class IntegrationsForm(forms.Form):
     google_api_key = forms.CharField(

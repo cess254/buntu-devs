@@ -258,22 +258,7 @@
         </td>
         <td>
           {% if ticket.status == 'pending_approval' %}
-            <a class="btn btn-sm btn-success review-ticket" href="#"
-              data-bs-toggle="modal"
-              data-bs-target="#approveTicketModal"
-              data-id="{{ ticket.id }}"
-              data-title="{{ ticket.title }}"
-              data-description="{{ ticket.description }}"
-              data-creator="{{ ticket.creator.username }}"
-              data-technician="{{ ticket.technician.username|default:'Unassigned' }}"
-              data-priority="{{ ticket.priority }}"
-              data-deadline="{{ ticket.deadline|date:'Y-m-d H:i' }}"
-              data-client="{{ ticket.client.name }}"
-              data-created="{{ ticket.created_at|date:'Y-m-d H:i' }}"
-              data-status="{{ ticket.status }}"
-              data-issue-description="{{ ticket.issue_description|default:'' }}"
-              data-solution="{{ ticket.solution|default:'' }}"
-              data-signoff-attachment="{{ ticket.signoff_attachment|default:'' }}">
+            <a class="btn btn-sm btn-success review-ticket" href="{% url 'adminportal:review_ticket' ticket.id %}">
               <i class="bi bi-check-circle me-1"></i>Review
             </a>
           {% endif %}
@@ -340,8 +325,6 @@
   </nav>
 </div>
 {% endif %}
-
-<!-- Approve Ticket Modal -->
 
 <!-- Assign Ticket Modal -->
 <div class="modal fade" id="assignTicketModal" tabindex="-1" aria-labelledby="assignTicketModalLabel" aria-hidden="true">
@@ -661,69 +644,6 @@
   </div>
 </div>
 
-<!-- Approve Ticket Modal -->
-<div class="modal fade" id="approveTicketModal" tabindex="-1" aria-labelledby="approveTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <form method="POST" action="{% url 'adminportal:approve_ticket' 0 %}" enctype="multipart/form-data" id="approve-ticket-form">
-        {% csrf_token %}
-        <input type="hidden" name="ticket_id" id="approve-ticket-id">
-        <div class="modal-header">
-          <h5 class="modal-title">Review & Approve Ticket</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body row g-3">
-          <div class="col-md-6">
-            <label class="form-label text-muted">Title</label>
-            <input type="text" class="form-control-plaintext" id="approve-title" readonly>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label text-muted">Creator</label>
-            <input type="text" class="form-control-plaintext" id="approve-creator" readonly>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label text-muted">Client</label>
-            <input type="text" class="form-control-plaintext" id="approve-client" readonly>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label text-muted">Technician</label>
-            <input type="text" class="form-control-plaintext" id="approve-technician" readonly>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label text-muted">Priority</label>
-            <input type="text" class="form-control-plaintext" id="approve-priority" readonly>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label text-muted">Deadline</label>
-            <input type="text" class="form-control-plaintext" id="approve-deadline" readonly>
-          </div>
-          <div class="col-md-12">
-            <label class="form-label text-muted">Description</label>
-            <textarea class="form-control-plaintext" id="approve-description" rows="3" readonly></textarea>
-          </div>
-
-          <!-- Required Fields for Approval -->
-          <div class="col-md-12">
-            <label class="form-label">Issue Description <span class="text-danger">*</span></label>
-            <textarea name="issue_description" id="issue_description" class="form-control" rows="3" required placeholder="Describe the issue in detail..."></textarea>
-          </div>
-          <div class="col-md-12">
-            <label class="form-label">Solution <span class="text-danger">*</span></label>
-            <textarea name="solution" id="solution" class="form-control" rows="3" required placeholder="Outline the solution implemented..."></textarea>
-          </div>
-          <div class="col-md-12">
-            <label class="form-label">Sign-off Attachment (Optional)</label>
-            <input type="file" name="signoff_attachment" class="form-control">
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-danger" id="reject-button"><i class="bi bi-x-circle me-2"></i>Reject</button>
-          <button type="submit" class="btn btn-success"><i class="bi bi-check-circle me-2"></i>Approve Ticket</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
 
 
 <!-- Create Ticket Modal -->

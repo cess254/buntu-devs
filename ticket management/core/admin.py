@@ -2,12 +2,12 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
 from django.core.mail import send_mail
-from .models import User, Client, Ticket, Notification, Message, SystemSetting
+from .models import User, Client, Ticket, Notification, Message, SystemSetting, Comment
 
 
 
 from .models import (
-    User, Client, Ticket, Notification, Message, SystemSetting
+    User, Client, Ticket, Notification, Message, SystemSetting, Comment
 )
 
 # --- Custom User Admin ---
@@ -100,3 +100,4 @@ admin.site.register(Ticket, TicketAdmin)
 admin.site.register(Notification)
 admin.site.register(Message)
 admin.site.register(SystemSetting, SystemSettingAdmin)
+admin.site.register(Comment)

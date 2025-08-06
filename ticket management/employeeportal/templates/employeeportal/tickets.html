@@ -92,12 +92,9 @@
           
           <td>{{ ticket.created_at|date:date_format }}</td>
           <td>
-   <button class="btn btn-sm btn-primary view-details-btn" 
-        data-id="{{ ticket.id }}" 
-        data-bs-toggle="modal" 
-        data-bs-target="#ticketDetailModal">
+   <a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="btn btn-sm btn-primary">
   Details
-</button>
+</a>
 
 
           </td>
@@ -207,20 +204,6 @@
 </div>
 
 
-<!-- Ticket Detail Modal -->
-<div class="modal fade" id="ticketDetailModal" tabindex="-1" aria-labelledby="ticketDetailModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="ticketDetailModalLabel">Ticket Details</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body" id="ticketDetailContent">
-        <p>Loading...</p>
-      </div>
-    </div>
-  </div>
-</div>
 
 
 <!-- Filter Modal -->

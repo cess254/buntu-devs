@@ -112,83 +112,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 
-// Handle Approve and Reject Modals with Validation
-document.addEventListener('DOMContentLoaded', function () {
-  const approveModal = document.getElementById('approveTicketModal');
-  const rejectModal = document.getElementById('rejectTicketModal');
-  const rejectButton = document.getElementById('reject-button');
-  let currentTicketId = '';
-  let currentTicketTitle = '';
-
-  // Handle Approve Modal from dropdown
-  document.querySelectorAll('.review-ticket').forEach(link => {
-    link.addEventListener('click', function (event) {
-      const button = event.currentTarget;
-      const form = document.getElementById('approve-ticket-form');
-
-      currentTicketId = button.getAttribute('data-id');
-      currentTicketTitle = button.getAttribute('data-title');
-
-      form.action = form.action.replace(/\/\d+\/?$/, `/${currentTicketId}/`);
-      document.getElementById('approve-ticket-id').value = currentTicketId;
-
-      document.getElementById('approve-title').value = button.getAttribute('data-title');
-      document.getElementById('approve-description').value = button.getAttribute('data-description');
-      document.getElementById('approve-creator').value = button.getAttribute('data-creator');
-      document.getElementById('approve-technician').value = button.getAttribute('data-technician');
-      document.getElementById('approve-priority').value = button.getAttribute('data-priority');
-      document.getElementById('approve-deadline').value = button.getAttribute('data-deadline');
-      document.getElementById('approve-client').value = button.getAttribute('data-client');
-      
-      // Populate employee-submitted fields
-      document.getElementById('issue_description').value = button.getAttribute('data-issue-description') || 'N/A';
-      document.getElementById('solution').value = button.getAttribute('data-solution') || 'N/A';
-      
-      const approveSignoffAttachmentDiv = document.getElementById('approve-signoff-attachment');
-      if (button.getAttribute('data-signoff-attachment')) {
-        const attachmentUrl = button.getAttribute('data-signoff-attachment');
-        approveSignoffAttachmentDiv.innerHTML = `<a href="${attachmentUrl}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-arrow-down me-1"></i>View Attachment</a>`;
-      } else {
-        approveSignoffAttachmentDiv.innerHTML = '<span class="text-muted">No attachment</span>';
-      }
-    });
-  });
-
-  // Handle reject button click (no validation needed for issue/solution as they are readonly)
-  if (rejectButton) {
-    rejectButton.addEventListener('click', function() {
-      const rejectModalInstance = new bootstrap.Modal(rejectModal);
-      rejectModalInstance.show();
-    });
-  }
-
-  if (rejectModal) {
-    rejectModal.addEventListener('show.bs.modal', function() {
-      const form = document.getElementById('reject-ticket-form');
-      
-      form.action = form.action.replace(/\/\d+\/?$/, `/${currentTicketId}/`);
-      
-      document.getElementById('reject-ticket-id').value = currentTicketId;
-      document.getElementById('reject-ticket-title').textContent = currentTicketTitle;
-      
-      document.getElementById('rejection-reason').value = '';
-
-      const approveModalInstance = bootstrap.Modal.getInstance(approveModal);
-      if (approveModalInstance) {
-        approveModalInstance.hide();
-      }
-    });
-
-    document.getElementById('reject-ticket-form').addEventListener('submit', function(e) {
-      const reason = document.getElementById('rejection-reason').value.trim();
-      if (!reason) {
-        e.preventDefault();
-        alert('Please provide a reason for rejecting the ticket.');
-        return false;
-      }
-    });
-  }
-});
 
 // Handle assign ticket button click
 const assignButtons = document.querySelectorAll(".assign-ticket-btn");
@@ -683,5 +606,28 @@ document.addEventListener('DOMContentLoaded', function() {
       console.error('Toast container #toast-container-fixed not found!');
     }
     sessionStorage.removeItem('bulkDeleteSuccessMessage'); // Clear the message after showing
+  }
+
+  // Comment box visibility toggle
+  const addCommentButton = document.getElementById('addCommentButton');
+  const commentBoxContainer = document.getElementById('commentBoxContainer');
+  const cancelCommentButton = document.getElementById('cancelCommentButton');
+
+  console.log('addCommentButton:', addCommentButton);
+  console.log('commentBoxContainer:', commentBoxContainer);
+  console.log('cancelCommentButton:', cancelCommentButton);
+
+  if (addCommentButton && commentBoxContainer && cancelCommentButton) {
+    addCommentButton.addEventListener('click', function() {
+      console.log('Add comment button clicked');
+      addCommentButton.style.display = 'none';
+      commentBoxContainer.style.display = 'block';
+    });
+
+    cancelCommentButton.addEventListener('click', function() {
+      console.log('Cancel button clicked');
+      commentBoxContainer.style.display = 'none';
+      addCommentButton.style.display = 'block';
+    });
   }
 });

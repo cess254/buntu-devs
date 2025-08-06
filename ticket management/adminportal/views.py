@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
-from core.models import Ticket, Client, User, Notification, SystemSetting, TicketConfigurationProfile
+from core.models import Ticket, Client, User, Notification, SystemSetting, TicketConfigurationProfile, Comment, CommentTemplate
 from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db.models import Count, Q, Avg, DurationField, ExpressionWrapper, F, Case, When, Value, IntegerField
@@ -511,6 +511,33 @@ def create_ticket(request):
         messages.success(request, "Ticket created successfully.")
     return redirect('adminportal:tickets')
 
+@user_passes_test(is_admin)
+def review_ticket(request, ticket_id):
+    ticket = get_object_or_404(Ticket, id=ticket_id)
+    if request.method == 'POST':
+        content = request.POST.get('content')
+        if content:
+            comment = Comment(
+                ticket=ticket,
+                content=content
+            )
+            if request.user.is_authenticated:
+                comment.user = request.user
+            comment.save()
+            messages.success(request, 'Comment added successfully.')
+            return redirect('adminportal:review_ticket', ticket_id=ticket.id)
+
+    comment_templates = CommentTemplate.objects.all()
+    users = User.objects.all()
+    system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
+    context = {
+        'ticket': ticket,
+        'comment_templates': comment_templates,
+        'users': users,
+        'system_settings': system_settings, # Pass system settings to context
+    }
+    return render(request, 'adminportal/review_ticket.html', context)
+
 @require_POST
 def approve_ticket(request, ticket_id):
     ticket = get_object_or_404(Ticket, id=ticket_id)
@@ -953,13 +980,9 @@ def settings_view(request):
             else:
                 messages.error(request, "Error updating Dashboard & Reports Settings. Please check the form.")
         elif form_type == 'ticket_comments':
-            form = TicketCommentsForm(request.POST)
+            form = TicketCommentsForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
-                # Process and save ticket comments settings
-                # For now, we'll just save to a dummy SystemSetting field or similar if needed
-                # Or, if these are truly transient settings, they might be handled differently.
-                # For demonstration, let's assume we'd save them to SystemSetting or a new model.
-                # For now, just show success.
+                form.save()
                 messages.success(request, "Ticket Comments Settings updated successfully!")
                 return redirect('adminportal:settings')
             else:
@@ -987,7 +1010,7 @@ def settings_view(request):
     users_auth_form = UsersAuthenticationForm()
     notifications_emails_form = NotificationsEmailsForm()
     dashboard_reports_form = DashboardReportsForm()
-    ticket_comments_form = TicketCommentsForm() # Initialize the new form
+    ticket_comments_form = TicketCommentsForm(instance=system_settings_instance) # Initialize the new form with instance
     integrations_form = IntegrationsForm()
 
     context = {
@@ -1382,3 +1405,35 @@ def delete_notification(request, notification_id):
     notif = Notification.objects.get(id=notification_id, user=request.user)
     notif.delete()
     return redirect('adminportal:notifications')
+
+
+@user_passes_test(is_admin)
+def comment_templates_view(request):
+    if request.method == 'POST':
+        name = request.POST.get('name')
+        content = request.POST.get('content')
+        CommentTemplate.objects.create(name=name, content=content)
+        messages.success(request, 'Comment template created successfully.')
+        return redirect('adminportal:comment_templates')
+
+    templates = CommentTemplate.objects.all()
+    context = {
+        'templates': templates
+    }
+    return render(request, 'adminportal/comment_templates.html', context)
+
+
+def get_users_json(request):
+    users = User.objects.all().values('id', 'username', 'role')
+    return JsonResponse(list(users), safe=False)
+
+
+@user_passes_test(is_admin)
+@require_POST
+def share_comment(request, comment_id):
+    comment = get_object_or_404(Comment, id=comment_id)
+    share_with = request.POST.get('share_with')
+    # Here you would add the logic to handle the sharing of the comment
+    # For example, you could create a notification for the mentioned user
+    messages.success(request, f"Comment shared with {share_with}.")
+    return redirect('adminportal:review_ticket', ticket_id=comment.ticket.id)

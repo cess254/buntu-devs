@@ -1,13 +1,9 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from core.models import Ticket, Client
-
-
-
-
+from core.models import Ticket, Client, Comment, SystemSetting # Import SystemSetting
 
 #employee dashboard
 @login_required
@@ -92,9 +88,27 @@ def employee_tickets(request):
 
 #ticket defination
 @login_required
-def ticket_detail(request, pk):
-    ticket = Ticket.objects.get(pk=pk, technician=request.user)
-    return render(request, 'partials/ticket_detail_partial.html', {'ticket': ticket})
+def ticket_detail_page(request, pk):
+    ticket = get_object_or_404(Ticket, pk=pk, technician=request.user)
+    if request.method == 'POST':
+        content = request.POST.get('content')
+        if content:
+            comment = Comment(
+                ticket=ticket,
+                content=content
+            )
+            if request.user.is_authenticated:
+                comment.user = request.user
+            comment.save()
+            messages.success(request, 'Comment added successfully.')
+            return redirect('employeeportal:ticket_detail_page', pk=ticket.id)
+    
+    system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
+    context = {
+        'ticket': ticket,
+        'system_settings': system_settings, # Pass system settings to context
+    }
+    return render(request, 'employeeportal/ticket_detail.html', context)
 
 
 #clients dashboard views

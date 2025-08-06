@@ -19,6 +19,7 @@ urlpatterns = [
     path('toggle-employee-status/<int:employee_id>/', views.toggle_employee_status, name='toggle_employee_status'),
     
     path('tickets/', views.tickets_view, name='tickets'),
+    path('tickets/review/<int:ticket_id>/', views.review_ticket, name='review_ticket'),
     path('tickets/delete/', views.delete_ticket, name='delete_ticket'),
     path('tickets/create/', views.create_ticket, name='create_ticket'),
     path('tickets/approve/<int:ticket_id>/', views.approve_ticket, name='approve_ticket'),
@@ -51,4 +52,7 @@ urlpatterns = [
     path('message_thread/<int:thread_id>/', views.message_thread, name='message_thread'),
     path('mark_notification_read/<int:notification_id>/', views.mark_notification_read, name='mark_notification_read'),
     path('delete_notification/<int:notification_id>/', views.delete_notification, name='delete_notification'),
+    path('comment-templates/', views.comment_templates_view, name='comment_templates'),
+    path('get-users-json/', views.get_users_json, name='get_users_json'),
+    path('share-comment/<int:comment_id>/', views.share_comment, name='share_comment'),
 ]

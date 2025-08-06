@@ -257,10 +257,36 @@ class SystemSetting(models.Model):
     language = models.CharField(max_length=10, default="en")
     maintenance_mode = models.BooleanField(default=False)
 
-    # Removed ticket configuration settings from here, they are now in TicketConfigurationProfile
-    # default_ticket_priority = models.CharField(...)
-    # default_ticket_status = models.CharField(...)
-    # ticket_auto_assignment_rules = models.TextField(...)
+    # Ticket Comment Settings
+    enable_ticket_comments = models.BooleanField(default=True)
+    public_comments_interaction = models.BooleanField(default=True)
+    private_comments_interaction = models.BooleanField(default=False)
+    comments_length = models.IntegerField(default=500)
 
     def __str__(self):
         return self.system_name
+
+
+class Comment(models.Model):
+    ticket = models.ForeignKey(Ticket, related_name='comments', on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True)
+    client = models.ForeignKey(Client, on_delete=models.CASCADE, null=True, blank=True)
+    content = models.TextField()
+    is_public = models.BooleanField(default=True) # New field to determine if comment is public or private
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        if self.user:
+            return f'Comment by {self.user.email} on {self.ticket.title}'
+        elif self.client:
+            return f'Comment by {self.client.name} on {self.ticket.title}'
+        return f'Anonymous comment on {self.ticket.title}'
+
+
+class CommentTemplate(models.Model):
+    name = models.CharField(max_length=100)
+    content = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name

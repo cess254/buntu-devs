@@ -95,6 +95,11 @@
         </a>
       </li>
       <li class="nav-item mb-1">
+        <a href="{% url 'adminportal:comment_templates' %}" class="nav-link py-1 {% if request.path == '/admin/comment-templates/' %}active{% endif %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Comment Templates">
+          <i class="bi bi-file-text fs-5 me-2"></i> <span class="sidebar-text">Comment Templates</span>
+        </a>
+      </li>
+      <li class="nav-item mb-1">
         <a href="{% url 'adminportal:settings' %}" class="nav-link py-1 {% if request.path == '/admin/settings/' %}active{% endif %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Settings">
           <i class="bi bi-gear fs-5 me-2"></i> <span class="sidebar-text">Settings</span>
         </a>
@@ -158,6 +163,11 @@
         <li class="nav-item mb-1">
           <a href="{% url 'adminportal:emails' %}" class="nav-link py-1 {% if request.path == '/admin/emails/' %}active{% endif %}">
             <i class="bi bi-envelope fs-5 me-2"></i> <span>Emails</span>
+          </a>
+        </li>
+        <li class="nav-item mb-1">
+          <a href="{% url 'adminportal:comment_templates' %}" class="nav-link py-1 {% if request.path == '/admin/comment-templates/' %}active{% endif %}">
+            <i class="bi bi-file-text fs-5 me-2"></i> <span>Comment Templates</span>
           </a>
         </li>
         <li class="nav-item mb-1">

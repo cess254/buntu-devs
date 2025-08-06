@@ -1,23 +1,96 @@
 {% extends 'employeeportal/base.html' %}
-
+{% load static %}
 
 {% block content %}
-<div class="container mt-4">
-  <h3>Ticket Details</h3>
-  <div class="card">
-    <div class="card-body">
-      <h5 class="card-title">{{ ticket.title }}</h5>
-      <p class="card-text"><strong>Description:</strong> {{ ticket.description }}</p>
-      <p class="card-text"><strong>Client:</strong> {{ ticket.client.name }}</p>
-      <p class="card-text"><strong>Status:</strong> {{ ticket.status }}</p>
-      <p class="card-text"><strong>Priority:</strong> {{ ticket.priority }}</p>
-      <p class="card-text"><strong>Created At:</strong> {{ ticket.created_at|date:date_format }}</p>
-      <p class="card-text"><strong>Deadline:</strong> {{ ticket.deadline|date:date_format }}</p>
+<div class="container-fluid mt-4">
+  <div class="row">
+    <!-- Left Side: Ticket Content -->
+    <div class="col-lg-8 pe-lg-5">
+      <div class="mb-3">
+        <h4 class="fw-bold">{{ ticket.title }}</h4>
+        <small class="text-muted">created by {{ ticket.creator.username }} {{ ticket.created_at|timesince }} ago &nbsp; | &nbsp; updated by {{ ticket.updated_by.username|default:"N/A" }} {{ ticket.updated_at|timesince }} ago</small>
+      </div>
 
-      {% if ticket.technician %}
-        <p class="card-text"><strong>Technician:</strong> {{ ticket.technician.email }}</p>
-      {% endif %}
+      <!-- Description Section -->
+      <div class="mb-4">
+        <h6 class="text-primary fw-bold">Ticket Description</h6>
+        <p class="text-body">{{ ticket.description }}</p>
+      </div>
+
+      <!-- Solution Provided Section -->
+      <div class="mb-4">
+        <h6 class="text-primary fw-bold">Solution Provided</h6>
+        <p class="text-body">{{ ticket.solution|default:'Not provided' }}</p>
+      </div>
+
+      <!-- Comments (Optional) -->
+      <div class="mb-4">
+        {% include 'partials/comments.html' %}
+      </div>
+    </div>
+
+    <!-- Right Side: Sticky Meta Info Card -->
+    <div class="col-lg-4">
+      <div class="position-sticky" style="top: 70px; z-index: 1000;">
+        <div class="bg-custom-light-blue p-4 rounded shadow-sm">
+          <ul class="list-unstyled">
+            <li class="mb-3"><span class="text-muted">Ticket</span><br><strong>{{ ticket.title }}</strong></li>
+            <li class="mb-3"><span class="text-muted">Technician</span><br><strong class="text-primary">{{ ticket.technician.username|default:'Unassigned' }}</strong></li>
+            <li class="mb-3"><span class="text-muted">Priority</span><br><span class="badge bg-warning text-dark">{{ ticket.priority|capfirst }}</span></li>
+            <li class="mb-3"><span class="text-muted">Client</span><br><strong>{{ ticket.client.name }}</strong></li>
+            <li class="mb-3"><span class="text-muted">Status</span><br><span class="badge bg-info text-dark">{{ ticket.status|capfirst }}</span></li>
+            <li class="mb-3"><span class="text-muted">Deadline</span><br>
+              {% if ticket.is_late %}
+                <span class="text-danger">submitted {{ ticket.late_hours }}hrs late</span>
+              {% else %}
+                <span class="text-success">on time</span>
+              {% endif %}
+            </li>
+          </ul>
+
+          <!-- Action Buttons (Employee specific, e.g., Complete Ticket) -->
+          <div class="d-flex gap-2 mt-4">
+            <button type="button" class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#completeTicketModal">Complete Ticket</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
+
+<!-- Complete Ticket Modal -->
+<div class="modal fade" id="completeTicketModal" tabindex="-1" aria-labelledby="completeTicketModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="completeTicketForm" method="POST" action="{% url 'employeeportal:complete_ticket' %}">
+        {% csrf_token %}
+        <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+        <div class="modal-header">
+          <h5 class="modal-title" id="completeTicketModalLabel">Complete Ticket</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-3">Are you sure you want to mark ticket "<strong>{{ ticket.title }}</strong>" as complete?</p>
+          <div class="mb-3">
+            <label for="issue-description" class="form-label">Issue Description <span class="text-danger">*</span></label>
+            <textarea name="issue_description" id="issue-description" class="form-control" rows="4" required placeholder="Describe the issue..."></textarea>
+          </div>
+          <div class="mb-3">
+            <label for="solution" class="form-label">Solution Provided <span class="text-danger">*</span></label>
+            <textarea name="solution" id="solution" class="form-control" rows="4" required placeholder="Describe the solution..."></textarea>
+          </div>
+          <div class="mb-3">
+            <label for="signoff-attachment" class="form-label">Sign-off Attachment (Optional)</label>
+            <input type="file" name="signoff_attachment" id="signoff-attachment" class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">Confirm Completion</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 {% endblock %}
