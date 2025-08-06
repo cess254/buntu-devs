@@ -1,0 +1,58 @@
+{% load comment_filters %}
+
+<div class="comment {% if comment.parent_comment %}reply-comment{% endif %}" id="comment-{{ comment.id }}">
+    <div class="comment-header">
+        <div class="user-avatar {% if comment.parent_comment %}bg-secondary{% else %}bg-primary{% endif %}">
+            {% if comment.user %}{{ comment.user.username|slice:":1"|upper }}{% elif comment.client %}{{ comment.client.name|slice:":1"|upper }}{% else %}?{% endif %}
+        </div>
+        <div class="ms-3">
+            {% if comment.parent_comment %}
+                <a href="#comment-{{ comment.parent_comment.id }}" class="text-decoration-none d-block mb-1">
+                    <i class="bi bi-arrow-90deg-up"></i> In response to {% if comment.parent_comment.user %}{{ comment.parent_comment.user.username }}{% elif comment.parent_comment.client %}{{ comment.parent_comment.client.name }}{% else %}Anonymous{% endif %}
+                </a>
+            {% endif %}
+            <span class="comment-user">
+                {% if comment.user %}{{ comment.user.username }}{% elif comment.client %}{{ comment.client.name }}{% else %}Anonymous{% endif %}
+            </span>
+            <span class="comment-meta">· {{ comment.created_at|timesince }} ago</span>
+        </div>
+    </div>
+    
+    <div class="comment-content">
+        <p>{{ comment.content }}</p>
+    </div>
+    
+    <div class="comment-actions">
+        <div class="comment-action reply-button" data-comment-id="{{ comment.id }}">
+            <i class="bi bi-reply"></i> Reply
+        </div>
+        <div class="comment-action">
+            <i class="bi bi-hand-thumbs-up"></i> Like (0)
+        </div>
+    </div>
+    
+    <!-- Reply Form -->
+    <div class="reply-form mt-3" style="display: none;" data-comment-id="{{ comment.id }}">
+        <div class="d-flex align-items-start">
+            <div class="user-avatar bg-info">
+                {{ request.user.username|slice:":1"|upper }}
+            </div>
+            <div class="ms-3 flex-grow-1">
+                <textarea class="form-control reply-textarea" rows="2" placeholder="Write a reply..."></textarea>
+                <div class="d-flex justify-content-between mt-2">
+                    <button class="btn btn-sm btn-outline-secondary cancel-reply-button">Cancel</button>
+                    <button class="btn btn-sm btn-primary post-reply-button">Post Reply</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nested Replies -->
+    {% if comment.replies.all %}
+        <div class="replies mt-3">
+            {% for reply in comment.replies.all|dictsort:"created_at" %}
+                {% include 'partials/comment_item.html' with comment=reply %}
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>

@@ -530,8 +530,17 @@ def review_ticket(request, ticket_id):
     comment_templates = CommentTemplate.objects.all()
     users = User.objects.all()
     system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
+    
+    # Fetch all comments and replies for the ticket, ordered for display
+    # Order by created_at for main comments, and then by parent_comment's created_at for replies
+    # This ensures replies appear after their parent, and are themselves ordered.
+    # Use the related manager directly, and then order it
+    # Fetch only top-level comments (comments without a parent)
+    top_level_comments = ticket.comments.filter(parent_comment__isnull=True).order_by('created_at')
+
     context = {
         'ticket': ticket,
+        'comments': top_level_comments, # Pass top-level comments to the template
         'comment_templates': comment_templates,
         'users': users,
         'system_settings': system_settings, # Pass system settings to context
@@ -1431,7 +1440,8 @@ def add_comment_ajax(request):
             ticket_id = data.get('ticket_id')
             content = data.get('content')
             parent_comment_id = data.get('parent_comment_id')
-            is_public = data.get('is_public', False) # Default to False if not provided
+            # is_public is now always True as public/private comments settings are removed
+            is_public = True 
 
             if not all([ticket_id, content]):
                 return JsonResponse({'success': False, 'message': 'Missing ticket ID or comment content.'}, status=400)
@@ -1445,7 +1455,6 @@ def add_comment_ajax(request):
                 ticket=ticket,
                 content=content,
                 parent_comment=parent_comment,
-                is_public=is_public,
                 user=request.user # Assign the current user as the comment creator
             )
             comment.save()

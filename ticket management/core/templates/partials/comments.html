@@ -34,178 +34,8 @@
 
         <!-- Comments List -->
         <div class="comments-list mt-3">
-            {% for comment in ticket.comments.all %}
-                {% if request.user.is_authenticated and request.user.role == 'admin' %}
-                    <div class="comment" id="comment-{{ comment.id }}">
-                        <div class="comment-header">
-                            <div class="user-avatar bg-primary">
-                                {% if comment.user %}{{ comment.user.username|slice:":1"|upper }}{% elif comment.client %}{{ comment.client.name|slice:":1"|upper }}{% else %}?{% endif %}
-                            </div>
-                            <div class="ms-3">
-                                <span class="comment-user">
-                                    {% if comment.user %}{{ comment.user.username }}{% elif comment.client %}{{ comment.client.name }}{% else %}Anonymous{% endif %}
-                                </span>
-                                <span class="comment-meta">· {{ comment.created_at|timesince }} ago</span>
-                                <span class="comment-badge {% if comment.is_public %}badge-public{% else %}badge-private{% endif %}">
-                                    {% if comment.is_public %}Public{% else %}Private{% endif %}
-                                </span>
-                            </div>
-                        </div>
-                        
-                        <div class="comment-content">
-                            <p>{{ comment.content }}</p>
-                        </div>
-                        
-                        <div class="comment-actions">
-                            <div class="comment-action reply-button">
-                                <i class="bi bi-reply"></i> Reply
-                            </div>
-                            <div class="comment-action">
-                                <i class="bi bi-hand-thumbs-up"></i> Like (0)
-                            </div>
-                        </div>
-                        
-                        <!-- Replies Section -->
-                        {% if comment.replies.all %}
-                            <div class="replies-container mt-3">
-                                <a class="replies-toggle" data-bs-toggle="collapse" href="#replies-{{ comment.id }}" role="button" aria-expanded="false" aria-controls="replies-{{ comment.id }}">
-                                    <i class="bi bi-chevron-right"></i> {{ comment.replies.count }} Repl{{ comment.replies.count|pluralize:"y,ies" }}
-                                </a>
-                                <div class="collapse mt-2" id="replies-{{ comment.id }}">
-                                    {% for reply in comment.replies.all %}
-                                        {% if request.user.is_authenticated and request.user.role == 'admin' or request.user.is_authenticated and request.user.role == 'employee' and reply.is_public %}
-                                            <div class="comment reply-comment">
-                                                <div class="comment-header">
-                                                    <div class="user-avatar bg-secondary">
-                                                        {% if reply.user %}{{ reply.user.username|slice:":1"|upper }}{% elif reply.client %}{{ reply.client.name|slice:":1"|upper }}{% else %}?{% endif %}
-                                                    </div>
-                                                    <div class="ms-3">
-                                                        {% if reply.parent_comment %}
-                                                            <a href="#comment-{{ reply.parent_comment.id }}" class="text-decoration-none d-block mb-1">
-                                                                <i class="bi bi-arrow-90deg-up"></i> In response to {% if reply.parent_comment.user %}{{ reply.parent_comment.user.username }}{% elif reply.parent_comment.client %}{{ reply.parent_comment.client.name }}{% else %}Anonymous{% endif %}
-                                                            </a>
-                                                        {% endif %}
-                                                        <span class="comment-user">
-                                                            {% if reply.user %}{{ reply.user.username }}{% elif reply.client %}{{ reply.client.name }}{% else %}Anonymous{% endif %}
-                                                        </span>
-                                                        <span class="comment-meta">· {{ reply.created_at|timesince }} ago</span>
-                                                        <span class="comment-badge {% if reply.is_public %}badge-public{% else %}badge-private{% endif %}">
-                                                            {% if reply.is_public %}Public{% else %}Private{% endif %}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <div class="comment-content">
-                                                    <p>{{ reply.content }}</p>
-                                                </div>
-                                            </div>
-                                        {% endif %}
-                                    {% endfor %}
-                                </div>
-                            </div>
-                        {% endif %}
-                        
-                        <!-- Reply Form -->
-                        <div class="reply-form mt-3" style="display: none;" data-comment-id="{{ comment.id }}">
-                            <div class="d-flex align-items-start">
-                                <div class="user-avatar bg-info">
-                                    {{ request.user.username|slice:":1"|upper }}
-                                </div>
-                                <div class="ms-3 flex-grow-1">
-                                    <textarea class="form-control reply-textarea" rows="2" placeholder="Write a reply..."></textarea>
-                                    <div class="d-flex justify-content-between mt-2">
-                                        <button class="btn btn-sm btn-outline-secondary cancel-reply-button">Cancel</button>
-                                        <button class="btn btn-sm btn-primary post-reply-button">Post Reply</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                {% elif request.user.is_authenticated and request.user.role == 'employee' and comment.is_public %}
-                    <div class="comment" id="comment-{{ comment.id }}">
-                        <div class="comment-header">
-                            <div class="user-avatar bg-primary">
-                                {% if comment.user %}{{ comment.user.username|slice:":1"|upper }}{% elif comment.client %}{{ comment.client.name|slice:":1"|upper }}{% else %}?{% endif %}
-                            </div>
-                            <div class="ms-3">
-                                <span class="comment-user">
-                                    {% if comment.user %}{{ comment.user.username }}{% elif comment.client %}{{ comment.client.name }}{% else %}Anonymous{% endif %}
-                                </span>
-                                <span class="comment-meta">· {{ comment.created_at|timesince }} ago</span>
-                                <span class="comment-badge {% if comment.is_public %}badge-public{% else %}badge-private{% endif %}">
-                                    {% if comment.is_public %}Public{% else %}Private{% endif %}
-                                </span>
-                            </div>
-                        </div>
-                        
-                        <div class="comment-content">
-                            <p>{{ comment.content }}</p>
-                        </div>
-                        
-                        <div class="comment-actions">
-                            <div class="comment-action reply-button">
-                                <i class="bi bi-reply"></i> Reply
-                            </div>
-                            <div class="comment-action">
-                                <i class="bi bi-hand-thumbs-up"></i> Like (0)
-                            </div>
-                        </div>
-                        
-                        <!-- Replies Section -->
-                        {% if comment.replies.all %}
-                            <div class="replies-container mt-3">
-                                <a class="replies-toggle" data-bs-toggle="collapse" href="#replies-{{ comment.id }}" role="button" aria-expanded="false" aria-controls="replies-{{ comment.id }}">
-                                    <i class="bi bi-chevron-right"></i> {{ comment.replies.count }} Repl{{ comment.replies.count|pluralize:"y,ies" }}
-                                </a>
-                                <div class="collapse mt-2" id="replies-{{ comment.id }}">
-                                    {% for reply in comment.replies.all %}
-                                        {% if request.user.is_authenticated and request.user.role == 'admin' or request.user.is_authenticated and request.user.role == 'employee' and reply.is_public %}
-                                            <div class="comment reply-comment">
-                                                <div class="comment-header">
-                                                    <div class="user-avatar bg-secondary">
-                                                        {% if reply.user %}{{ reply.user.username|slice:":1"|upper }}{% elif reply.client %}{{ reply.client.name|slice:":1"|upper }}{% else %}?{% endif %}
-                                                    </div>
-                                                    <div class="ms-3">
-                                                        {% if reply.parent_comment %}
-                                                            <a href="#comment-{{ reply.parent_comment.id }}" class="text-decoration-none d-block mb-1">
-                                                                <i class="bi bi-arrow-90deg-up"></i> In response to {% if reply.parent_comment.user %}{{ reply.parent_comment.user.username }}{% elif reply.parent_comment.client %}{{ reply.parent_comment.client.name }}{% else %}Anonymous{% endif %}
-                                                            </a>
-                                                        {% endif %}
-                                                        <span class="comment-user">
-                                                            {% if reply.user %}{{ reply.user.username }}{% elif reply.client %}{{ reply.client.name }}{% else %}Anonymous{% endif %}
-                                                        </span>
-                                                        <span class="comment-meta">· {{ reply.created_at|timesince }} ago</span>
-                                                        <span class="comment-badge {% if reply.is_public %}badge-public{% else %}badge-private{% endif %}">
-                                                            {% if reply.is_public %}Public{% else %}Private{% endif %}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <div class="comment-content">
-                                                    <p>{{ reply.content }}</p>
-                                                </div>
-                                            </div>
-                                        {% endif %}
-                                    {% endfor %}
-                                </div>
-                            </div>
-                        {% endif %}
-                        
-                        <!-- Reply Form -->
-                        <div class="reply-form mt-3" style="display: none;" data-comment-id="{{ comment.id }}">
-                            <div class="d-flex align-items-start">
-                                <div class="user-avatar bg-info">
-                                    {{ request.user.username|slice:":1"|upper }}
-                                </div>
-                                <div class="ms-3 flex-grow-1">
-                                    <textarea class="form-control reply-textarea" rows="2" placeholder="Write a reply..."></textarea>
-                                    <div class="d-flex justify-content-between mt-2">
-                                        <button class="btn btn-sm btn-outline-secondary cancel-reply-button">Cancel</button>
-                                        <button class="btn btn-sm btn-primary post-reply-button">Post Reply</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                {% endif %}
+            {% for comment in comments %}
+                {% include 'partials/comment_item.html' with comment=comment %}
             {% empty %}
                 <p class="text-muted">No comments yet.</p>
             {% endfor %}
@@ -221,21 +51,7 @@
                     <textarea class="form-control" id="addCommentTextarea" rows="3" placeholder="Add a comment, @mention people..."></textarea>
                     <div class="character-count mt-1">Max length: {{ system_settings.comments_length }} characters</div>
                     
-                    <div class="d-flex justify-content-between align-items-center mt-3">
-                        <div class="visibility-toggle">
-                            {% if system_settings.public_comments_interaction and system_settings.private_comments_interaction %}
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="commentVisibilityToggle" checked>
-                                    <label class="form-check-label" for="commentVisibilityToggle">Public Comment</label>
-                                </div>
-                                <span class="badge bg-info public-badge-display">Public</span>
-                            {% elif system_settings.public_comments_interaction %}
-                                <span class="badge bg-info">Public Only</span>
-                            {% else %}
-                                <span class="badge bg-warning">Private Only</span>
-                            {% endif %}
-                        </div>
-                        
+                    <div class="d-flex justify-content-end align-items-center mt-3">
                         <button class="btn btn-primary add-comment-button">Add Comment</button>
                     </div>
                 </div>
@@ -384,19 +200,5 @@
             });
         }
         
-        // Public/private toggle
-        const visibilityToggle = document.getElementById('commentVisibilityToggle');
-        if (visibilityToggle) {
-            visibilityToggle.addEventListener('change', function() {
-                const badge = document.querySelector('.public-badge-display');
-
-                if (badge) {
-                    badge.textContent = this.checked ? 'Public' : 'Private';
-                    badge.className = this.checked ? 
-                        'badge bg-info public-badge-display' : 
-                        'badge bg-warning public-badge-display';
-                }
-            });
-        }
     });
 </script>

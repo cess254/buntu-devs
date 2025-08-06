@@ -159,19 +159,14 @@ class TicketCommentsForm(forms.ModelForm):
     class Meta:
         model = SystemSetting
         fields = [
-            'enable_ticket_comments', 'public_comments_interaction',
-            'private_comments_interaction', 'comments_length'
+            'enable_ticket_comments', 'comments_length'
         ]
         widgets = {
             'enable_ticket_comments': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'public_comments_interaction': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'private_comments_interaction': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'comments_length': forms.NumberInput(attrs={'class': 'form-control'}),
         }
         labels = {
             'enable_ticket_comments': 'Enable Ticket Comments',
-            'public_comments_interaction': 'Public Comments Interaction',
-            'private_comments_interaction': 'Private Comments Interaction',
             'comments_length': 'Comments Length',
         }
 

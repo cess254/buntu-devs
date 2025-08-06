@@ -259,8 +259,6 @@ class SystemSetting(models.Model):
 
     # Ticket Comment Settings
     enable_ticket_comments = models.BooleanField(default=True)
-    public_comments_interaction = models.BooleanField(default=True)
-    private_comments_interaction = models.BooleanField(default=False)
     comments_length = models.IntegerField(default=500)
 
     def __str__(self):
@@ -272,7 +270,6 @@ class Comment(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True)
     client = models.ForeignKey(Client, on_delete=models.CASCADE, null=True, blank=True)
     content = models.TextField()
-    is_public = models.BooleanField(default=True) # New field to determine if comment is public or private
     parent_comment = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies') # New field for nested comments
     created_at = models.DateTimeField(auto_now_add=True)
 
