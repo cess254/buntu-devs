@@ -12,18 +12,6 @@
 
 <body class="bg-light d-flex">
 
-  <!-- Toast Messages -->
-  {% if messages %}
-    <div class="toast-messages position-fixed top-0 start-50 translate-middle-x mt-3 z-1050" style="min-width: 300px;">
-      {% for message in messages %}
-        <div class="alert alert-success alert-dismissible fade show shadow" role="alert">
-          {{ message }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-
   <!-- Sidebar -->
   <aside class="sidebar d-flex flex-column flex-shrink-0 p-3 vh-100 position-fixed" id="sidebar">
     <div class="d-flex align-items-center justify-content-between mb-4">

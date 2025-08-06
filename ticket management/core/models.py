@@ -273,6 +273,7 @@ class Comment(models.Model):
     client = models.ForeignKey(Client, on_delete=models.CASCADE, null=True, blank=True)
     content = models.TextField()
     is_public = models.BooleanField(default=True) # New field to determine if comment is public or private
+    parent_comment = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies') # New field for nested comments
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

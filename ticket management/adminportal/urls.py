@@ -27,6 +27,7 @@ urlpatterns = [
     path('tickets/update/', views.update_ticket, name='update_ticket'),
     path('tickets/reassign/', views.reassign_ticket, name='reassign_ticket'),
     path('tickets/assign/', views.assign_ticket, name='assign_ticket'),
+    path('tickets/add-comment/', views.add_comment_ajax, name='add_comment_ajax'), # New URL for adding comments/replies via AJAX
     
     path('tickets/bulk-delete/', views.bulk_delete_tickets, name='bulk_delete_tickets'),
     path('tickets/bulk-assign/', views.bulk_assign_tickets, name='bulk_assign_tickets'),

@@ -1422,6 +1422,51 @@ def comment_templates_view(request):
     }
     return render(request, 'adminportal/comment_templates.html', context)
 
+@user_passes_test(is_admin)
+@require_POST
+def add_comment_ajax(request):
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        try:
+            data = json.loads(request.body)
+            ticket_id = data.get('ticket_id')
+            content = data.get('content')
+            parent_comment_id = data.get('parent_comment_id')
+            is_public = data.get('is_public', False) # Default to False if not provided
+
+            if not all([ticket_id, content]):
+                return JsonResponse({'success': False, 'message': 'Missing ticket ID or comment content.'}, status=400)
+
+            ticket = get_object_or_404(Ticket, id=ticket_id)
+            parent_comment = None
+            if parent_comment_id:
+                parent_comment = get_object_or_404(Comment, id=parent_comment_id)
+
+            comment = Comment(
+                ticket=ticket,
+                content=content,
+                parent_comment=parent_comment,
+                is_public=is_public,
+                user=request.user # Assign the current user as the comment creator
+            )
+            comment.save()
+            messages.success(request, "Comment added successfully!")
+            return JsonResponse({'success': True})
+
+        except json.JSONDecodeError:
+            messages.error(request, "Invalid JSON format.")
+            return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+        except Ticket.DoesNotExist:
+            messages.error(request, "Ticket does not exist.")
+            return JsonResponse({'success': False, 'message': 'Ticket not found.'}, status=404)
+        except Comment.DoesNotExist:
+            messages.error(request, "Parent comment not found.")
+            return JsonResponse({'success': False, 'message': 'Parent comment not found.'}, status=404)
+        except Exception as e:
+            messages.error(request, f"An error occurred: {str(e)}")
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    messages.error(request, "Invalid request method or not an AJAX request.")
+    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
+
 
 def get_users_json(request):
     users = User.objects.all().values('id', 'username', 'role')
