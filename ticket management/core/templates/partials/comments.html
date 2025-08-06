@@ -36,7 +36,7 @@
         <div class="comments-list mt-3">
             {% for comment in ticket.comments.all %}
                 {% if request.user.is_authenticated and request.user.role == 'admin' %}
-                    <div class="comment">
+                    <div class="comment" id="comment-{{ comment.id }}">
                         <div class="comment-header">
                             <div class="user-avatar bg-primary">
                                 {% if comment.user %}{{ comment.user.username|slice:":1"|upper }}{% elif comment.client %}{{ comment.client.name|slice:":1"|upper }}{% else %}?{% endif %}
@@ -63,9 +63,6 @@
                             <div class="comment-action">
                                 <i class="bi bi-hand-thumbs-up"></i> Like (0)
                             </div>
-                            <div class="comment-action">
-                                <i class="bi bi-flag"></i> Flag
-                            </div>
                         </div>
                         
                         <!-- Replies Section -->
@@ -83,6 +80,11 @@
                                                         {% if reply.user %}{{ reply.user.username|slice:":1"|upper }}{% elif reply.client %}{{ reply.client.name|slice:":1"|upper }}{% else %}?{% endif %}
                                                     </div>
                                                     <div class="ms-3">
+                                                        {% if reply.parent_comment %}
+                                                            <a href="#comment-{{ reply.parent_comment.id }}" class="text-decoration-none d-block mb-1">
+                                                                <i class="bi bi-arrow-90deg-up"></i> In response to {% if reply.parent_comment.user %}{{ reply.parent_comment.user.username }}{% elif reply.parent_comment.client %}{{ reply.parent_comment.client.name }}{% else %}Anonymous{% endif %}
+                                                            </a>
+                                                        {% endif %}
                                                         <span class="comment-user">
                                                             {% if reply.user %}{{ reply.user.username }}{% elif reply.client %}{{ reply.client.name }}{% else %}Anonymous{% endif %}
                                                         </span>
@@ -119,7 +121,7 @@
                         </div>
                     </div>
                 {% elif request.user.is_authenticated and request.user.role == 'employee' and comment.is_public %}
-                    <div class="comment">
+                    <div class="comment" id="comment-{{ comment.id }}">
                         <div class="comment-header">
                             <div class="user-avatar bg-primary">
                                 {% if comment.user %}{{ comment.user.username|slice:":1"|upper }}{% elif comment.client %}{{ comment.client.name|slice:":1"|upper }}{% else %}?{% endif %}
@@ -146,9 +148,6 @@
                             <div class="comment-action">
                                 <i class="bi bi-hand-thumbs-up"></i> Like (0)
                             </div>
-                            <div class="comment-action">
-                                <i class="bi bi-flag"></i> Flag
-                            </div>
                         </div>
                         
                         <!-- Replies Section -->
@@ -166,6 +165,11 @@
                                                         {% if reply.user %}{{ reply.user.username|slice:":1"|upper }}{% elif reply.client %}{{ reply.client.name|slice:":1"|upper }}{% else %}?{% endif %}
                                                     </div>
                                                     <div class="ms-3">
+                                                        {% if reply.parent_comment %}
+                                                            <a href="#comment-{{ reply.parent_comment.id }}" class="text-decoration-none d-block mb-1">
+                                                                <i class="bi bi-arrow-90deg-up"></i> In response to {% if reply.parent_comment.user %}{{ reply.parent_comment.user.username }}{% elif reply.parent_comment.client %}{{ reply.parent_comment.client.name }}{% else %}Anonymous{% endif %}
+                                                            </a>
+                                                        {% endif %}
                                                         <span class="comment-user">
                                                             {% if reply.user %}{{ reply.user.username }}{% elif reply.client %}{{ reply.client.name }}{% else %}Anonymous{% endif %}
                                                         </span>
@@ -385,6 +389,7 @@
         if (visibilityToggle) {
             visibilityToggle.addEventListener('change', function() {
                 const badge = document.querySelector('.public-badge-display');
+
                 if (badge) {
                     badge.textContent = this.checked ? 'Public' : 'Private';
                     badge.className = this.checked ? 

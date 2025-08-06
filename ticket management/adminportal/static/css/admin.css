@@ -254,6 +254,10 @@ body {
   overflow-x: hidden; /* Prevent horizontal scrolling */
 }
 
+body.has-toast-messages {
+  padding-top: 70px; /* Adjust based on the height of your toast messages */
+}
+
 /* Main content shift when sidebar collapses */
 #mainContent {
   margin-left: 240px; /* Initial margin for expanded sidebar */
@@ -457,6 +461,17 @@ body {
 .navbar {
   border-bottom: none; /* Remove default border */
   box-shadow: var(--card-shadow); /* Subtle shadow */
+}
+
+.toast-messages {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100 !important; /* Ensure it's above everything else, including modals (1050) and sidebars (1040) */
+  width: 100%; /* Ensure it spans the full width */
+  padding-top: 15px; /* Add some padding from the top */
+  box-sizing: border-box; /* Include padding in the width */
 }
 
 .toast-messages .alert {

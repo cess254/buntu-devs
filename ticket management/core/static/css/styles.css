@@ -710,6 +710,31 @@ body.modal-open {
 
 /* Custom icon colors for employee cards */
 .icon-employee-total-employees { color: #0d6efd !important; } /* Blue */
+
+/* Styles for comment replies link */
+.comment-header .ms-3 {
+    flex-grow: 1; /* Allow it to take available space */
+    min-width: 0; /* Allow content to shrink if needed */
+}
+
+.comment-header .ms-3 a {
+    font-size: 0.85rem; /* Slightly smaller font for the link */
+    color: var(--primary-color); /* Use primary color for the link */
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 5px; /* Space between icon and text */
+}
+
+.comment-header .ms-3 a:hover {
+    color: var(--primary-dark);
+    text-decoration: underline;
+}
+
+.comment-header .ms-3 a i {
+    font-size: 0.9rem; /* Adjust icon size */
+    color: var(--primary-color); /* Ensure icon color matches link */
+}
 .icon-employee-total-tickets { color: #28a745 !important; } /* Green */
 .icon-employee-avg-tickets { color: #17a2b8 !important; } /* Cyan */
 .icon-employee-top-performer { color: #ffc107 !important; } /* Yellow */
