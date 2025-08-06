@@ -2,6 +2,10 @@
 {% load static %}
 {% load comment_filters %}
 
+{% block head %}
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
 {% block content %}
 <div class="container-fluid mt-4">
   <div class="row">

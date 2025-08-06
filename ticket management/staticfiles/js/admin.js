@@ -152,17 +152,48 @@ document.addEventListener('DOMContentLoaded', () => {
     new bootstrap.Alert(alert);
   });
 
-  // Handle settings page tab activation based on URL hash
-  const settingsList = document.getElementById('settingsList');
-  if (settingsList) {
-    const hash = window.location.hash;
-    if (hash) {
-      const targetTab = settingsList.querySelector(`a[href="${hash}"]`);
-      if (targetTab) {
-        const bsTab = new bootstrap.Tab(targetTab);
-        bsTab.show();
+  // Custom tab activation logic for settings page
+  const settingsNavLinks = document.querySelectorAll('#settingsList .list-group-item-action');
+  const tabPanes = document.querySelectorAll('#nav-tabContent .tab-pane');
+
+  settingsNavLinks.forEach(link => {
+    link.addEventListener('click', function(event) {
+      event.preventDefault(); // Prevent default link behavior
+
+      // Remove active/show from all links and panes
+      settingsNavLinks.forEach(nav => nav.classList.remove('active'));
+      tabPanes.forEach(pane => pane.classList.remove('show', 'active'));
+
+      // Add active to clicked link
+      this.classList.add('active');
+
+      // Get target pane ID from href
+      const targetId = this.getAttribute('href');
+      const targetPane = document.querySelector(targetId);
+
+      // Add active/show to target pane
+      if (targetPane) {
+        targetPane.classList.add('show', 'active');
       }
+
+      // Update URL hash without reloading
+      history.pushState(null, '', targetId);
+    });
+  });
+
+  // Initial tab activation based on URL hash or default to first tab
+  const initialHash = window.location.hash;
+  if (initialHash) {
+    const targetTabLink = document.querySelector(`#settingsList a[href="${initialHash}"]`);
+    if (targetTabLink) {
+      targetTabLink.click(); // Simulate click to activate
+    } else {
+      // If hash doesn't match any tab, default to system settings
+      document.getElementById('system-settings-list').click();
     }
+  } else {
+    // Default to system settings if no hash
+    document.getElementById('system-settings-list').click();
   }
 });
 
@@ -617,74 +648,146 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 });
+const ticketConfigPane = document.getElementById('ticket-config'); // The parent for delegation
+const ticketConfigFormContainer = document.getElementById('ticketConfigFormContainer');
+const ticketConfigForm = document.getElementById('ticketConfigForm');
+const cancelProfileBtn = document.getElementById('cancelProfileBtn');
+const noProfilesMessage = document.getElementById('noProfilesMessage');
+const formTitle = document.getElementById('formTitle');
+const profileIdInput = document.getElementById('profileIdInput');
+const ticketProfilesList = document.getElementById('ticketConfigProfilesList');
+const activeTicketConfigDisplay = document.getElementById('activeTicketConfigDisplay');
 
-// Bulk Actions for Tickets
-document.addEventListener('DOMContentLoaded', function() {
-  const selectAllCheckbox = document.getElementById('select-all-tickets');
-  const ticketCheckboxes = document.querySelectorAll('.ticket-checkbox');
-  const selectedTicketsCountSpan = document.getElementById('selected-tickets-count');
-  const bulkActionSelect = document.getElementById('bulk-action-select');
-  const bulkActionGoButton = document.getElementById('bulk-action-go');
+// Function to reset form fields
+function resetForm() {
+    ticketConfigForm.reset();
+    profileIdInput.value = '';
+    formTitle.textContent = 'Add New Ticket Configuration Profile';
+    // Reset color inputs to default values if needed
+    ticketConfigForm.querySelector('[name="pending_color"]').value = "#FFA500";
+    ticketConfigForm.querySelector('[name="pending_approval_color"]').value = "#ADD8E6";
+    ticketConfigForm.querySelector('[name="completed_color"]').value = "#008000";
+    ticketConfigForm.querySelector('[name="rejected_color"]').value = "#FF0000";
+}
 
-  function updateSelectedCount() {
-    const checkedCheckboxes = document.querySelectorAll('.ticket-checkbox:checked');
-    const totalTickets = document.querySelectorAll('.ticket-checkbox').length; // Get total tickets
-    selectedTicketsCountSpan.textContent = `${checkedCheckboxes.length} of ${totalTickets} selected`;
-    bulkActionGoButton.disabled = checkedCheckboxes.length === 0 || bulkActionSelect.value === '';
-  }
-
-  if (selectAllCheckbox) {
-    selectAllCheckbox.addEventListener('change', function() {
-      ticketCheckboxes.forEach(checkbox => {
-        checkbox.checked = this.checked;
-      });
-      updateSelectedCount();
-    });
-  }
-
-  ticketCheckboxes.forEach(checkbox => {
-    checkbox.addEventListener('change', function() {
-      if (!this.checked) {
-        selectAllCheckbox.checked = false;
-      } else {
-        const allChecked = Array.from(ticketCheckboxes).every(cb => cb.checked);
-        selectAllCheckbox.checked = allChecked;
-      }
-      updateSelectedCount();
-    });
-  });
-
-  if (bulkActionSelect) {
-    bulkActionSelect.addEventListener('change', updateSelectedCount);
-  }
-
-  // Initial update on page load
-  updateSelectedCount();
-
-  // Handle "Go" button click for bulk actions
-  if (bulkActionGoButton) {
-    bulkActionGoButton.addEventListener('click', function(e) {
-      e.preventDefault();
-      const selectedAction = bulkActionSelect.value;
-      const selectedIds = Array.from(document.querySelectorAll('.ticket-checkbox:checked')).map(cb => cb.value);
-
-      if (selectedIds.length === 0) {
-        alert('No tickets selected.');
-        return;
-      }
-
-      if (selectedAction === 'delete') {
-        if (confirm(`Are you sure you want to delete ${selectedIds.length} selected tickets?`)) {
-          // Implement actual deletion logic here (e.g., fetch API call)
-          console.log('Deleting tickets:', selectedIds);
-          // For now, just a placeholder. In a real app, you'd send an AJAX request.
-          alert('Deletion functionality to be implemented.');
-          // After successful deletion, refresh the page or remove rows
-          // window.location.reload(); 
+// Use event delegation on the ticketConfigPane
+if (ticketConfigPane) {
+    ticketConfigPane.addEventListener('click', function(event) {
+        // Handle Add New Profile button click
+        if (event.target.closest('#addNewProfileBtn')) {
+            event.preventDefault(); // Prevent default if it's a button
+            if (noProfilesMessage) {
+                noProfilesMessage.style.display = 'none';
+            }
+            ticketProfilesList.style.display = 'none'; // Hide the list of profiles
+            ticketConfigFormContainer.style.display = 'block';
+            resetForm();
         }
-      } else {
-        alert('Please select a bulk action.');
-      }
+
+        // Handle Edit Profile button clicks
+        const editButton = event.target.closest('.edit-profile-btn');
+        if (editButton) {
+            event.preventDefault(); // Prevent default if it's a button
+            const profileId = editButton.getAttribute('data-profile-id');
+            const profileName = editButton.getAttribute('data-profile-name');
+            const defaultPriority = editButton.getAttribute('data-default-priority');
+            const defaultStatus = editButton.getAttribute('data-default-status');
+            const autoAssignmentRules = editButton.getAttribute('data-auto-assignment-rules');
+            const automaticReassignmentSettings = editButton.getAttribute('data-automatic-reassignment-settings');
+            const isActive = editButton.getAttribute('data-is-active') === 'True';
+            const pendingColor = editButton.getAttribute('data-pending-color');
+            const pendingApprovalColor = editButton.getAttribute('data-pending-approval-color');
+            const completedColor = editButton.getAttribute('data-completed-color');
+            const rejectedColor = editButton.getAttribute('data-rejected-color');
+
+            formTitle.textContent = 'Edit Ticket Configuration Profile: ' + profileName;
+            profileIdInput.value = profileId;
+            ticketConfigForm.querySelector('[name="name"]').value = profileName;
+            ticketConfigForm.querySelector('[name="default_priority"]').value = defaultPriority;
+            ticketConfigForm.querySelector('[name="default_status"]').value = defaultStatus;
+            ticketConfigForm.querySelector('[name="auto_assignment_rules"]').value = autoAssignmentRules;
+            ticketConfigForm.querySelector('[name="automatic_reassignment_settings"]').value = automaticReassignmentSettings;
+            ticketConfigForm.querySelector('[name="is_active"]').checked = isActive;
+            ticketConfigForm.querySelector('[name="pending_color"]').value = pendingColor;
+            ticketConfigForm.querySelector('[name="pending_approval_color"]').value = pendingApprovalColor;
+            ticketConfigForm.querySelector('[name="completed_color"]').value = completedColor;
+            ticketConfigForm.querySelector('[name="rejected_color"]').value = rejectedColor;
+
+            if (noProfilesMessage) {
+                noProfilesMessage.style.display = 'none';
+            }
+            ticketProfilesList.style.display = 'none';
+            ticketConfigFormContainer.style.display = 'block';
+        }
     });
-  }
+}
+
+// Hide form when cancel button is clicked
+cancelProfileBtn.addEventListener('click', function() {
+    ticketConfigFormContainer.style.display = 'none';
+    ticketProfilesList.style.display = 'block'; // Show the list of profiles again
+    activeTicketConfigDisplay.style.display = 'block'; // Show active config display
+    if (noProfilesMessage && ticketProfilesList.children.length === 1) { // Only the "no profiles" message
+        noProfilesMessage.style.display = 'block';
+    }
+});
+
+// Modify event delegation for ticketConfigPane to hide active config display when editing/adding
+if (ticketConfigPane) {
+    ticketConfigPane.addEventListener('click', function(event) {
+        // Handle Add New Profile button click
+        if (event.target.closest('#addNewProfileBtn')) {
+            event.preventDefault();
+            if (noProfilesMessage) {
+                noProfilesMessage.style.display = 'none';
+            }
+            ticketProfilesList.style.display = 'none';
+            ticketConfigFormContainer.style.display = 'block';
+            activeTicketConfigDisplay.style.display = 'none'; // Hide active config display
+            resetForm();
+        }
+
+        // Handle Edit Profile button clicks
+        const editButton = event.target.closest('.edit-profile-btn');
+        if (editButton) {
+            event.preventDefault();
+            const profileId = editButton.getAttribute('data-profile-id');
+            const profileName = editButton.getAttribute('data-profile-name');
+            const defaultPriority = editButton.getAttribute('data-default-priority');
+            const defaultStatus = editButton.getAttribute('data-default-status');
+            const autoAssignmentRules = editButton.getAttribute('data-auto-assignment-rules');
+            const automaticReassignmentSettings = editButton.getAttribute('data-automatic-reassignment-settings');
+            const isActive = editButton.getAttribute('data-is-active') === 'True';
+            const pendingColor = editButton.getAttribute('data-pending-color');
+            const pendingApprovalColor = editButton.getAttribute('data-pending-approval-color');
+            const completedColor = editButton.getAttribute('data-completed-color');
+            const rejectedColor = editButton.getAttribute('data-rejected-color');
+
+            formTitle.textContent = 'Edit Ticket Configuration Profile: ' + profileName;
+            profileIdInput.value = profileId;
+            ticketConfigForm.querySelector('[name="name"]').value = profileName;
+            ticketConfigForm.querySelector('[name="default_priority"]').value = defaultPriority;
+            ticketConfigForm.querySelector('[name="default_status"]').value = defaultStatus;
+            ticketConfigForm.querySelector('[name="auto_assignment_rules"]').value = autoAssignmentRules;
+            ticketConfigForm.querySelector('[name="automatic_reassignment_settings"]').value = automaticReassignmentSettings;
+            ticketConfigForm.querySelector('[name="is_active"]').checked = isActive;
+            ticketConfigForm.querySelector('[name="pending_color"]').value = pendingColor;
+            ticketConfigForm.querySelector('[name="pending_approval_color"]').value = pendingApprovalColor;
+            ticketConfigForm.querySelector('[name="completed_color"]').value = completedColor;
+            ticketConfigForm.querySelector('[name="rejected_color"]').value = rejectedColor;
+
+            if (noProfilesMessage) {
+                noProfilesMessage.style.display = 'none';
+            }
+            ticketProfilesList.style.display = 'none';
+            ticketConfigFormContainer.style.display = 'block';
+            activeTicketConfigDisplay.style.display = 'none'; // Hide active config display
+        }
+    });
+}
+
+// Handle form submission (for both add and edit)
+ticketConfigForm.addEventListener('submit', function(event) {
+    // This will be handled by Django's form submission, no extra JS needed here for submission.
+    // The page will reload and display updated profiles.
 });
