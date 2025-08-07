@@ -1,6 +1,6 @@
 {% load comment_filters %}
 
-<div class="comment {% if comment.parent_comment %}reply-comment{% endif %}" id="comment-{{ comment.id }}">
+<div class="comment {% if comment.parent_comment %}reply{% endif %}" id="comment-{{ comment.id }}">
     <div class="comment-header">
         <div class="user-avatar {% if comment.parent_comment %}bg-secondary{% else %}bg-primary{% endif %}">
             {% if comment.user %}{{ comment.user.username|slice:":1"|upper }}{% elif comment.client %}{{ comment.client.name|slice:":1"|upper }}{% else %}?{% endif %}
@@ -15,6 +15,15 @@
                 {% if comment.user %}{{ comment.user.username }}{% elif comment.client %}{{ comment.client.name }}{% else %}Anonymous{% endif %}
             </span>
             <span class="comment-meta">· {{ comment.created_at|timesince }} ago</span>
+            {% if request.user.is_authenticated and request.user.role == 'admin' %}
+                <span class="comment-action pin-comment-button ms-2" data-comment-id="{{ comment.id }}" data-is-pinned="{{ comment.is_pinned|lower }}">
+                    {% if comment.is_pinned %}
+                        <i class="bi bi-pin-fill text-primary"></i>
+                    {% else %}
+                        <i class="bi bi-pin"></i>
+                    {% endif %}
+                </span>
+            {% endif %}
         </div>
     </div>
     
@@ -22,12 +31,25 @@
         <p>{{ comment.content }}</p>
     </div>
     
-    <div class="comment-actions">
-        <div class="comment-action reply-button" data-comment-id="{{ comment.id }}">
+    <div class="comment-actions d-flex align-items-center mt-2">
+        <div class="comment-action reply-button me-3" data-comment-id="{{ comment.id }}">
             <i class="bi bi-reply"></i> Reply
         </div>
-        <div class="comment-action">
-            <i class="bi bi-hand-thumbs-up"></i> Like (0)
+        <div class="comment-action like-button me-3" data-comment-id="{{ comment.id }}">
+            {% if request.user in comment.likes.all %}
+                <i class="bi bi-hand-thumbs-up-fill text-primary"></i>
+            {% else %}
+                <i class="bi bi-hand-thumbs-up"></i>
+            {% endif %}
+            Like (<span class="like-count">{{ comment.likes.count }}</span>)
+        </div>
+        <div class="comment-action bookmark-button" data-comment-id="{{ comment.id }}">
+            {% if request.user in comment.bookmarked_by.all %}
+                <i class="bi bi-bookmark-fill text-primary"></i>
+            {% else %}
+                <i class="bi bi-bookmark"></i>
+            {% endif %}
+            Bookmark
         </div>
     </div>
     
@@ -46,13 +68,4 @@
             </div>
         </div>
     </div>
-
-    <!-- Nested Replies -->
-    {% if comment.replies.all %}
-        <div class="replies mt-3">
-            {% for reply in comment.replies.all|dictsort:"created_at" %}
-                {% include 'partials/comment_item.html' with comment=reply %}
-            {% endfor %}
-        </div>
-    {% endif %}
 </div>

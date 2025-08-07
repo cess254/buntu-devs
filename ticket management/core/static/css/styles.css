@@ -735,6 +735,59 @@ body.modal-open {
     font-size: 0.9rem; /* Adjust icon size */
     color: var(--primary-color); /* Ensure icon color matches link */
 }
+
+/* Styles for comment actions and replies toggle */
+.comment-actions {
+    display: flex;
+    align-items: center;
+    margin-top: 0.5rem; /* Space below comment content */
+}
+
+.comment-action {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--text-medium);
+    font-size: 0.9rem;
+    margin-right: 1rem; /* Space between actions */
+    transition: color 0.2s ease;
+}
+
+.comment-action:hover {
+    color: var(--primary-color);
+}
+
+.comment-action i {
+    margin-right: 0.3rem;
+    font-size: 1rem;
+}
+
+.replies-toggle summary {
+    list-style: none; /* Remove default marker */
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+}
+
+.replies-toggle summary::-webkit-details-marker {
+    display: none; /* Hide default marker in Webkit browsers */
+}
+
+.replies-toggle .arrow-icon {
+    transition: transform 0.2s ease;
+    display: flex; /* Ensure flex for centering SVG */
+    align-items: center;
+    justify-content: center;
+}
+
+.replies-toggle[open] .arrow-icon {
+    transform: rotate(90deg); /* Rotate arrow when open */
+}
+
+.replies-toggle .replies {
+    margin-left: 0; /* Reset margin for nested replies container */
+}
+
 .icon-employee-total-tickets { color: #28a745 !important; } /* Green */
 .icon-employee-avg-tickets { color: #17a2b8 !important; } /* Cyan */
 .icon-employee-top-performer { color: #ffc107 !important; } /* Yellow */

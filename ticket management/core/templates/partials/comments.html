@@ -1,25 +1,4 @@
 {% load comment_filters %}
-<style>
-    /* Add this CSS to your stylesheet */
-    .reply-comment {
-        position: relative;
-        margin-left: 40px;
-        padding: 15px;
-        background-color: #f9fafc;
-        border-radius: 8px;
-        border-left: 3px solid #dee2e6;
-    }
-    
-    .reply-comment::before {
-        content: "";
-        position: absolute;
-        left: -25px;
-        top: 20px;
-        width: 20px;
-        height: 2px;
-        background: #dee2e6;
-    }
-</style>
 
 <div class="comments-section mt-4">
     <details open>
@@ -199,6 +178,40 @@
                 textarea.value = '';
             });
         }
+
+        // Pin/Unpin comment functionality
+        const pinCommentButtons = document.querySelectorAll('.pin-comment-button');
+        pinCommentButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const commentId = this.dataset.commentId;
+                const isPinned = this.dataset.isPinned === 'true'; // Convert string to boolean
+                
+                fetch("{% url 'adminportal:toggle_pin_comment_ajax' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        comment_id: commentId,
+                        is_pinned: !isPinned // Toggle the pin status
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload(); // Reload to reflect the pinned status and reorder
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while pinning/unpinning the comment.');
+                });
+            });
+        });
         
     });
 </script>

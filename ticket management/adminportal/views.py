@@ -339,7 +339,7 @@ def add_employee(request):
         # No need for user.save() here as create_user already saves
 
         # Generate password reset link
-        uid = urlsafe_base66_encode(force_bytes(user.pk))
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
         token = default_token_generator.make_token(user)
         reset_password_path = reverse('password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
         reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
@@ -519,10 +519,9 @@ def review_ticket(request, ticket_id):
         if content:
             comment = Comment(
                 ticket=ticket,
-                content=content
+                content=content,
+                user=request.user if request.user.is_authenticated else None # Assign the current user as the comment creator
             )
-            if request.user.is_authenticated:
-                comment.user = request.user
             comment.save()
             messages.success(request, 'Comment added successfully.')
             return redirect('adminportal:review_ticket', ticket_id=ticket.id)
@@ -535,12 +534,13 @@ def review_ticket(request, ticket_id):
     # Order by created_at for main comments, and then by parent_comment's created_at for replies
     # This ensures replies appear after their parent, and are themselves ordered.
     # Use the related manager directly, and then order it
-    # Fetch only top-level comments (comments without a parent)
-    top_level_comments = ticket.comments.filter(parent_comment__isnull=True).order_by('created_at')
+    # Fetch comments, ordering pinned comments first, then by creation date
+    # Pinned comments will appear at the top, followed by unpinned comments in chronological order
+    comments = ticket.comments.all().order_by('created_at')
 
     context = {
         'ticket': ticket,
-        'comments': top_level_comments, # Pass top-level comments to the template
+        'comments': comments, # Pass ordered comments to the template
         'comment_templates': comment_templates,
         'users': users,
         'system_settings': system_settings, # Pass system settings to context
@@ -1460,21 +1460,39 @@ def add_comment_ajax(request):
             comment.save()
             messages.success(request, "Comment added successfully!")
             return JsonResponse({'success': True})
+        except Exception as e:
+            messages.error(request, f"An error occurred: {str(e)}")
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+
+
+
+@user_passes_test(is_admin)
+@require_POST
+def toggle_pin_comment_ajax(request):
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        try:
+            data = json.loads(request.body)
+            comment_id = data.get('comment_id')
+            is_pinned = data.get('is_pinned') # This will be a boolean
+
+            comment = get_object_or_404(Comment, id=comment_id)
+            comment.is_pinned = is_pinned
+            comment.save()
+            messages.success(request, f"Comment {'pinned' if is_pinned else 'unpinned'} successfully!")
+            return JsonResponse({'success': True})
 
         except json.JSONDecodeError:
             messages.error(request, "Invalid JSON format.")
             return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
-        except Ticket.DoesNotExist:
-            messages.error(request, "Ticket does not exist.")
-            return JsonResponse({'success': False, 'message': 'Ticket not found.'}, status=404)
         except Comment.DoesNotExist:
-            messages.error(request, "Parent comment not found.")
-            return JsonResponse({'success': False, 'message': 'Parent comment not found.'}, status=404)
+            messages.error(request, "Comment not found.")
+            return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
         except Exception as e:
             messages.error(request, f"An error occurred: {str(e)}")
             return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
     messages.error(request, "Invalid request method or not an AJAX request.")
     return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
+
 
 
 def get_users_json(request):

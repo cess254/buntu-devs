@@ -271,6 +271,9 @@ class Comment(models.Model):
     client = models.ForeignKey(Client, on_delete=models.CASCADE, null=True, blank=True)
     content = models.TextField()
     parent_comment = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies') # New field for nested comments
+    is_pinned = models.BooleanField(default=False) # New field for pinning comments
+    bookmarked_by = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='bookmarked_comments', blank=True)
+    likes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='liked_comments', blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -279,6 +282,13 @@ class Comment(models.Model):
         elif self.client:
             return f'Comment by {self.client.name} on {self.ticket.title}'
         return f'Anonymous comment on {self.ticket.title}'
+
+    def get_descendant_count(self):
+        """Recursively counts all replies (direct and indirect) to this comment."""
+        count = self.replies.count()
+        for reply in self.replies.all():
+            count += reply.get_descendant_count()
+        return count
 
 
 class CommentTemplate(models.Model):
