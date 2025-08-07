@@ -103,39 +103,41 @@
 
 <!-- Header Section -->
 <div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-<h4 class="fw-bold mb-1">Tickets Overview</h4>
-<div class="d-flex align-items-center mb-0">
-  <label for="entries-per-page" class="form-label me-2 mb-0">Show</label>
-  <select id="entries-per-page" class="form-select form-select-sm w-auto me-2">
-    <option value="10" {% if tickets.paginator.per_page == 10 %}selected{% endif %}>10</option>
-    <option value="25" {% if tickets.paginator.per_page == 25 %}selected{% endif %}>25</option>
-    <option value="50" {% if tickets.paginator.per_page == 50 %}selected{% endif %}>50</option>
-    <option value="100" {% if tickets.paginator.per_page == 100 %}selected{% endif %}>100</option>
-  </select>
-  <span class="text-muted">entries</span>
-</div>
-  </div>
+  <h4 class="fw-bold mb-1">Tickets Overview</h4>
   <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTicketModal">
     <i class="bi bi-plus-lg me-2"></i> Create New Ticket
   </button>
 </div>
 
-<!-- Bulk Actions Section -->
-<form id="bulk-action-form" method="POST" action="" data-delete-url="{% url 'adminportal:bulk_delete_tickets' %}">
-  {% csrf_token %}
-  <input type="hidden" id="bulkDeleteTicketIds" name="ticket_ids">
-  <div class="d-flex justify-content-start align-items-center mb-3">
-    <label for="bulk-action-select" class="form-label me-2 mb-0">Action:</label>
-    <select id="bulk-action-select" name="action" class="form-select w-auto me-2">
-      <option value="assign" selected>Assign selected</option>
-      <option value="reassign_selected">Reassign selected</option>
-      <option value="delete">Delete selected</option>
+<!-- Top Controls Section -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="d-flex align-items-center">
+    <label for="entries-per-page" class="form-label me-2 mb-0">Show</label>
+    <select id="entries-per-page" class="form-select form-select-sm w-auto me-2">
+      <option value="10" {% if tickets.paginator.per_page == 10 %}selected{% endif %}>10</option>
+      <option value="25" {% if tickets.paginator.per_page == 25 %}selected{% endif %}>25</option>
+      <option value="50" {% if tickets.paginator.per_page == 50 %}selected{% endif %}>50</option>
+      <option value="100" {% if tickets.paginator.per_page == 100 %}selected{% endif %}>100</option>
     </select>
-    <button type="submit" class="btn btn-primary me-2" id="bulk-action-go" disabled>Go</button>
-    <span id="selected-tickets-count" class="text-muted">0 of {{ tickets.paginator.count }} selected</span>
+    <span class="text-muted">entries</span>
   </div>
-</form>
+
+  <form id="bulk-action-form" method="POST" action="" data-delete-url="{% url 'adminportal:bulk_delete_tickets' %}">
+    {% csrf_token %}
+    <input type="hidden" id="bulkDeleteTicketIds" name="ticket_ids">
+    <div class="d-flex align-items-center">
+      <label for="bulk-action-select" class="form-label me-2 mb-0">Action:</label>
+      <select id="bulk-action-select" name="action" class="form-select w-auto me-2">
+        <option value="assign" selected>Assign selected</option>
+        <option value="reassign_selected">Reassign selected</option>
+        <option value="delete">Delete selected</option>
+      </select>
+      <button type="submit" class="btn btn-primary me-2" id="bulk-action-go" disabled>Go</button>
+      <span id="selected-tickets-count" class="text-muted">0 of {{ tickets.paginator.count }} selected</span>
+    </div>
+  </form>
+</div>
+
 <!-- Tickets Table -->
 <div class="table-responsive">
   <table class="table table-hover table-striped">
@@ -650,157 +652,6 @@
 
 
 
-<!-- Create Ticket Modal -->
-<div class="modal fade" id="createTicketModal" tabindex="-1" aria-labelledby="createTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <form method="POST" action="{% url 'adminportal:create_ticket' %}">
-        {% csrf_token %}
-        <div class="modal-header">
-          <h5 class="modal-title" id="createTicketModalLabel">Create New Ticket</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body row g-3">
-          <div class="col-md-6">
-            <label for="title" class="form-label">Title <span class="text-danger">*</span></label>
-            <input type="text" name="title" id="title" class="form-control" required placeholder="Enter ticket title">
-          </div>
-          <div class="col-md-6">
-            <label for="deadline" class="form-label">Deadline</label>
-            <input type="datetime-local" name="deadline" id="deadline" class="form-control">
-          </div>
-          <div class="col-12">
-            <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
-            <textarea name="description" id="description" class="form-control" rows="3" required placeholder="Provide a detailed description of the issue..."></textarea>
-          </div>
-          <div class="col-md-4">
-            <label for="priority" class="form-label">Priority <span class="text-danger">*</span></label>
-            <select name="priority" id="priority" class="form-select" required>
-              <option value="high">High</option>
-              <option value="medium" selected>Medium</option>
-              <option value="low">Low</option>
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
-            <p class="text-danger fw-bold mb-1">Default</p>
-            <input type="text" id="status" class="form-control" value="Pending" readonly>
-            <input type="hidden" name="status" value="pending">
-          </div>
-          <div class="col-md-4">
-            <label for="client" class="form-label">Client <span class="text-danger">*</span></label>
-            <select name="client" id="client" class="form-select" required>
-              {% for client in clients %}
-              <option value="{{ client.id }}">{{ client.name }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="col-md-6">
-            <label for="technician" class="form-label">Technician</label>
-            <select name="technician" id="technician" class="form-select">
-              <option value="">-- Unassigned --</option>
-              {% for tech in technicians %}
-              <option value="{{ tech.id }}">{{ tech.username }}</option>
-              {% endfor %}
-            </select>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Create Ticket</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- View Ticket Modal -->
-<div class="modal fade" id="viewTicketModal" tabindex="-1" aria-labelledby="viewTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Ticket Details</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <!-- Basic Information -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Basic Information</h6>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Title</label>
-                <div id="view-title" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Status</label>
-                <div id="view-status" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- People -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">People</h6>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Client</label>
-                <div id="view-client" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Creator</label>
-                <div id="view-creator" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Time Information -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Time Information</h6>
-          <div class="mb-1">
-            <label class="form-label text-muted">Deadline</label>
-            <div id="view-deadline" class="fw-medium text-dark"></div>
-          </div>
-        </div>
-
-        <!-- Description -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Description</h6>
-          <div id="view-description" class="fw-medium text-dark"></div>
-        </div>
-
-        <!-- Employee Submission Details -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Employee Submission Details</h6>
-          <div class="row g-3">
-            <div class="col-md-12">
-              <label class="form-label text-muted">Issue Description</label>
-              <div id="view-issue-description" class="fw-medium text-dark"></div>
-            </div>
-            <div class="col-md-12">
-              <label class="form-label text-muted">Solution</label>
-              <div id="view-solution" class="fw-medium text-dark"></div>
-            </div>
-            <div class="col-md-12">
-              <label class="form-label text-muted">Sign-off Attachment</label>
-              <div id="view-signoff-attachment" class="fw-medium text-dark"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-      </div>
-    </div>
-  </div>
-</div>
 
 <!-- Priority Change Confirmation Modal -->
 <div class="modal fade" id="priorityChangeModal" tabindex="-1" aria-labelledby="priorityChangeModalLabel" aria-hidden="true">
@@ -981,157 +832,6 @@
   </div>
 </div>
 
-<!-- Create Ticket Modal -->
-<div class="modal fade" id="createTicketModal" tabindex="-1" aria-labelledby="createTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <form method="POST" action="{% url 'adminportal:create_ticket' %}">
-        {% csrf_token %}
-        <div class="modal-header">
-          <h5 class="modal-title" id="createTicketModalLabel">Create New Ticket</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body row g-3">
-          <div class="col-md-6">
-            <label for="title" class="form-label">Title <span class="text-danger">*</span></label>
-            <input type="text" name="title" id="title" class="form-control" required placeholder="Enter ticket title">
-          </div>
-          <div class="col-md-6">
-            <label for="deadline" class="form-label">Deadline</label>
-            <input type="datetime-local" name="deadline" id="deadline" class="form-control">
-          </div>
-          <div class="col-12">
-            <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
-            <textarea name="description" id="description" class="form-control" rows="3" required placeholder="Provide a detailed description of the issue..."></textarea>
-          </div>
-          <div class="col-md-4">
-            <label for="priority" class="form-label">Priority <span class="text-danger">*</span></label>
-            <select name="priority" id="priority" class="form-select" required>
-              <option value="high">High</option>
-              <option value="medium" selected>Medium</option>
-              <option value="low">Low</option>
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
-            <p class="text-danger fw-bold mb-1">Default</p>
-            <input type="text" id="status" class="form-control" value="Pending" readonly>
-            <input type="hidden" name="status" value="pending">
-          </div>
-          <div class="col-md-4">
-            <label for="client" class="form-label">Client <span class="text-danger">*</span></label>
-            <select name="client" id="client" class="form-select" required>
-              {% for client in clients %}
-              <option value="{{ client.id }}">{{ client.name }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="col-md-6">
-            <label for="technician" class="form-label">Technician</label>
-            <select name="technician" id="technician" class="form-select">
-              <option value="">-- Unassigned --</option>
-              {% for tech in technicians %}
-              <option value="{{ tech.id }}">{{ tech.username }}</option>
-              {% endfor %}
-            </select>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Create Ticket</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- View Ticket Modal -->
-<div class="modal fade" id="viewTicketModal" tabindex="-1" aria-labelledby="viewTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Ticket Details</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <!-- Basic Information -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Basic Information</h6>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Title</label>
-                <div id="view-title" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Status</label>
-                <div id="view-status" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- People -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">People</h6>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Client</label>
-                <div id="view-client" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Creator</label>
-                <div id="view-creator" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Time Information -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Time Information</h6>
-          <div class="mb-1">
-            <label class="form-label text-muted">Deadline</label>
-            <div id="view-deadline" class="fw-medium text-dark"></div>
-          </div>
-        </div>
-
-        <!-- Description -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Description</h6>
-          <div id="view-description" class="fw-medium text-dark"></div>
-        </div>
-
-        <!-- Employee Submission Details -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Employee Submission Details</h6>
-          <div class="row g-3">
-            <div class="col-md-12">
-              <label class="form-label text-muted">Issue Description</label>
-              <div id="view-issue-description" class="fw-medium text-dark"></div>
-            </div>
-            <div class="col-md-12">
-              <label class="form-label text-muted">Solution</label>
-              <div id="view-solution" class="fw-medium text-dark"></div>
-            </div>
-            <div class="col-md-12">
-              <label class="form-label text-muted">Sign-off Attachment</label>
-              <div id="view-signoff-attachment" class="fw-medium text-dark"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-      </div>
-    </div>
-  </div>
-</div>
 
 <!-- Priority Change Confirmation Modal -->
 <div class="modal fade" id="priorityChangeModal" tabindex="-1" aria-labelledby="priorityChangeModalLabel" aria-hidden="true">

@@ -139,6 +139,31 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Handle entries-per-page dropdown for comments page
+  const commentsPerPageSelect = document.getElementById('comments-per-page-select');
+  if (commentsPerPageSelect) {
+    commentsPerPageSelect.addEventListener('change', function() {
+      const selectedValue = this.value;
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('per_page', selectedValue);
+      currentUrl.searchParams.set('page', 1); // Reset to first page when changing entries per page
+      window.location.href = currentUrl.toString();
+    });
+  }
+
+  // Handle tab switching for comments page
+  const commentsTabButtons = document.querySelectorAll('#commentsTab button[data-bs-toggle="tab"]');
+  commentsTabButtons.forEach(button => {
+    button.addEventListener('shown.bs.tab', function (event) {
+      const newTabId = event.target.id.replace('-tab', ''); // e.g., 'all-comments'
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('tab', newTabId);
+      currentUrl.searchParams.set('page', 1); // Reset to first page when changing tabs
+      window.location.href = currentUrl.toString();
+    });
+  });
+
+
   // Initialize Bootstrap Toasts
   var toastElList = [].slice.call(document.querySelectorAll('.toast'));
   var toastList = toastElList.map(function (toastEl) {

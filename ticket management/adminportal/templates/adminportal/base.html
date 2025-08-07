@@ -73,6 +73,11 @@
         </a>
       </li>
       <li class="nav-item mb-1">
+        <a href="{% url 'adminportal:comments' %}" class="nav-link py-1 {% if request.path == '/admin/comments/' %}active{% endif %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Comments">
+          <i class="bi bi-chat-dots fs-5 me-2"></i> <span class="sidebar-text">Comments</span>
+        </a>
+      </li>
+      <li class="nav-item mb-1">
         <a href="{% url 'adminportal:notifications' %}" class="nav-link py-1 {% if request.path == '/admin/notifications/' %}active{% endif %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Notifications">
           <i class="bi bi-bell fs-5 me-2"></i> <span class="sidebar-text">Notifications</span>
         </a>
@@ -80,11 +85,6 @@
       <li class="nav-item mb-1">
         <a href="{% url 'adminportal:emails' %}" class="nav-link py-1 {% if request.path == '/admin/emails/' %}active{% endif %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Emails">
           <i class="bi bi-envelope fs-5 me-2"></i> <span class="sidebar-text">Emails</span>
-        </a>
-      </li>
-      <li class="nav-item mb-1">
-        <a href="{% url 'adminportal:comment_templates' %}" class="nav-link py-1 {% if request.path == '/admin/comment-templates/' %}active{% endif %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Comment Templates">
-          <i class="bi bi-file-text fs-5 me-2"></i> <span class="sidebar-text">Comment Templates</span>
         </a>
       </li>
       <li class="nav-item mb-1">
@@ -144,18 +144,8 @@
           </a>
         </li>
         <li class="nav-item mb-1">
-          <a href="{% url 'adminportal:notifications' %}" class="nav-link py-1 {% if request.path == '/admin/notifications/' %}active{% endif %}">
-            <i class="bi bi-bell fs-5 me-2"></i> <span>Notifications</span>
-          </a>
-        </li>
-        <li class="nav-item mb-1">
           <a href="{% url 'adminportal:emails' %}" class="nav-link py-1 {% if request.path == '/admin/emails/' %}active{% endif %}">
             <i class="bi bi-envelope fs-5 me-2"></i> <span>Emails</span>
-          </a>
-        </li>
-        <li class="nav-item mb-1">
-          <a href="{% url 'adminportal:comment_templates' %}" class="nav-link py-1 {% if request.path == '/admin/comment-templates/' %}active{% endif %}">
-            <i class="bi bi-file-text fs-5 me-2"></i> <span>Comment Templates</span>
           </a>
         </li>
         <li class="nav-item mb-1">

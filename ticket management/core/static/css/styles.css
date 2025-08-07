@@ -44,6 +44,14 @@ a:hover {
   color: var(--primary-dark);
 }
 
+.ticket-link {
+  text-decoration: none;
+}
+
+.ticket-link:hover {
+  text-decoration: none;
+}
+
 /* Buttons */
 .btn {
   border-radius: 0.5rem; /* Slightly more rounded */
@@ -1026,7 +1034,50 @@ body.modal-open {
   .navbar-nav .nav-link {
     padding: 0.5rem;
   }
-  .navbar-nav .dropdown-toggle .d-lg-inline {
-    display: none !important;
-  }
+.navbar-nav .dropdown-toggle .d-lg-inline {
+  display: none !important;
+}
+
+/* Autocomplete Suggestions Styles */
+.autocomplete-suggestions {
+  position: absolute;
+  border: 1px solid var(--border-color);
+  background-color: #fff;
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 1051; /* Ensure it's above modals and other elements */
+  width: 100%; /* Make it take the full width of its relative parent */
+  box-shadow: var(--card-hover-shadow); /* Use a more prominent shadow */
+  border-radius: 0.5rem;
+  margin-top: 0.25rem;
+  display: none; /* Hidden by default */
+  top: 100%; /* Position it directly below the input */
+  left: 0;
+  padding: 0.5rem 0; /* Add some vertical padding to the container */
+}
+
+.autocomplete-item {
+  padding: 0.75rem 1rem; /* Increase padding for better clickability */
+  cursor: pointer;
+  font-size: 0.95rem; /* Slightly larger font */
+  color: var(--text-dark);
+  transition: background-color 0.2s ease;
+}
+
+.autocomplete-item:hover {
+  background-color: var(--background-medium);
+}
+
+/* Search Input Wrapper for Autocomplete */
+.search-input-wrapper {
+  display: inline-block; /* Treat as inline-block to respect flex container but allow absolute positioning inside */
+  vertical-align: top; /* Align with other inline elements in flex */
+  position: relative; /* Ensure absolute positioning of suggestions is relative to this */
+  flex-grow: 1; /* Allow it to grow within the flex container */
+  margin-right: 0.5rem; /* Add back a small margin to separate from search button */
+}
+
+.search-input-wrapper .form-control {
+  width: 100%; /* Ensure input takes full width of its wrapper */
+}
 }

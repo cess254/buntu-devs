@@ -289,12 +289,3 @@ class Comment(models.Model):
         for reply in self.replies.all():
             count += reply.get_descendant_count()
         return count
-
-
-class CommentTemplate(models.Model):
-    name = models.CharField(max_length=100)
-    content = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return self.name

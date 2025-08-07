@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
-from core.models import Ticket, Client, User, Notification, SystemSetting, TicketConfigurationProfile, Comment, CommentTemplate
+from core.models import Ticket, Client, User, Notification, SystemSetting, TicketConfigurationProfile, Comment
 from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db.models import Count, Q, Avg, DurationField, ExpressionWrapper, F, Case, When, Value, IntegerField
@@ -526,7 +526,6 @@ def review_ticket(request, ticket_id):
             messages.success(request, 'Comment added successfully.')
             return redirect('adminportal:review_ticket', ticket_id=ticket.id)
 
-    comment_templates = CommentTemplate.objects.all()
     users = User.objects.all()
     system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
     
@@ -541,7 +540,6 @@ def review_ticket(request, ticket_id):
     context = {
         'ticket': ticket,
         'comments': comments, # Pass ordered comments to the template
-        'comment_templates': comment_templates,
         'users': users,
         'system_settings': system_settings, # Pass system settings to context
     }
@@ -1416,20 +1414,137 @@ def delete_notification(request, notification_id):
     return redirect('adminportal:notifications')
 
 
-@user_passes_test(is_admin)
-def comment_templates_view(request):
-    if request.method == 'POST':
-        name = request.POST.get('name')
-        content = request.POST.get('content')
-        CommentTemplate.objects.create(name=name, content=content)
-        messages.success(request, 'Comment template created successfully.')
-        return redirect('adminportal:comment_templates')
+from django.utils.dateparse import parse_date
 
-    templates = CommentTemplate.objects.all()
+@user_passes_test(is_admin)
+def comments_view(request):
+    query = request.GET.get('q', '').strip()
+    per_page = request.GET.get('per_page', 10)
+    
+    # Get filter parameters
+    filter_author = request.GET.get('author', '').strip()
+    filter_ticket_id = request.GET.get('ticket_id', '').strip()
+    filter_start_date_str = request.GET.get('start_date', '').strip()
+    filter_end_date_str = request.GET.get('end_date', '').strip()
+    filter_status = request.GET.get('status', '').strip() # 'visible' or 'hidden'
+
+    all_comments_list = Comment.objects.select_related('ticket', 'user', 'parent_comment').annotate(
+        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
+        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
+    ).order_by('-created_at')
+    
+    # Apply search query
+    if query:
+        all_comments_list = all_comments_list.filter(
+            Q(content__icontains=query) |
+            Q(ticket__title__icontains=query) |
+            Q(user__username__icontains=query)
+        )
+    
+    # Apply new filters
+    if filter_author:
+        all_comments_list = all_comments_list.filter(user__username__icontains=filter_author)
+    
+    if filter_ticket_id:
+        try:
+            ticket_id_int = int(filter_ticket_id)
+            all_comments_list = all_comments_list.filter(ticket__id=ticket_id_int)
+        except ValueError:
+            # Handle invalid ticket ID gracefully, e.g., return empty queryset or show error
+            all_comments_list = all_comments_list.none() # No comments if ticket_id is invalid
+
+    if filter_start_date_str:
+        filter_start_date = parse_date(filter_start_date_str)
+        if filter_start_date:
+            all_comments_list = all_comments_list.filter(created_at__date__gte=filter_start_date)
+    
+    if filter_end_date_str:
+        filter_end_date = parse_date(filter_end_date_str)
+        if filter_end_date:
+            all_comments_list = all_comments_list.filter(created_at__date__lte=filter_end_date)
+
+    if filter_status:
+        if filter_status == 'visible':
+            all_comments_list = all_comments_list.filter(is_public=True)
+        elif filter_status == 'hidden':
+            all_comments_list = all_comments_list.filter(is_public=False)
+
+    # Re-fetch counts after applying all filters to all_comments_list
+    # Note: Bookmarked, Liked, Pinned counts should reflect the *filtered* all_comments_list
+    # if the intention is for filters to apply across all tabs.
+    # If they should be independent, then apply filters to each list separately.
+    # For now, assuming filters apply to the 'All Comments' tab, and other tabs are distinct.
+    # If the user wants filters to apply to all tabs, we'd need to apply the filters to each list.
+    
+    # For simplicity, let's assume the filters primarily affect the 'All Comments' tab,
+    # and the counts for other tabs remain based on their specific criteria.
+    # If the user wants filters to apply to all tabs, the logic below needs to be duplicated for each list.
+    
+    # For now, let's apply the search query to all lists, but the new filters only to all_comments_list
+    bookmarked_comments_list = Comment.objects.filter(bookmarked_by=request.user).select_related('ticket', 'user', 'parent_comment').annotate(
+        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
+        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
+    ).order_by('-created_at')
+    liked_comments_list = Comment.objects.filter(likes=request.user).select_related('ticket', 'user', 'parent_comment').annotate(
+        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
+        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
+    ).order_by('-created_at')
+    pinned_comments_list = Comment.objects.filter(is_pinned=True).select_related('ticket', 'user', 'parent_comment').annotate(
+        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
+        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
+    ).order_by('-created_at')
+
+    if query:
+        bookmarked_comments_list = bookmarked_comments_list.filter(
+            Q(content__icontains=query) | Q(ticket__title__icontains=query) | Q(user__username__icontains=query)
+        )
+        liked_comments_list = liked_comments_list.filter(
+            Q(content__icontains=query) | Q(ticket__title__icontains=query) | Q(user__username__icontains=query)
+        )
+        pinned_comments_list = pinned_comments_list.filter(
+            Q(content__icontains=query) | Q(ticket__title__icontains=query) | Q(user__username__icontains=query)
+        )
+
+    all_comments_paginator = Paginator(all_comments_list, per_page)
+    bookmarked_comments_paginator = Paginator(bookmarked_comments_list, per_page)
+    liked_comments_paginator = Paginator(liked_comments_list, per_page)
+    pinned_comments_paginator = Paginator(pinned_comments_list, per_page)
+
+    page = request.GET.get('page', 1)
+    tab = request.GET.get('tab', 'all-comments') # Get current tab to paginate correctly
+
+    try:
+        if tab == 'all-comments':
+            comments = all_comments_paginator.page(page)
+        elif tab == 'bookmarks':
+            comments = bookmarked_comments_paginator.page(page)
+        elif tab == 'liked':
+            comments = liked_comments_paginator.page(page)
+        elif tab == 'pinned':
+            comments = pinned_comments_paginator.page(page)
+        else:
+            comments = all_comments_paginator.page(page) # Default to all comments
+    except PageNotAnInteger:
+        comments = all_comments_paginator.page(1)
+    except EmptyPage:
+        comments = all_comments_paginator.page(all_comments_paginator.num_pages)
+
     context = {
-        'templates': templates
+        'comments': comments, # This will be the paginated object for the active tab
+        'all_comments_count': all_comments_list.count(),
+        'bookmarked_comments_count': bookmarked_comments_list.count(),
+        'liked_comments_count': liked_comments_list.count(),
+        'pinned_comments_count': pinned_comments_list.count(),
+        'search_query': query,
+        'per_page': int(per_page),
+        'current_tab': tab, # Pass current tab to template for active state
+        'filter_author': filter_author,
+        'filter_ticket_id': filter_ticket_id,
+        'filter_start_date': filter_start_date_str,
+        'filter_end_date': filter_end_date_str,
+        'filter_status': filter_status,
     }
-    return render(request, 'adminportal/comment_templates.html', context)
+    return render(request, 'adminportal/comments.html', context)
 
 @user_passes_test(is_admin)
 @require_POST
@@ -1440,8 +1555,7 @@ def add_comment_ajax(request):
             ticket_id = data.get('ticket_id')
             content = data.get('content')
             parent_comment_id = data.get('parent_comment_id')
-            # is_public is now always True as public/private comments settings are removed
-            is_public = True 
+            is_public = data.get('is_public', True) # Get is_public from frontend, default to True
 
             if not all([ticket_id, content]):
                 return JsonResponse({'success': False, 'message': 'Missing ticket ID or comment content.'}, status=400)
@@ -1493,12 +1607,212 @@ def toggle_pin_comment_ajax(request):
     messages.error(request, "Invalid request method or not an AJAX request.")
     return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
 
+@user_passes_test(is_admin)
+@require_POST
+def toggle_bookmark_comment(request, comment_id):
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        try:
+            comment = get_object_or_404(Comment, id=comment_id)
+            user = request.user
+
+            if user in comment.bookmarked_by.all():
+                comment.bookmarked_by.remove(user)
+                bookmarked = False
+            else:
+                comment.bookmarked_by.add(user)
+                bookmarked = True
+            
+            return JsonResponse({'success': True, 'bookmarked': bookmarked})
+
+        except Comment.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
+
+@user_passes_test(is_admin)
+@require_POST
+def toggle_like_comment(request, comment_id):
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        try:
+            comment = get_object_or_404(Comment, id=comment_id)
+            user = request.user
+
+            if user in comment.likes.all():
+                comment.likes.remove(user)
+                liked = False
+            else:
+                comment.likes.add(user)
+                liked = True
+            
+            return JsonResponse({'success': True, 'liked': liked, 'likes_count': comment.likes.count()})
+
+        except Comment.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_delete_comments(request):
+    """
+    Handle bulk deletion of selected comments.
+    Expects a list of comment IDs in the request body as JSON.
+    """
+    try:
+        data = json.loads(request.body)
+        comment_ids = data.get('comment_ids', [])
+
+        if not comment_ids:
+            return JsonResponse({'success': False, 'message': 'No comments selected for deletion.'}, status=400)
+        
+        valid_ids = []
+        for comment_id in comment_ids:
+            try:
+                valid_ids.append(int(comment_id))
+            except ValueError:
+                print(f"Warning: Invalid comment ID format encountered: {comment_id}")
+                continue
+        
+        if not valid_ids:
+            return JsonResponse({'success': False, 'message': 'Invalid comment IDs provided.'}, status=400)
+        
+        comments_to_delete = Comment.objects.filter(id__in=valid_ids)
+        deleted_count = comments_to_delete.count()
+        
+        if deleted_count == 0:
+            return JsonResponse({'success': False, 'message': 'No valid comments found to delete.'}, status=404)
+        else:
+            comments_to_delete.delete()
+            return JsonResponse({'success': True, 'message': f'Successfully deleted {deleted_count} comment(s).'})
+            
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'An error occurred while deleting comments: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_make_comments_visible(request):
+    """
+    Handle bulk making selected comments visible.
+    Expects a list of comment IDs in the request body as JSON.
+    """
+    try:
+        data = json.loads(request.body)
+        comment_ids = data.get('comment_ids', [])
+
+        if not comment_ids:
+            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
+        
+        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_public=True)
+        return JsonResponse({'success': True, 'message': f'Successfully made {updated_count} comment(s) visible.'})
+            
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_make_comments_hidden(request):
+    """
+    Handle bulk making selected comments hidden.
+    Expects a list of comment IDs in the request body as JSON.
+    """
+    try:
+        data = json.loads(request.body)
+        comment_ids = data.get('comment_ids', [])
+
+        if not comment_ids:
+            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
+        
+        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_public=False)
+        return JsonResponse({'success': True, 'message': f'Successfully made {updated_count} comment(s) hidden.'})
+            
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_pin_comments(request):
+    """
+    Handle bulk pinning of selected comments.
+    Expects a list of comment IDs in the request body as JSON.
+    """
+    try:
+        data = json.loads(request.body)
+        comment_ids = data.get('comment_ids', [])
+
+        if not comment_ids:
+            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
+        
+        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_pinned=True)
+        return JsonResponse({'success': True, 'message': f'Successfully pinned {updated_count} comment(s).'})
+            
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_unpin_comments(request):
+    """
+    Handle bulk unpinning of selected comments.
+    Expects a list of comment IDs in the request body as JSON.
+    """
+    try:
+        data = json.loads(request.body)
+        comment_ids = data.get('comment_ids', [])
+
+        if not comment_ids:
+            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
+        
+        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_pinned=False)
+        return JsonResponse({'success': True, 'message': f'Successfully unpinned {updated_count} comment(s).'})
+            
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
 
 
 def get_users_json(request):
-    users = User.objects.all().values('id', 'username', 'role')
-    return JsonResponse(list(users), safe=False)
+    query = request.GET.get('q', '').strip()
+    users = User.objects.all()
+    if query:
+        users = users.filter(Q(username__icontains=query) | Q(email__icontains=query))
+    return JsonResponse(list(users.values('id', 'username', 'role')), safe=False)
 
+@user_passes_test(is_admin)
+def comment_search_suggestions(request):
+    query = request.GET.get('q', '').strip()
+    suggestions = []
+    if query:
+        # Search for comments where content, ticket title, or user username contains the query
+        comments = Comment.objects.filter(
+            Q(content__istartswith=query) |
+            Q(ticket__title__istartswith=query) |
+            Q(user__username__istartswith=query)
+        ).values_list('content', flat=True).distinct()[:10] # Limit to 10 suggestions
+        
+        # Add ticket titles and usernames as suggestions if they match
+        ticket_titles = Ticket.objects.filter(title__istartswith=query).values_list('title', flat=True).distinct()[:5]
+        user_usernames = User.objects.filter(username__istartswith=query).values_list('username', flat=True).distinct()[:5]
+
+        suggestions = list(comments) + list(ticket_titles) + list(user_usernames)
+        suggestions = sorted(list(set(suggestions)), key=lambda x: x.lower()) # Remove duplicates and sort
+
+    return JsonResponse({'suggestions': suggestions})
 
 @user_passes_test(is_admin)
 @require_POST

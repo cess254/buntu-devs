@@ -29,6 +29,8 @@ urlpatterns = [
     path('tickets/assign/', views.assign_ticket, name='assign_ticket'),
     path('tickets/add-comment/', views.add_comment_ajax, name='add_comment_ajax'), # New URL for adding comments/replies via AJAX
     path('tickets/toggle-pin-comment/', views.toggle_pin_comment_ajax, name='toggle_pin_comment_ajax'), # New URL for pinning/unpinning comments via AJAX
+    path('comment/<int:comment_id>/bookmark/', views.toggle_bookmark_comment, name='toggle_bookmark_comment'),
+    path('comment/<int:comment_id>/like/', views.toggle_like_comment, name='toggle_like_comment'),
     
     path('tickets/bulk-delete/', views.bulk_delete_tickets, name='bulk_delete_tickets'),
     path('tickets/bulk-assign/', views.bulk_assign_tickets, name='bulk_assign_tickets'),
@@ -54,7 +56,13 @@ urlpatterns = [
     path('message_thread/<int:thread_id>/', views.message_thread, name='message_thread'),
     path('mark_notification_read/<int:notification_id>/', views.mark_notification_read, name='mark_notification_read'),
     path('delete_notification/<int:notification_id>/', views.delete_notification, name='delete_notification'),
-    path('comment-templates/', views.comment_templates_view, name='comment_templates'),
+    path('comments/', views.comments_view, name='comments'), # New comments page
+    path('comments/search_suggestions/', views.comment_search_suggestions, name='comment_search_suggestions'),
     path('get-users-json/', views.get_users_json, name='get_users_json'),
     path('share-comment/<int:comment_id>/', views.share_comment, name='share_comment'),
+    path('comments/bulk-delete/', views.bulk_delete_comments, name='bulk_delete_comments'),
+    path('comments/bulk-make-visible/', views.bulk_make_comments_visible, name='bulk_make_comments_visible'),
+    path('comments/bulk-make-hidden/', views.bulk_make_comments_hidden, name='bulk_make_comments_hidden'),
+    path('comments/bulk-pin/', views.bulk_pin_comments, name='bulk_pin_comments'),
+    path('comments/bulk-unpin/', views.bulk_unpin_comments, name='bulk_unpin_comments'),
 ]

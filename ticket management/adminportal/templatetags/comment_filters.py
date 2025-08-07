@@ -2,4 +2,9 @@ from django import template
 
 register = template.Library()
 
-# The can_comment filter is no longer needed as the role-based comment settings have been removed.
+@register.filter
+def select_pinned_comments(comments):
+    """
+    Filters a list of comments to return only those that are pinned.
+    """
+    return [comment for comment in comments if comment.is_pinned]

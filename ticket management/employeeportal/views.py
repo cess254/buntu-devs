@@ -92,10 +92,12 @@ def ticket_detail_page(request, pk):
     ticket = get_object_or_404(Ticket, pk=pk, technician=request.user)
     if request.method == 'POST':
         content = request.POST.get('content')
+        is_public = request.POST.get('is_public') == 'on' # Get is_public from frontend
         if content:
             comment = Comment(
                 ticket=ticket,
-                content=content
+                content=content,
+                is_public=is_public # Save the public/private status
             )
             if request.user.is_authenticated:
                 comment.user = request.user
@@ -104,8 +106,13 @@ def ticket_detail_page(request, pk):
             return redirect('employeeportal:ticket_detail_page', pk=ticket.id)
     
     system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
+    
+    # Employees can see all comments (public and private)
+    comments = ticket.comments.all().order_by('created_at')
+
     context = {
         'ticket': ticket,
+        'comments': comments, # Pass comments to the template
         'system_settings': system_settings, # Pass system settings to context
     }
     return render(request, 'employeeportal/ticket_detail.html', context)

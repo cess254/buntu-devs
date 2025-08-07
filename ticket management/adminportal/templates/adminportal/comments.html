@@ -1,0 +1,462 @@
+{% extends 'adminportal/base.html' %}
+{% load comment_filters %}
+
+{% block title %}Manage Comments{% endblock %}
+
+{% block content %}
+            <!-- Stats Overview -->
+            <div class="row mb-4">
+                <div class="col-md-3 col-sm-6 mb-3 mb-md-0">
+                    <div class="stats-card admin-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h5 class="card-title mb-1">Total Comments</h5>
+                                    <h3 class="mb-0">{{ all_comments_count }}</h3>
+                                </div>
+                                <div class="stats-icon comments">
+                                    <i class="bi bi-chat-text"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-3 mb-md-0">
+                    <div class="stats-card admin-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h5 class="card-title mb-1">Bookmarks</h5>
+                                    <h3 class="mb-0">{{ bookmarked_comments_count }}</h3>
+                                </div>
+                                <div class="stats-icon bookmarks">
+                                    <i class="bi bi-bookmark-star"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-3 mb-md-0">
+                    <div class="stats-card admin-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h5 class="card-title mb-1">Liked Comments</h5>
+                                    <h3 class="mb-0">{{ liked_comments_count }}</h3>
+                                </div>
+                                <div class="stats-icon likes">
+                                    <i class="bi bi-hand-thumbs-up"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="stats-card admin-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h5 class="card-title mb-1">Pinned Comments</h5>
+                                    <h3 class="mb-0">{{ pinned_comments_count }}</h3>
+                                </div>
+                                <div class="stats-icon pinned">
+                                    <i class="bi bi-pin-angle"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs Navigation -->
+            <div class="admin-card">
+                <div class="card-header">
+                    <ul class="nav nav-tabs custom-tabs card-header-tabs" id="commentsTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link {% if current_tab == 'all-comments' %}active{% endif %}" id="all-comments-tab" data-bs-toggle="tab" data-bs-target="#all-comments" type="button" role="tab">All</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link {% if current_tab == 'bookmarks' %}active{% endif %}" id="bookmarks-tab" data-bs-toggle="tab" data-bs-target="#bookmarks" type="button" role="tab">Bookmarks</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link {% if current_tab == 'liked' %}active{% endif %}" id="liked-tab" data-bs-toggle="tab" data-bs-target="#liked" type="button" role="tab">Liked</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link {% if current_tab == 'pinned' %}active{% endif %}" id="pinned-tab" data-bs-toggle="tab" data-bs-target="#pinned" type="button" role="tab">Pinned</button>
+                        </li>
+                    </ul>
+                    <div class="d-flex align-items-center">
+                        <form class="d-flex me-2" method="GET" action="{% url 'adminportal:comments' %}">
+                            <input type="hidden" name="tab" value="{{ current_tab }}"> {# Keep current tab active on search #}
+                            <div class="position-relative search-input-wrapper">
+                                <input class="form-control form-control-sm" type="search" placeholder="Search comments..." aria-label="Search" name="q" id="comment-search-input" value="{{ search_query }}" autocomplete="off">
+                                <div id="comment-suggestions" class="autocomplete-suggestions"></div>
+                            </div>
+                            <button class="btn btn-outline-secondary btn-sm" type="submit"><i class="bi bi-search"></i></button>
+                        </form>
+                        <button class="filter-btn me-2" data-bs-toggle="modal" data-bs-target="#commentsFilterModal">
+                            <i class="bi bi-funnel"></i> Filter
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Comments Filter Modal -->
+                <div class="modal fade" id="commentsFilterModal" tabindex="-1" aria-labelledby="commentsFilterModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="commentsFilterModalLabel">Filter Comments</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <form method="GET" action="{% url 'adminportal:comments' %}" id="commentsFilterForm">
+                                <div class="modal-body">
+                                    <input type="hidden" name="tab" value="{{ current_tab }}">
+                                    <div class="mb-3">
+                                        <label for="filter-author" class="form-label">Author</label>
+                                        <input type="text" class="form-control form-control-sm" id="filter-author" name="author" value="{{ filter_author }}">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="filter-ticket-id" class="form-label">Ticket ID</label>
+                                        <input type="text" class="form-control form-control-sm" id="filter-ticket-id" name="ticket_id" value="{{ filter_ticket_id }}">
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="filter-start-date" class="form-label">Start Date</label>
+                                            <input type="date" class="form-control form-control-sm" id="filter-start-date" name="start_date" value="{{ filter_start_date }}">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="filter-end-date" class="form-label">End Date</label>
+                                            <input type="date" class="form-control form-control-sm" id="filter-end-date" name="end_date" value="{{ filter_end_date }}">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <a href="{% url 'adminportal:comments' %}?tab={{ current_tab }}" class="btn btn-outline-secondary btn-sm">Clear Filters</a>
+                                    <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top Controls Section -->
+                <div class="card-body d-flex justify-content-between align-items-center pt-3 pb-0">
+                    <div class="d-flex align-items-center">
+                        <label for="comments-per-page-select" class="form-label me-2 mb-0">Show</label>
+                        <select id="comments-per-page-select" class="form-select form-select-sm w-auto me-2">
+                            <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+                            <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
+                            <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+                            <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+                        </select>
+                        <span class="text-muted">entries</span>
+                    </div>
+
+                    <form id="bulk-action-form" method="POST" action="" data-delete-url="{% url 'adminportal:bulk_delete_comments' %}">
+                        {% csrf_token %}
+                        <input type="hidden" id="bulkDeleteCommentIds" name="comment_ids">
+                        <div class="d-flex align-items-center">
+                            <label for="bulk-action-select" class="form-label me-2 mb-0">Action:</label>
+                            <select id="bulk-action-select" name="action" class="form-select w-auto me-2">
+                                <option value="delete">Delete selected</option>
+                                <option value="make_visible">Make Visible</option>
+                                <option value="make_hidden">Make Hidden</option>
+                                <option value="pin_comments">Pin Comments</option>
+                                <option value="unpin_comments">Unpin Comments</option>
+                            </select>
+                            <button type="submit" class="btn btn-primary me-2" id="bulk-action-go" disabled>Go</button>
+                            <span id="selected-comments-count" class="text-muted" data-total-comments="{{ comments.paginator.count|default:0 }}">0 of {{ comments.paginator.count }} selected</span>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Tab Content -->
+                <div class="card-body p-0">
+                    <div class="tab-content" id="commentsTabContent">
+                        <!-- All Comments Tab -->
+                        <div class="tab-pane fade {% if current_tab == 'all-comments' %}show active{% endif %}" id="all-comments" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-hover comment-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th width="50">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="selectAll">
+                                                </div>
+                                            </th>
+                                            <th>Comment</th>
+                                            <th>Ticket</th>
+                                            <th>Author</th>
+                                            <th>Date</th>
+                                            <th><i class="bi bi-hand-thumbs-up"></i></th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for comment in comments %}
+                                        <tr>
+                                            <td>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="{{ comment.id }}">
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="comment-content">
+                                                    {{ comment.content|truncatechars:100 }}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {% if comment.ticket %}
+                                                    <a href="{% url 'adminportal:review_ticket' ticket_id=comment.ticket.id %}" class="ticket-link">TKT-{{ comment.ticket.id }}</a>
+                                                {% else %}
+                                                    N/A
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ comment.user.username }}</td>
+                                            <td>{{ comment.created_at|date:"Y-m-d" }}</td>
+                                            <td>{{ comment.likes.count }}</td>
+                                            <td>
+                                                <a href="#" class="action-btn bookmark-button" data-comment-id="{{ comment.id }}" title="Bookmark">
+                                                    <i class="bi {% if comment.is_bookmarked_by_user %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %}"></i>
+                                                </a>
+                                                <a href="#" class="action-btn like-button" data-comment-id="{{ comment.id }}" title="Like">
+                                                    <i class="bi {% if comment.is_liked_by_user %}bi-hand-thumbs-up-fill text-primary{% else %}bi-hand-thumbs-up{% endif %}"></i>
+                                                    <span class="like-count">{{ comment.likes.count }}</span>
+                                                </a>
+                                                <a href="#" class="action-btn" title="Delete"><i class="bi bi-trash"></i></a>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="6" class="text-center p-4">No comments found.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- Bookmarks Tab -->
+                        <div class="tab-pane fade {% if current_tab == 'bookmarks' %}show active{% endif %}" id="bookmarks" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-hover comment-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th width="50">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="selectAllBookmarks">
+                                                </div>
+                                            </th>
+                                            <th>Comment</th>
+                                            <th>Ticket</th>
+                                            <th>Author</th>
+                                            <th>Date</th>
+                                            <th><i class="bi bi-hand-thumbs-up"></i></th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for comment in comments %} {# 'comments' here is the paginated bookmarked_comments_list #}
+                                        <tr>
+                                            <td>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="{{ comment.id }}">
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="comment-content">
+                                                    {{ comment.content|truncatechars:100 }}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {% if comment.ticket %}
+                                                    <a href="{% url 'adminportal:review_ticket' ticket_id=comment.ticket.id %}" class="ticket-link">TKT-{{ comment.ticket.id }}</a>
+                                                {% else %}
+                                                    N/A
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ comment.user.username }}</td>
+                                            <td>{{ comment.created_at|date:"Y-m-d" }}</td>
+                                            <td>{{ comment.likes.count }}</td>
+                                            <td>
+                                                <a href="#" class="action-btn bookmark-button" data-comment-id="{{ comment.id }}" title="Bookmark">
+                                                    <i class="bi {% if comment.is_bookmarked_by_user %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %}"></i>
+                                                </a>
+                                                <a href="#" class="action-btn like-button" data-comment-id="{{ comment.id }}" title="Like">
+                                                    <i class="bi {% if comment.is_liked_by_user %}bi-hand-thumbs-up-fill text-primary{% else %}bi-hand-thumbs-up{% endif %}"></i>
+                                                    <span class="like-count">{{ comment.likes.count }}</span>
+                                                </a>
+                                                <a href="#" class="action-btn" title="Delete"><i class="bi bi-trash"></i></a>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="6" class="text-center p-4">No bookmarked comments found.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- Liked Comments Tab -->
+                        <div class="tab-pane fade {% if current_tab == 'liked' %}show active{% endif %}" id="liked" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-hover comment-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th width="50">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="selectAllLiked">
+                                                </div>
+                                            </th>
+                                            <th>Comment</th>
+                                            <th>Ticket</th>
+                                            <th>Author</th>
+                                            <th>Date</th>
+                                            <th><i class="bi bi-hand-thumbs-up"></i></th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for comment in comments %} {# 'comments' here is the paginated liked_comments_list #}
+                                        <tr>
+                                            <td>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="{{ comment.id }}">
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="comment-content">
+                                                    {{ comment.content|truncatechars:100 }}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {% if comment.ticket %}
+                                                    <a href="{% url 'adminportal:review_ticket' ticket_id=comment.ticket.id %}" class="ticket-link">TKT-{{ comment.ticket.id }}</a>
+                                                {% else %}
+                                                    N/A
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ comment.user.username }}</td>
+                                            <td>{{ comment.created_at|date:"Y-m-d" }}</td>
+                                            <td>{{ comment.likes.count }}</td>
+                                            <td>
+                                                <a href="#" class="action-btn bookmark-button" data-comment-id="{{ comment.id }}" title="Bookmark">
+                                                    <i class="bi {% if comment.is_bookmarked_by_user %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %}"></i>
+                                                </a>
+                                                <a href="#" class="action-btn like-button" data-comment-id="{{ comment.id }}" title="Like">
+                                                    <i class="bi {% if comment.is_liked_by_user %}bi-hand-thumbs-up-fill text-primary{% else %}bi-hand-thumbs-up{% endif %}"></i>
+                                                    <span class="like-count">{{ comment.likes.count }}</span>
+                                                </a>
+                                                <a href="#" class="action-btn" title="Delete"><i class="bi bi-trash"></i></a>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="6" class="text-center p-4">No liked comments found.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- Pinned Comments Tab -->
+                        <div class="tab-pane fade {% if current_tab == 'pinned' %}show active{% endif %}" id="pinned" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-hover comment-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th width="50">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="selectAllPinned">
+                                                </div>
+                                            </th>
+                                            <th>Comment</th>
+                                            <th>Ticket</th>
+                                            <th>Author</th>
+                                            <th>Date</th>
+                                            <th><i class="bi bi-hand-thumbs-up"></i></th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for comment in comments %} {# 'comments' here is the paginated pinned_comments_list #}
+                                        <tr>
+                                            <td>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="{{ comment.id }}">
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="comment-content">
+                                                    {{ comment.content|truncatechars:100 }}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {% if comment.ticket %}
+                                                    <a href="{% url 'adminportal:review_ticket' ticket_id=comment.ticket.id %}" class="ticket-link">TKT-{{ comment.ticket.id }}</a>
+                                                {% else %}
+                                                    N/A
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ comment.user.username }}</td>
+                                            <td>{{ comment.created_at|date:"Y-m-d" }}</td>
+                                            <td>{{ comment.likes.count }}</td>
+                                            <td>
+                                                <a href="#" class="action-btn bookmark-button" data-comment-id="{{ comment.id }}" title="Bookmark">
+                                                    <i class="bi {% if comment.is_bookmarked_by_user %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %}"></i>
+                                                </a>
+                                                <a href="#" class="action-btn like-button" data-comment-id="{{ comment.id }}" title="Like">
+                                                    <i class="bi {% if comment.is_liked_by_user %}bi-hand-thumbs-up-fill text-primary{% else %}bi-hand-thumbs-up{% endif %}"></i>
+                                                    <span class="like-count">{{ comment.likes.count }}</span>
+                                                </a>
+                                                <a href="#" class="action-btn" title="Delete"><i class="bi bi-trash"></i></a>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="6" class="text-center p-4">No pinned comments found.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Table Footer -->
+                <div class="card-footer d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted">Showing {{ comments.start_index }} to {{ comments.end_index }} of {{ comments.paginator.count }} comments</span>
+                    </div>
+                    <div>
+                        <nav>
+                            <ul class="pagination pagination-sm mb-0">
+                                {% if comments.has_previous %}
+                                    <li class="page-item"><a class="page-link" href="{% url 'adminportal:comments' %}?page={{ comments.previous_page_number }}&q={{ search_query }}&per_page={{ per_page }}&tab={{ current_tab }}">Previous</a></li>
+                                {% else %}
+                                    <li class="page-item disabled"><a class="page-link" href="#">Previous</a></li>
+                                {% endif %}
+
+                                {% for i in comments.paginator.page_range %}
+                                    {% if comments.number == i %}
+                                        <li class="page-item active"><a class="page-link" href="#">{{ i }}</a></li>
+                                    {% else %}
+                                        <li class="page-item"><a class="page-link" href="{% url 'adminportal:comments' %}?page={{ i }}&q={{ search_query }}&per_page={{ per_page }}&tab={{ current_tab }}">{{ i }}</a></li>
+                                    {% endif %}
+                                {% endfor %}
+
+                                {% if comments.has_next %}
+                                    <li class="page-item"><a class="page-link" href="{% url 'adminportal:comments' %}?page={{ comments.next_page_number }}&q={{ search_query }}&per_page={{ per_page }}&tab={{ current_tab }}">Next</a></li>
+                                {% else %}
+                                    <li class="page-item disabled"><a class="page-link" href="#">Next</a></li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+{% endblock %}
