@@ -260,6 +260,17 @@ class SystemSetting(models.Model):
     # Ticket Comment Settings
     enable_ticket_comments = models.BooleanField(default=True)
     comments_length = models.IntegerField(default=500)
+    mention_clients = models.BooleanField(default=True)
+    mention_employees = models.BooleanField(default=True)
+    mention_admins = models.BooleanField(default=True)
+
+    # Users & Authentication Settings
+    password_min_length = models.IntegerField(default=8)
+    account_lockout_attempts = models.IntegerField(default=5)
+    session_timeout_minutes = models.IntegerField(default=30)
+    two_factor_authentication_enabled = models.BooleanField(default=False)
+    new_user_default_role = models.CharField(max_length=10, choices=[('client', 'Client'), ('employee', 'Employee')], default='client')
+    user_status_management_enabled = models.BooleanField(default=True)
 
     def __str__(self):
         return self.system_name

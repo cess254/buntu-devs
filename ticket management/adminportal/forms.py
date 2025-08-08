@@ -73,36 +73,32 @@ class TicketConfigurationForm(forms.ModelForm):
             'rejected_color': 'Rejected Status Color',
         }
 
-class UsersAuthenticationForm(forms.Form):
-    password_min_length = forms.IntegerField(
-        widget=forms.NumberInput(attrs={'class': 'form-control'}),
-        label="Password Minimum Length"
-    )
-    account_lockout_attempts = forms.IntegerField(
-        widget=forms.NumberInput(attrs={'class': 'form-control'}),
-        label="Account Lockout Attempts"
-    )
-    session_timeout_minutes = forms.IntegerField(
-        widget=forms.NumberInput(attrs={'class': 'form-control'}),
-        label="Session Timeout (minutes)"
-    )
-    two_factor_authentication_enabled = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        label="Two-Factor Authentication (2FA) Enabled"
-    )
-    new_user_default_role = forms.ChoiceField(
-        choices=[('client', 'Client'), ('employee', 'Employee')],
-        widget=forms.Select(attrs={'class': 'form-control'}),
-        label="New User Default Role"
-    )
-    user_status_management_enabled = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        label="User Status Management Enabled"
-    )
+class UsersAuthenticationForm(forms.ModelForm):
+    class Meta:
+        model = SystemSetting
+        fields = [
+            'password_min_length', 'account_lockout_attempts',
+            'session_timeout_minutes', 'two_factor_authentication_enabled',
+            'new_user_default_role', 'user_status_management_enabled'
+        ]
+        widgets = {
+            'password_min_length': forms.NumberInput(attrs={'class': 'form-control'}),
+            'account_lockout_attempts': forms.NumberInput(attrs={'class': 'form-control'}),
+            'session_timeout_minutes': forms.NumberInput(attrs={'class': 'form-control'}),
+            'two_factor_authentication_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'new_user_default_role': forms.Select(attrs={'class': 'form-control'}),
+            'user_status_management_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        }
+        labels = {
+            'password_min_length': 'Password Minimum Length',
+            'account_lockout_attempts': 'Account Lockout Attempts',
+            'session_timeout_minutes': 'Session Timeout (minutes)',
+            'two_factor_authentication_enabled': 'Two-Factor Authentication (2FA) Enabled',
+            'new_user_default_role': 'New User Default Role',
+            'user_status_management_enabled': 'User Status Management Enabled',
+        }
 
-class NotificationsEmailsForm(forms.Form):
+class NotificationsEmailsForm(forms.Form): # This form will remain a forms.Form as its fields are not directly tied to SystemSetting model
     default_from_email = forms.EmailField(
         widget=forms.EmailInput(attrs={'class': 'form-control'}),
         label="Default From Email"
@@ -143,41 +139,24 @@ class NotificationsEmailsForm(forms.Form):
         label="Global Notification Method"
     )
 
-class DashboardReportsForm(forms.Form):
-    reporting_periods_options = forms.CharField(
-        widget=forms.TextInput(attrs={'class': 'form-control'}),
-        label="Reporting Periods Options (e.g., 'daily,weekly,monthly')",
-        required=False
-    )
-    dashboard_customization_enabled = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        label="Dashboard Customization Enabled"
-    )
-
 class TicketCommentsForm(forms.ModelForm):
     class Meta:
         model = SystemSetting
         fields = [
-            'enable_ticket_comments', 'comments_length'
+            'enable_ticket_comments', 'comments_length',
+            'mention_clients', 'mention_employees', 'mention_admins'
         ]
         widgets = {
             'enable_ticket_comments': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'comments_length': forms.NumberInput(attrs={'class': 'form-control'}),
+            'mention_clients': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'mention_employees': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'mention_admins': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
         labels = {
             'enable_ticket_comments': 'Enable Ticket Comments',
             'comments_length': 'Comments Length',
+            'mention_clients': 'Allow Clients to be Mentioned',
+            'mention_employees': 'Allow Employees to be Mentioned',
+            'mention_admins': 'Allow Admins to be Mentioned',
         }
-
-class IntegrationsForm(forms.Form):
-    google_api_key = forms.CharField(
-        widget=forms.TextInput(attrs={'class': 'form-control'}),
-        label="Google API Key",
-        required=False
-    )
-    other_integrations_config = forms.CharField(
-        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-        label="Other Integrations Configuration (JSON)",
-        required=False
-    )

@@ -30,7 +30,7 @@
 
       <!-- Comments (Optional) -->
       <div class="mb-4">
-        {% include 'partials/comments.html' %}
+        {% include 'partials/comments.html' with ticket_id=ticket.id system_settings=system_settings %}
       </div>
     </div>
 
@@ -92,4 +92,8 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/comments.js' %}"></script>
 {% endblock %}

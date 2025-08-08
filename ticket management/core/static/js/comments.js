@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch(url, {
                 method: 'POST',
                 headers: {
-                    'X-CSRFToken': getCookie('csrftoken'),
+                    'X-CSRFToken': getCookie('csrftrue'),
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
@@ -112,204 +112,207 @@ document.addEventListener('DOMContentLoaded', function() {
         return cookieValue;
     }
 
-    // Select All Checkbox functionality
-    const selectAllCheckbox = document.getElementById('selectAll'); // Changed from select-all-tickets
-    const commentCheckboxes = document.querySelectorAll('.form-check-input[type="checkbox"][value]'); // Select all checkboxes with a value
-    const bulkActionGoButton = document.getElementById('bulk-action-go');
+    // Select All Checkbox functionality (Conditional execution)
     const selectedCommentsCountSpan = document.getElementById('selected-comments-count');
+    const bulkActionGoButton = document.getElementById('bulk-action-go');
     const bulkActionSelect = document.getElementById('bulk-action-select');
     const bulkActionForm = document.getElementById('bulk-action-form');
 
-    // Get total comments count from data attribute in the HTML
-    const totalCommentsCountFromHTML = parseInt(selectedCommentsCountSpan.dataset.totalComments || '0');
-    console.log('dataset.totalComments:', selectedCommentsCountSpan.dataset.totalComments);
-    console.log('totalCommentsCountFromHTML:', totalCommentsCountFromHTML);
+    if (selectedCommentsCountSpan && bulkActionGoButton && bulkActionSelect && bulkActionForm) {
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const commentCheckboxes = document.querySelectorAll('.form-check-input[type="checkbox"][value]');
+        
+        // Get total comments count from data attribute in the HTML
+        const totalCommentsCountFromHTML = parseInt(selectedCommentsCountSpan.dataset.totalComments || '0');
+        console.log('dataset.totalComments:', selectedCommentsCountSpan.dataset.totalComments);
+        console.log('totalCommentsCountFromHTML:', totalCommentsCountFromHTML);
 
-    function updateSelectedCount() {
-        const checkedCount = document.querySelectorAll('.form-check-input[type="checkbox"][value]:checked').length;
-        selectedCommentsCountSpan.textContent = `${checkedCount} of ${totalCommentsCountFromHTML} selected`;
-        bulkActionGoButton.disabled = checkedCount === 0;
-    }
-
-    function setGoButtonBehavior() {
-        const selectedAction = bulkActionSelect.value;
-        if (selectedAction === 'delete') {
-            bulkActionForm.action = bulkActionForm.getAttribute('data-delete-url');
-            bulkActionGoButton.removeAttribute('data-bs-toggle');
-            bulkActionGoButton.removeAttribute('data-bs-target');
-            bulkActionGoButton.type = 'button'; // Change to button for delete as well
-        } else if (selectedAction === 'make_visible') {
-            bulkActionForm.action = "{% url 'adminportal:bulk_make_comments_visible' %}"; // Assuming this URL exists
-            bulkActionGoButton.removeAttribute('data-bs-toggle');
-            bulkActionGoButton.removeAttribute('data-bs-target');
-            bulkActionGoButton.type = 'submit';
-        } else if (selectedAction === 'make_hidden') {
-            bulkActionForm.action = "{% url 'adminportal:bulk_make_comments_hidden' %}"; // Assuming this URL exists
-            bulkActionGoButton.removeAttribute('data-bs-toggle');
-            bulkActionGoButton.removeAttribute('data-bs-target');
-            bulkActionGoButton.type = 'submit';
-        } else if (selectedAction === 'pin_comments') {
-            bulkActionForm.action = "{% url 'adminportal:bulk_pin_comments' %}"; // Assuming this URL exists
-            bulkActionGoButton.removeAttribute('data-bs-toggle');
-            bulkActionGoButton.removeAttribute('data-bs-target');
-            bulkActionGoButton.type = 'submit';
-        } else if (selectedAction === 'unpin_comments') {
-            bulkActionForm.action = "{% url 'adminportal:bulk_unpin_comments' %}"; // Assuming this URL exists
-            bulkActionGoButton.removeAttribute('data-bs-toggle');
-            bulkActionGoButton.removeAttribute('data-bs-target');
-            bulkActionGoButton.type = 'submit';
+        function updateSelectedCount() {
+            const checkedCount = document.querySelectorAll('.form-check-input[type="checkbox"][value]:checked').length;
+            selectedCommentsCountSpan.textContent = `${checkedCount} of ${totalCommentsCountFromHTML} selected`;
+            bulkActionGoButton.disabled = checkedCount === 0;
         }
-    }
 
-    if (selectAllCheckbox) {
-        selectAllCheckbox.addEventListener('change', function() {
-            commentCheckboxes.forEach(checkbox => {
-                checkbox.checked = this.checked;
-            });
-            updateSelectedCount();
-        });
-    }
-
-    commentCheckboxes.forEach(checkbox => {
-        checkbox.addEventListener('change', function() {
-            if (!this.checked) {
-                selectAllCheckbox.checked = false;
-            } else {
-                const allChecked = Array.from(commentCheckboxes).every(cb => cb.checked);
-                selectAllCheckbox.checked = allChecked;
-            }
-            updateSelectedCount();
-        });
-    });
-
-    if (bulkActionSelect) {
-        bulkActionSelect.addEventListener('change', setGoButtonBehavior);
-    }
-
-    if (bulkActionGoButton) {
-        bulkActionGoButton.addEventListener('click', function(event) {
+        function setGoButtonBehavior() {
             const selectedAction = bulkActionSelect.value;
-            const selectedCommentIds = Array.from(document.querySelectorAll('.form-check-input[type="checkbox"][value]:checked')).map(cb => cb.value);
-
-            if (selectedCommentIds.length === 0) {
-                event.preventDefault();
-                showToast('Please select at least one comment to perform this action.', 'danger');
-                return;
-            }
-
-            // For delete action, show confirmation modal
             if (selectedAction === 'delete') {
-                event.preventDefault();
-                document.getElementById('bulkDeleteCommentIds').value = JSON.stringify(selectedCommentIds);
-                document.getElementById('delete-count').textContent = selectedCommentIds.length;
-                const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmationModal'));
-                deleteModal.show();
-            } else {
-                // For other actions, submit the form directly
-                bulkActionForm.submit();
+                bulkActionForm.action = bulkActionForm.getAttribute('data-delete-url');
+                bulkActionGoButton.removeAttribute('data-bs-toggle');
+                bulkActionGoButton.removeAttribute('data-bs-target');
+                bulkActionGoButton.type = 'button'; // Change to button for delete as well
+            } else if (selectedAction === 'make_visible') {
+                bulkActionForm.action = "{% url 'adminportal:bulk_make_comments_visible' %}"; // Assuming this URL exists
+                bulkActionGoButton.removeAttribute('data-bs-toggle');
+                bulkActionGoButton.removeAttribute('data-bs-target');
+                bulkActionGoButton.type = 'submit';
+            } else if (selectedAction === 'make_hidden') {
+                bulkActionForm.action = "{% url 'adminportal:bulk_make_comments_hidden' %}"; // Assuming this URL exists
+                bulkActionGoButton.removeAttribute('data-bs-toggle');
+                bulkActionGoButton.removeAttribute('data-bs-target');
+                bulkActionGoButton.type = 'submit';
+            } else if (selectedAction === 'pin_comments') {
+                bulkActionForm.action = "{% url 'adminportal:bulk_pin_comments' %}"; // Assuming this URL exists
+                bulkActionGoButton.removeAttribute('data-bs-toggle');
+                bulkActionGoButton.removeAttribute('data-bs-target');
+                bulkActionGoButton.type = 'submit';
+            } else if (selectedAction === 'unpin_comments') {
+                bulkActionForm.action = "{% url 'adminportal:bulk_unpin_comments' %}"; // Assuming this URL exists
+                bulkActionGoButton.removeAttribute('data-bs-toggle');
+                bulkActionGoButton.removeAttribute('data-bs-target');
+                bulkActionGoButton.type = 'submit';
             }
-        });
-    }
+        }
 
-    // Handle confirmation for deleting comments (assuming a modal with id 'deleteConfirmationModal' exists)
-    const confirmDeleteCommentsBtn = document.getElementById('confirm-delete-comments'); // Changed from confirm-delete-tickets
-    if (confirmDeleteCommentsBtn) {
-        confirmDeleteCommentsBtn.addEventListener('click', function() {
-            const selectedCommentIds = JSON.parse(document.getElementById('bulkDeleteCommentIds').value); // Changed from bulkDeleteTicketIds
-            const deleteUrl = bulkActionForm.getAttribute('data-delete-url');
-            const deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmationModal'));
+        if (selectAllCheckbox) {
+            selectAllCheckbox.addEventListener('change', function() {
+                commentCheckboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                });
+                updateSelectedCount();
+            });
+        }
 
-            fetch(deleteUrl, {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': getCookie('csrftoken'),
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ comment_ids: selectedCommentIds }) // Changed from ticket_ids
-            })
-            .then(response => {
-                if (!response.ok) {
-                    return response.json().then(errorData => {
-                        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-                    }).catch(() => {
-                        throw new Error(`HTTP error! status: ${response.status}`);
-                    });
-                }
-                return response.json();
-            })
-            .then(data => {
-                if (data.success) {
-                    if (deleteModal) {
-                        deleteModal.hide();
-                    }
-                    sessionStorage.setItem('bulkDeleteSuccessMessage', data.message);
-                    location.reload();
+        commentCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                if (!this.checked) {
+                    selectAllCheckbox.checked = false;
                 } else {
-                    if (deleteModal) {
-                        deleteModal.hide();
-                    }
-                    showToast(data.message || 'An error occurred during deletion.', 'danger');
-                    console.error('Bulk delete failed:', data.message);
+                    const allChecked = Array.from(commentCheckboxes).every(cb => cb.checked);
+                    selectAllCheckbox.checked = allChecked;
                 }
-            })
-            .catch(error => {
-                if (deleteModal) {
-                    deleteModal.hide();
-                }
-                showToast(error.message || 'An unexpected error occurred. Please try again.', 'danger');
-                console.error('Error during bulk delete fetch:', error);
+                updateSelectedCount();
             });
         });
-    }
 
-    // Handle entries per page change
-    const entriesPerPageSelect = document.getElementById('comments-per-page-select'); // Changed from entries-per-page
-    if (entriesPerPageSelect) {
-        entriesPerPageSelect.addEventListener('change', function() {
-            const selectedValue = this.value;
-            const currentUrl = new URL(window.location.href);
-            currentUrl.searchParams.set('per_page', selectedValue);
-            currentUrl.searchParams.set('page', 1);
-            window.location.href = currentUrl.toString();
-        });
-    }
-
-    // Function to show toast messages
-    function showToast(message, type) {
-        const toastContainer = document.getElementById('toast-container-fixed');
-        if (toastContainer) {
-            const toastHtml = `
-                <div class="toast align-items-center text-white bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
-                    <div class="d-flex">
-                        <div class="toast-body">
-                            ${message}
-                        </div>
-                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-                    </div>
-                </div>
-            `;
-            const toastElement = document.createElement('div');
-            toastElement.innerHTML = toastHtml;
-            toastContainer.appendChild(toastElement.firstElementChild);
-            const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
-            toast.show();
-        } else {
-            console.error('Toast container #toast-container-fixed not found!');
+        if (bulkActionSelect) {
+            bulkActionSelect.addEventListener('change', setGoButtonBehavior);
         }
-    }
 
-    // Check for bulk delete success message in sessionStorage after page load
-    const bulkDeleteSuccessMessage = sessionStorage.getItem('bulkDeleteSuccessMessage');
-    if (bulkDeleteSuccessMessage) {
-        showToast(bulkDeleteSuccessMessage, 'success');
-        sessionStorage.removeItem('bulkDeleteSuccessMessage');
-    }
+        if (bulkActionGoButton) {
+            bulkActionGoButton.addEventListener('click', function(event) {
+                const selectedAction = bulkActionSelect.value;
+                const selectedCommentIds = Array.from(document.querySelectorAll('.form-check-input[type="checkbox"][value]:checked')).map(cb => cb.value);
 
-    // Initial setup on page load
-    setGoButtonBehavior();
-    updateSelectedCount();
-    if (bulkActionSelect) {
-        bulkActionSelect.dispatchEvent(new Event('change'));
+                if (selectedCommentIds.length === 0) {
+                    event.preventDefault();
+                    showToast('Please select at least one comment to perform this action.', 'danger');
+                    return;
+                }
+
+                // For delete action, show confirmation modal
+                if (selectedAction === 'delete') {
+                    event.preventDefault();
+                    document.getElementById('bulkDeleteCommentIds').value = JSON.stringify(selectedCommentIds);
+                    document.getElementById('delete-count').textContent = selectedCommentIds.length;
+                    const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmationModal'));
+                    deleteModal.show();
+                } else {
+                    // For other actions, submit the form directly
+                    bulkActionForm.submit();
+                }
+            });
+        }
+
+        // Handle confirmation for deleting comments (assuming a modal with id 'deleteConfirmationModal' exists)
+        const confirmDeleteCommentsBtn = document.getElementById('confirm-delete-comments');
+        if (confirmDeleteCommentsBtn) {
+            confirmDeleteCommentsBtn.addEventListener('click', function() {
+                const selectedCommentIds = JSON.parse(document.getElementById('bulkDeleteCommentIds').value);
+                const deleteUrl = bulkActionForm.getAttribute('data-delete-url');
+                const deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmationModal'));
+
+                fetch(deleteUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ comment_ids: selectedCommentIds })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(errorData => {
+                            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+                        }).catch(() => {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        if (deleteModal) {
+                            deleteModal.hide();
+                        }
+                        sessionStorage.setItem('bulkDeleteSuccessMessage', data.message);
+                        location.reload();
+                    } else {
+                        if (deleteModal) {
+                            deleteModal.hide();
+                        }
+                        showToast(data.message || 'An error occurred during deletion.', 'danger');
+                        console.error('Bulk delete failed:', data.message);
+                    }
+                })
+                .catch(error => {
+                    if (deleteModal) {
+                        deleteModal.hide();
+                    }
+                    showToast(error.message || 'An unexpected error occurred. Please try again.', 'danger');
+                    console.error('Error during bulk delete fetch:', error);
+                });
+            });
+        }
+
+        // Handle entries per page change
+        const entriesPerPageSelect = document.getElementById('comments-per-page-select');
+        if (entriesPerPageSelect) {
+            entriesPerPageSelect.addEventListener('change', function() {
+                const selectedValue = this.value;
+                const currentUrl = new URL(window.location.href);
+                currentUrl.searchParams.set('per_page', selectedValue);
+                currentUrl.searchParams.set('page', 1);
+                window.location.href = currentUrl.toString();
+            });
+        }
+
+        // Function to show toast messages
+        function showToast(message, type) {
+            const toastContainer = document.getElementById('toast-container-fixed');
+            if (toastContainer) {
+                const toastHtml = `
+                    <div class="toast align-items-center text-white bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                ${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    </div>
+                `;
+                const toastElement = document.createElement('div');
+                toastElement.innerHTML = toastHtml;
+                toastContainer.appendChild(toastElement.firstElementChild);
+                const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
+                toast.show();
+            } else {
+                console.error('Toast container #toast-container-fixed not found!');
+            }
+        }
+
+        // Check for bulk delete success message in sessionStorage after page load
+        const bulkDeleteSuccessMessage = sessionStorage.getItem('bulkDeleteSuccessMessage');
+        if (bulkDeleteSuccessMessage) {
+            showToast(bulkDeleteSuccessMessage, 'success');
+            sessionStorage.removeItem('bulkDeleteSuccessMessage');
+        }
+
+        // Initial setup on page load
+        setGoButtonBehavior();
+        updateSelectedCount();
+        if (bulkActionSelect) {
+            bulkActionSelect.dispatchEvent(new Event('change'));
+        }
     }
 
     // Comment Search Suggestions (existing functionality)
@@ -367,31 +370,101 @@ document.addEventListener('DOMContentLoaded', function() {
     const mentionResultsDiv = document.querySelector('.mention-results');
 
     if (addCommentTextarea && mentionResultsDiv) {
-        addCommentTextarea.addEventListener('input', debounce(function() {
-            const text = this.value;
-            const cursorPosition = this.selectionStart;
-            const textBeforeCursor = text.substring(0, cursorPosition);
-            const mentionMatch = textBeforeCursor.match(/@(\w*)$/); // Matches @ followed by zero or more word characters at the end of the string before the cursor
+        const textareaParent = addCommentTextarea.parentNode;
+        const addCommentButton = document.querySelector('.add-comment-button');
 
-            if (mentionMatch) {
-                const query = mentionMatch[1];
-                // Only fetch if there's a query or if the user just typed '@'
-                if (query.length >= 0) { // Allow empty query to show all users or initial suggestions
-                    fetch(`/admin/get-users-json/?q=${encodeURIComponent(query)}`)
-                        .then(response => response.json())
-                        .then(data => {
-                            displayMentionSuggestions(data.users, mentionResultsDiv, addCommentTextarea, cursorPosition, mentionMatch[0].length);
-                        })
-                        .catch(error => console.error('Error fetching user suggestions:', error));
+        // Get settings from data attributes
+        const enableComments = addCommentTextarea.dataset.enableComments === 'true';
+        const mentionClients = addCommentTextarea.dataset.mentionClients === 'true';
+        const mentionEmployees = addCommentTextarea.dataset.mentionEmployees === 'true';
+        const mentionAdmins = addCommentTextarea.dataset.mentionAdmins === 'true';
+        const currentUserRole = addCommentTextarea.dataset.currentUserRole;
+
+        // Determine if the current user's role is allowed to mention based on settings
+        let canCurrentUserMention = false;
+        if (currentUserRole === 'admin' && mentionAdmins) {
+            canCurrentUserMention = true;
+        } else if (currentUserRole === 'employee' && mentionEmployees) {
+            canCurrentUserMention = true;
+        } else if (currentUserRole === 'client' && mentionClients) {
+            canCurrentUserMention = true;
+        }
+
+        // Disable comment textarea and button if comments are not enabled
+        if (!enableComments) {
+            addCommentTextarea.disabled = true;
+            addCommentTextarea.placeholder = "Comments are currently disabled.";
+            if (addCommentButton) {
+                addCommentButton.disabled = true;
+            }
+            mentionResultsDiv.innerHTML = '';
+            mentionResultsDiv.style.display = 'none';
+            return; // Exit if comments are disabled
+        }
+
+        // If current user's role is not allowed to mention, disable mention functionality
+        if (!canCurrentUserMention) {
+            addCommentTextarea.placeholder = "Add a comment (mentions are disabled for your role).";
+            // Prevent mention suggestions from appearing
+            addCommentTextarea.removeEventListener('input', debounce); // Remove existing listener if any
+            mentionResultsDiv.innerHTML = '';
+            mentionResultsDiv.style.display = 'none';
+            // No return here, as the user can still add comments, just not mentions.
+        } else {
+            // Ensure the parent of the textarea is relatively positioned for absolute positioning of suggestions
+            if (textareaParent && getComputedStyle(textareaParent).position === 'static') {
+                textareaParent.style.position = 'relative';
+            }
+
+            // Move mentionResultsDiv to be a child of the textarea's parent if it's not already
+            // This is crucial for it to scroll with the textarea's containing block
+            if (mentionResultsDiv.parentNode !== textareaParent) {
+                textareaParent.appendChild(mentionResultsDiv);
+            }
+
+            addCommentTextarea.addEventListener('input', debounce(function() {
+                const text = this.value;
+                const cursorPosition = this.selectionStart;
+                const textBeforeCursor = text.substring(0, cursorPosition);
+                // Updated regex to match @ followed by zero or more word characters, preceded by space or start of line
+                const mentionMatch = textBeforeCursor.match(/(?:^|\s)@(\w*)$/); 
+
+                if (mentionMatch) { // Only check for match, canCurrentUserMention handles overall ability
+                    const query = mentionMatch[1];
+                    const currentTicketId = addCommentTextarea.dataset.ticketId; // Get ticket ID from data attribute
+
+                    let fetchUrl = `/admin/get-mentionable-users-json/?q=${encodeURIComponent(query)}`;
+                    if (currentTicketId) {
+                        fetchUrl += `&ticket_id=${encodeURIComponent(currentTicketId)}`;
+                    }
+
+                    // Only fetch if there's a query or if we want to show all users on initial @
+                    if (query.length >= 0) { 
+                        fetch(fetchUrl)
+                            .then(response => {
+                                console.log('Fetch response status:', response.status, 'ok:', response.ok);
+                                if (!response.ok) {
+                                    console.error(`HTTP error! status: ${response.status}`);
+                                    return response.text().then(text => { throw new Error(text); });
+                                }
+                                return response.json();
+                            })
+                            .then(data => {
+                                console.log('Received user data:', data); // Log the received data
+                                displayMentionSuggestions(data, mentionResultsDiv, addCommentTextarea, cursorPosition, mentionMatch[0].length);
+                            })
+                            .catch(error => console.error('Error fetching user suggestions:', error));
+                    } else {
+                        mentionResultsDiv.innerHTML = '';
+                        mentionResultsDiv.style.display = 'none';
+                    }
                 } else {
+                    // If no mention match, hide suggestions
                     mentionResultsDiv.innerHTML = '';
                     mentionResultsDiv.style.display = 'none';
                 }
-            } else {
-                mentionResultsDiv.innerHTML = '';
-                mentionResultsDiv.style.display = 'none';
-            }
-        }, 300));
+            }, 300));
+        }
 
         document.addEventListener('click', function(event) {
             if (!addCommentTextarea.contains(event.target) && !mentionResultsDiv.contains(event.target)) {
@@ -403,34 +476,81 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function displayMentionSuggestions(users, container, textarea, cursorPosition, matchLength) {
         container.innerHTML = '';
+        // Defensive check: ensure users is an array
+        if (!Array.isArray(users)) {
+            console.error('displayMentionSuggestions received non-array data:', users);
+            container.style.display = 'none';
+            return;
+        }
+
         if (users.length > 0) {
             users.forEach(user => {
                 const item = document.createElement('div');
-                item.classList.add('list-group-item', 'list-group-item-action');
-                item.textContent = user.username;
+                item.classList.add('list-group-item', 'list-group-item-action', 'd-flex', 'align-items-center');
+                item.style.cursor = 'pointer';
+                item.style.padding = '8px 12px'; // Adjust padding for better spacing
+                item.style.border = 'none'; // Remove default list-group-item border
+                item.style.borderBottom = '1px solid #eee'; // Add subtle separator
+
+                const avatar = document.createElement('div');
+                avatar.classList.add('rounded-circle', 'd-flex', 'justify-content-center', 'align-items-center', 'me-2');
+                avatar.style.width = '36px'; // Slightly larger avatar
+                avatar.style.height = '36px';
+                avatar.style.backgroundColor = '#0d6efd'; // Bootstrap primary blue
+                avatar.style.color = 'white';
+                avatar.style.fontWeight = 'bold';
+                avatar.style.fontSize = '16px';
+                avatar.textContent = (user.username).charAt(0).toUpperCase(); // First letter of username
+
+                const userInfo = document.createElement('div');
+                const usernameDisplay = document.createElement('div');
+                usernameDisplay.classList.add('fw-bold');
+                usernameDisplay.textContent = user.username; // Display username
+
+                const roleDisplay = document.createElement('div');
+                roleDisplay.classList.add('text-muted');
+                roleDisplay.style.fontSize = '0.85em';
+                roleDisplay.textContent = `(${user.role.charAt(0).toUpperCase() + user.role.slice(1)})`; // Display role
+
+                userInfo.appendChild(usernameDisplay);
+                userInfo.appendChild(roleDisplay);
+                item.appendChild(avatar);
+                item.appendChild(userInfo);
+
                 item.addEventListener('click', function() {
                     const currentText = textarea.value;
-                    const textBeforeMatch = currentText.substring(0, cursorPosition - matchLength);
-                    const textAfterMatch = currentText.substring(cursorPosition);
-                    const newText = `${textBeforeMatch}@${user.username} ${textAfterMatch}`;
+                    const mentionStartIndex = cursorPosition - matchLength;
+                    const textBeforeMention = currentText.substring(0, mentionStartIndex);
+                    const textAfterMention = currentText.substring(cursorPosition);
+                    
+                    // Format: @[user_id:username]
+                    const mentionTag = `@[${user.id}:${user.username}]`;
+                    const newText = `${textBeforeMention}${mentionTag} ${textAfterMention}`;
                     textarea.value = newText;
                     container.innerHTML = '';
                     container.style.display = 'none';
                     textarea.focus();
-                    // Set cursor position after the inserted username and a space
-                    textarea.selectionStart = textarea.selectionEnd = textBeforeMatch.length + user.username.length + 2;
+                    textarea.selectionStart = textarea.selectionEnd = textBeforeMention.length + mentionTag.length + 1;
                 });
                 container.appendChild(item);
             });
+            // Remove bottom border from the last item
+            if (container.lastChild) {
+                container.lastChild.style.borderBottom = 'none';
+            }
+
             container.style.display = 'block';
-            // Position the suggestions div directly below the textarea
-            const textareaRect = textarea.getBoundingClientRect();
-            const containerRect = container.parentElement.getBoundingClientRect(); // Get parent's rect for relative positioning
+            container.style.borderRadius = '0.5rem'; // Rounded corners for the container
+            container.style.boxShadow = '0 0.125rem 0.25rem rgba(0, 0, 0, 0.075)'; // Subtle shadow
+            container.style.backgroundColor = 'white'; // Ensure background is white
+            container.style.overflow = 'hidden'; // Clip content to rounded corners
+
+            // Position relative to the textarea's parent
             container.style.position = 'absolute';
-            container.style.top = `${textareaRect.bottom - containerRect.top + window.scrollY}px`;
-            container.style.left = `${textareaRect.left - containerRect.left + window.scrollX}px`;
-            container.style.width = `${textareaRect.width}px`;
-            container.style.zIndex = '1000'; // Ensure it's above other elements
+            container.style.top = `${textarea.offsetTop + textarea.offsetHeight}px`; // Position below the textarea, relative to its parent
+            container.style.left = `${textarea.offsetLeft}px`; // Align with the left edge of the textarea, relative to its parent
+            container.style.width = `${textarea.offsetWidth}px`; // Match textarea width
+            container.style.zIndex = '1000';
         } else {
             container.style.display = 'none';
         }

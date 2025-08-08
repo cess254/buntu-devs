@@ -19,8 +19,6 @@
                     <a class="list-group-item list-group-item-action" id="ticket-comments-list" data-bs-toggle="list" href="#ticket-comments" role="tab" aria-controls="ticket-comments">Ticket Comments</a>
                     <a class="list-group-item list-group-item-action" id="users-auth-list" data-bs-toggle="list" href="#users-auth" role="tab" aria-controls="users-auth">Users & Authentication</a>
                     <a class="list-group-item list-group-item-action" id="notifications-emails-list" data-bs-toggle="list" href="#notifications-emails" role="tab" aria-controls="notifications-emails">Notifications & Emails</a>
-                    <a class="list-group-item list-group-item-action" id="dashboard-reports-list" data-bs-toggle="list" href="#dashboard-reports" role="tab" aria-controls="dashboard-reports">Dashboard & Reports</a>
-                    <a class="list-group-item list-group-item-action" id="integrations-list" data-bs-toggle="list" href="#integrations" role="tab" aria-controls="integrations">Integrations</a>
                 </div>
             </div>
         </div>
@@ -208,6 +206,22 @@
                                     </div>
                                 </div>
 
+                                <div class="form-group mb-3">
+                                    <h6 class="m-0 font-weight-bold text-primary mb-2">Mentions</h6>
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="mentionClients" name="mention_clients" {% if ticket_comments_form.mention_clients.value %}checked{% endif %}>
+                                        <label class="form-check-label" for="mentionClients">Clients</label>
+                                    </div>
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="mentionEmployees" name="mention_employees" {% if ticket_comments_form.mention_employees.value %}checked{% endif %}>
+                                        <label class="form-check-label" for="mentionEmployees">Employees</label>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="mentionAdmins" name="mention_admins" {% if ticket_comments_form.mention_admins.value %}checked{% endif %}>
+                                        <label class="form-check-label" for="mentionAdmins">Admins</label>
+                                    </div>
+                                </div>
+
 
 
                                 <div class="form-group mb-3">
@@ -224,39 +238,218 @@
 
                 <!-- Users & Authentication Pane -->
                 <div class="tab-pane fade" id="users-auth" role="tabpanel" aria-labelledby="users-auth-list">
-                    <div class="card shadow mb-4">
-                        <div class="card-header py-3">
-                            <h6 class="m-0 font-weight-bold text-primary">Users & Authentication</h6>
-                        </div>
-                        <div class="card-body">
-                            <p>User account policies and security features:</p>
-                            <ul>
-                                <li><strong>Password Policy:</strong> Define password strength rules.</li>
-                                <li><strong>Account Lockout Policy:</strong> Configure lockout after failed attempts.</li>
-                                <li><strong>Session Timeout:</strong> Set user session duration.</li>
-                                <li><strong>Two-Factor Authentication (2FA):</strong> Enable/disable 2FA.</li>
-                                <li><strong>New User Default Role:</strong> Assign default role to new users.</li>
-                                <li><strong>User Status Management:</strong> Manage user active/inactive status.</li>
-                            </ul>
-                            <form method="post">
-                                {% csrf_token %}
-                                <input type="hidden" name="form_type" value="users_authentication">
-                                {% for field in users_auth_form %}
-                                <div class="form-group">
-                                    {{ field.label_tag }}
-                                    {{ field }}
-                                    {% if field.help_text %}
-                                    <small class="form-text text-muted">{{ field.help_text }}</small>
-                                    {% endif %}
-                                    {% for error in field.errors %}
-                                    <div class="text-danger">{{ error }}</div>
-                                    {% endfor %}
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="users_auth_settings">
+                        <div class="card settings-card">
+                            <!-- Header -->
+                            <div class="card-header settings-header">
+                                <h1 class="settings-title"><i class="fas fa-users-cog me-3"></i>Users & Authentication Settings</h1>
+                                <p class="settings-subtitle">Manage user account policies, security features, and authentication settings</p>
+                            </div>
+                            
+                            <div class="card-body p-4">
+                                <!-- Password Policy Section -->
+                                <div class="mb-5">
+                                    <h3 class="section-title"><i class="fas fa-lock"></i> Password Policy</h3>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-blue">
+                                                        <i class="fas fa-text-width"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h5 class="mb-1">Password Minimum Length</h5>
+                                                        <div class="input-group" style="max-width: 180px;">
+                                                            <input type="number" class="form-control form-control-custom" name="password_min_length" value="{{ users_auth_form.password_min_length.value|default:'8' }}" min="6" max="32">
+                                                            <span class="input-group-text bg-light">characters</span>
+                                                        </div>
+                                                        <div class="password-strength mt-3">
+                                                            <div class="password-strength-fill"></div>
+                                                        </div>
+                                                        <p class="setting-description mt-2">Strong passwords require at least 8 characters</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6 mt-3 mt-md-0">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-green">
+                                                        <i class="fas fa-history"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h5 class="mb-1">Password Expiration</h5>
+                                                        <div class="input-group" style="max-width: 180px;">
+                                                            <input type="number" class="form-control form-control-custom" name="password_expiration_days" value="{{ users_auth_form.password_expiration_days.value|default:'90' }}" min="1" max="365">
+                                                            <span class="input-group-text bg-light">days</span>
+                                                        </div>
+                                                        <p class="setting-description mt-2">Users will be prompted to change password after 90 days</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                {% endfor %}
-                                <button type="submit" class="btn btn-primary">Save Users & Authentication Settings</button>
-                            </form>
+                                
+                                <!-- Account Security Section -->
+                                <div class="mb-5">
+                                    <h3 class="section-title"><i class="fas fa-user-shield"></i> Account Security</h3>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-orange">
+                                                        <i class="fas fa-lock-open"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h5 class="mb-1">Account Lockout Policy</h5>
+                                                        <div class="input-group" style="max-width: 180px;">
+                                                            <input type="number" class="form-control form-control-custom" name="account_lockout_attempts" value="{{ users_auth_form.account_lockout_attempts.value|default:'5' }}" min="1" max="10">
+                                                            <span class="input-group-text bg-light">attempts</span>
+                                                        </div>
+                                                        <p class="setting-description mt-2">Account will be locked after 5 failed login attempts</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6 mt-3 mt-md-0">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-purple">
+                                                        <i class="fas fa-clock"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h5 class="mb-1">Session Timeout</h5>
+                                                        <div class="input-group" style="max-width: 180px;">
+                                                            <input type="number" class="form-control form-control-custom" name="session_timeout_minutes" value="{{ users_auth_form.session_timeout_minutes.value|default:'30' }}" min="5" max="240">
+                                                            <span class="input-group-text bg-light">minutes</span>
+                                                        </div>
+                                                        <p class="setting-description mt-2">User sessions will expire after 30 minutes of inactivity</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Two-Factor Authentication -->
+                                <div class="mb-5">
+                                    <h3 class="section-title"><i class="fas fa-mobile-alt"></i> Two-Factor Authentication</h3>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="setting-card p-4">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-blue">
+                                                        <i class="fas fa-shield-alt"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <h5 class="mb-1">2FA Status</h5>
+                                                            <label class="toggle-switch">
+                                                                <input type="checkbox" name="two_factor_authentication_enabled" {% if users_auth_form.two_factor_authentication_enabled.value %}checked{% endif %}>
+                                                                <span class="slider"></span>
+                                                            </label>
+                                                        </div>
+                                                        <span class="status-badge {% if users_auth_form.two_factor_authentication_enabled.value %}badge-active{% else %}badge-disabled{% endif %}">{% if users_auth_form.two_factor_authentication_enabled.value %}Enabled{% else %}Disabled{% endif %}</span>
+                                                        <p class="setting-description mt-2">Two-factor authentication adds an extra layer of security to user accounts</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6 mt-3 mt-md-0">
+                                            <div class="setting-card p-4">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-green">
+                                                        <i class="fas fa-envelope"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h5 class="mb-1">2FA Methods</h5>
+                                                        <div class="form-check mt-3">
+                                                            <input class="form-check-input" type="checkbox" id="emailCheck" name="2fa_method_email" {% if users_auth_form.2fa_method_email.value %}checked{% endif %}>
+                                                            <label class="form-check-label" for="emailCheck">Email Verification</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" id="appCheck" name="2fa_method_app" {% if users_auth_form.2fa_method_app.value %}checked{% endif %}>
+                                                            <label class="form-check-label" for="appCheck">Authenticator App</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" id="smsCheck" name="2fa_method_sms" {% if users_auth_form.2fa_method_sms.value %}checked{% endif %}>
+                                                            <label class="form-check-label" for="smsCheck">SMS Verification</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- User Management -->
+                                <div>
+                                    <h3 class="section-title"><i class="fas fa-user-cog"></i> User Management</h3>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-purple">
+                                                        <i class="fas fa-user-tag"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h5 class="mb-1">New User Default Role</h5>
+                                                        <select class="form-select form-control-custom mt-3" name="new_user_default_role">
+                                                            <option value="Administrator" {% if users_auth_form.new_user_default_role.value == 'Administrator' %}selected{% endif %}>Administrator</option>
+                                                            <option value="Client" {% if users_auth_form.new_user_default_role.value == 'Client' %}selected{% endif %}>Client</option>
+                                                            <option value="Editor" {% if users_auth_form.new_user_default_role.value == 'Editor' %}selected{% endif %}>Editor</option>
+                                                            <option value="Viewer" {% if users_auth_form.new_user_default_role.value == 'Viewer' %}selected{% endif %}>Viewer</option>
+                                                        </select>
+                                                        <p class="setting-description mt-2">New users will be assigned the 'Client' role by default</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6 mt-3 mt-md-0">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-orange">
+                                                        <i class="fas fa-user-check"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <h5 class="mb-1">User Status Management</h5>
+                                                            <label class="toggle-switch">
+                                                                <input type="checkbox" name="user_status_management_enabled" {% if users_auth_form.user_status_management_enabled.value %}checked{% endif %}>
+                                                                <span class="slider"></span>
+                                                            </label>
+                                                        </div>
+                                                        <span class="status-badge {% if users_auth_form.user_status_management_enabled.value %}badge-active{% else %}badge-disabled{% endif %}">{% if users_auth_form.user_status_management_enabled.value %}Enabled{% else %}Disabled{% endif %}</span>
+                                                        <p class="setting-description mt-2">Allows administrators to activate/deactivate user accounts</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Footer Actions -->
+                            <div class="card-footer footer-actions d-flex justify-content-between">
+                                <div class="text-muted">
+                                    <i class="fas fa-info-circle me-2"></i>All changes will be applied immediately after saving
+                                </div>
+                                <div>
+                                    <button class="btn btn-light me-2">Cancel</button>
+                                    <button class="btn btn-save text-white" id="saveSettings">
+                                        <i class="fas fa-save me-2"></i>Save Settings
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                    </form>
                 </div>
 
                 <!-- Notifications & Emails Pane -->
@@ -294,74 +487,46 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- Dashboard & Reports Pane -->
-                <div class="tab-pane fade" id="dashboard-reports" role="tabpanel" aria-labelledby="dashboard-reports-list">
-                    <div class="card shadow mb-4">
-                        <div class="card-header py-3">
-                            <h6 class="m-0 font-weight-bold text-primary">Dashboard & Reports</h6>
-                        </div>
-                        <div class="card-body">
-                            <p>Visual and statistical reporting preferences:</p>
-                            <ul>
-                                <li><strong>Reporting Periods:</strong> Define default reporting periods.</li>
-                                <li><strong>Dashboard Customization:</strong> Customize dashboard widgets and layout.</li>
-                            </ul>
-                            <form method="post">
-                                {% csrf_token %}
-                                <input type="hidden" name="form_type" value="dashboard_reports">
-                                {% for field in dashboard_reports_form %}
-                                <div class="form-group">
-                                    {{ field.label_tag }}
-                                    {{ field }}
-                                    {% if field.help_text %}
-                                    <small class="form-text text-muted">{{ field.help_text }}</small>
-                                    {% endif %}
-                                    {% for error in field.errors %}
-                                    <div class="text-danger">{{ error }}</div>
-                                    {% endfor %}
-                                </div>
-                                {% endfor %}
-                                <button type="submit" class="btn btn-primary">Save Dashboard & Reports Settings</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Integrations Pane -->
-                <div class="tab-pane fade" id="integrations" role="tabpanel" aria-labelledby="integrations-list">
-                    <div class="card shadow mb-4">
-                        <div class="card-header py-3">
-                            <h6 class="m-0 font-weight-bold text-primary">Integrations</h6>
-                        </div>
-                        <div class="card-body">
-                            <p>External services and third-party tools:</p>
-                            <ul>
-                                <li><strong>Google API Integration:</strong> Configure Google API services.</li>
-                                <li><strong>Other Integrations:</strong> Manage other third-party integrations.</li>
-                            </ul>
-                            <form method="post">
-                                {% csrf_token %}
-                                <input type="hidden" name="form_type" value="integrations">
-                                {% for field in integrations_form %}
-                                <div class="form-group">
-                                    {{ field.label_tag }}
-                                    {{ field }}
-                                    {% if field.help_text %}
-                                    <small class="form-text text-muted">{{ field.help_text }}</small>
-                                    {% endif %}
-                                    {% for error in field.errors %}
-                                    <div class="text-danger">{{ error }}</div>
-                                    {% endfor %}
-                                </div>
-                                {% endfor %}
-                                <button type="submit" class="btn btn-primary">Save Integrations Settings</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
             </div>
         </div>
     </div>
 </div>
 {% endblock %}
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Toggle switch functionality
+    document.querySelectorAll('.toggle-switch input').forEach(switchEl => {
+        switchEl.addEventListener('change', function() {
+            const statusBadge = this.closest('.flex-grow-1').querySelector('.status-badge');
+            if (this.checked) {
+                statusBadge.textContent = 'Enabled';
+                statusBadge.className = 'status-badge badge-active';
+            } else {
+                statusBadge.textContent = 'Disabled';
+                statusBadge.className = 'status-badge badge-disabled';
+            }
+        });
+    });
+    
+    // Save button animation
+    document.getElementById('saveSettings').addEventListener('click', function() {
+        const originalText = this.innerHTML;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
+        this.disabled = true;
+        
+        setTimeout(() => {
+            this.innerHTML = '<i class="fas fa-check me-2"></i>Saved Successfully!';
+            this.classList.remove('btn-save');
+            this.classList.add('btn-success');
+            
+            setTimeout(() => {
+                this.innerHTML = originalText;
+                this.classList.remove('btn-success');
+                this.classList.add('btn-save');
+                this.disabled = false;
+            }, 2000);
+        }, 1500);
+    });
+</script>

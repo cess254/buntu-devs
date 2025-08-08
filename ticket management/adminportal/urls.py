@@ -59,6 +59,7 @@ urlpatterns = [
     path('comments/', views.comments_view, name='comments'), # New comments page
     path('comments/search_suggestions/', views.comment_search_suggestions, name='comment_search_suggestions'),
     path('get-users-json/', views.get_users_json, name='get_users_json'),
+    path('get-mentionable-users-json/', views.get_mentionable_users_json, name='get_mentionable_users_json'),
     path('share-comment/<int:comment_id>/', views.share_comment, name='share_comment'),
     path('comments/bulk-delete/', views.bulk_delete_comments, name='bulk_delete_comments'),
     path('comments/bulk-make-visible/', views.bulk_make_comments_visible, name='bulk_make_comments_visible'),

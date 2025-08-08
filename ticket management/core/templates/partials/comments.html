@@ -21,13 +21,19 @@
         </div>
         
         <!-- Add Comment Form -->
-        <div class="add-comment-form mt-4" data-ticket-id="{{ ticket.id }}">
+        <div class="add-comment-form mt-4">
             <div class="d-flex align-items-start">
                 <div class="user-avatar bg-info">
                     {{ request.user.username|slice:":1"|upper }}
                 </div>
                 <div class="ms-3 flex-grow-1 position-relative">
-                    <textarea class="form-control" id="addCommentTextarea" rows="3" placeholder="Add a comment, @mention people..."></textarea>
+                    <textarea class="form-control" id="addCommentTextarea" rows="3" placeholder="Add a comment, @mention people..." 
+                        data-ticket-id="{{ ticket.id }}"
+                        data-enable-comments="{{ system_settings.enable_ticket_comments|yesno:'true,false' }}"
+                        data-mention-clients="{{ system_settings.mention_clients|yesno:'true,false' }}"
+                        data-mention-employees="{{ system_settings.mention_employees|yesno:'true,false' }}"
+                        data-mention-admins="{{ system_settings.mention_admins|yesno:'true,false' }}"
+                        data-current-user-role="{{ current_user_role }}"></textarea>
                     <div class="character-count mt-1">Max length: {{ system_settings.comments_length }} characters</div>
                     
                     <div class="d-flex justify-content-between align-items-center mt-3">
@@ -38,183 +44,9 @@
                         <button class="btn btn-primary add-comment-button">Add Comment</button>
                     </div>
                     <!-- Mention Results -->
-                    <div class="list-group mt-2 mention-results" style="display: none;"></div>
+                    <div class="list-group mt-2 mention-results"></div>
                 </div>
             </div>
         </div>
     </details>
 </div>
-
-<script>
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                // Does this cookie string begin with the name we want?
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
-        }
-        return cookieValue;
-    }
-    const csrftoken = getCookie('csrftoken');
-
-    document.addEventListener("DOMContentLoaded", function () {
-        // Toggle reply forms
-        const replyButtons = document.querySelectorAll('.reply-button');
-        replyButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                const comment = this.closest('.comment');
-                const replyForm = comment.querySelector('.reply-form');
-                replyForm.style.display = replyForm.style.display === 'none' ? 'block' : 'none';
-                
-                if (replyForm.style.display === 'block') {
-                    const textarea = replyForm.querySelector('.reply-textarea');
-                    textarea.focus();
-                }
-            });
-        });
-        
-        // Cancel reply buttons
-        const cancelButtons = document.querySelectorAll('.cancel-reply-button');
-        cancelButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                const replyForm = this.closest('.reply-form');
-                replyForm.style.display = 'none';
-                replyForm.querySelector('.reply-textarea').value = '';
-            });
-        });
-        
-        // Post reply functionality
-        const postReplyButtons = document.querySelectorAll('.post-reply-button');
-        postReplyButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                const replyForm = this.closest('.reply-form');
-                const commentId = replyForm.dataset.commentId;
-                const content = replyForm.querySelector('.reply-textarea').value.trim();
-                const ticketId = document.querySelector('.add-comment-form').dataset.ticketId; // Get ticket ID from the main comment form
-
-                if (!content) {
-                    // Django messages will handle empty content validation
-                    return;
-                }
-                
-                fetch("{% url 'adminportal:add_comment_ajax' %}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': csrftoken,
-                        'X-Requested-With': 'XMLHttpRequest' // Important for Django's is_ajax
-                    },
-                    body: JSON.stringify({
-                        ticket_id: ticketId,
-                        content: content,
-                        parent_comment_id: commentId,
-                        is_public: true // Replies are typically public, adjust if needed
-                    })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        location.reload(); // messages will be displayed as toasts after reload
-                    } else {
-                        location.reload(); // error messages will still be shown via Django messages
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    location.reload(); // Reload to show error message via Django messages
-                });
-                
-                // Clear and hide form
-                replyForm.querySelector('.reply-textarea').value = '';
-                replyForm.style.display = 'none';
-            });
-        });
-        
-        // Add comment functionality
-        const addCommentButton = document.querySelector('.add-comment-button');
-        if (addCommentButton) {
-            addCommentButton.addEventListener('click', function() {
-                const textarea = document.getElementById('addCommentTextarea');
-                const content = textarea.value.trim();
-                const ticketId = this.closest('.add-comment-form').dataset.ticketId;
-                
-                if (!content) {
-                    // Django messages will handle empty content validation
-                    return;
-                }
-                
-                const isPublic = document.getElementById('commentVisibilityToggle')?.checked || false;
-                
-                fetch("{% url 'adminportal:add_comment_ajax' %}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': csrftoken,
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: JSON.stringify({
-                        ticket_id: ticketId,
-                        content: content,
-                        is_public: isPublic
-                    })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        location.reload(); // messages will be displayed as toasts after reload
-                    } else {
-                        location.reload(); // error messages will still be shown via Django messages
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    location.reload(); // Reload to show error message via Django messages
-                });
-                
-                // Clear textarea
-                textarea.value = '';
-            });
-        }
-
-        // Pin/Unpin comment functionality
-        const pinCommentButtons = document.querySelectorAll('.pin-comment-button');
-        pinCommentButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                const commentId = this.dataset.commentId;
-                const isPinned = this.dataset.isPinned === 'true'; // Convert string to boolean
-                
-                fetch("{% url 'adminportal:toggle_pin_comment_ajax' %}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': csrftoken,
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: JSON.stringify({
-                        comment_id: commentId,
-                        is_pinned: !isPinned // Toggle the pin status
-                    })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        location.reload(); // Reload to reflect the pinned status and reorder
-                    } else {
-                        alert('Error: ' + data.message);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('An error occurred while pinning/unpinning the comment.');
-                });
-            });
-        });
-        
-    });
-</script>
