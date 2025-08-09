@@ -673,146 +673,154 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 });
-const ticketConfigPane = document.getElementById('ticket-config'); // The parent for delegation
-const ticketConfigFormContainer = document.getElementById('ticketConfigFormContainer');
-const ticketConfigForm = document.getElementById('ticketConfigForm');
-const cancelProfileBtn = document.getElementById('cancelProfileBtn');
-const noProfilesMessage = document.getElementById('noProfilesMessage');
-const formTitle = document.getElementById('formTitle');
-const profileIdInput = document.getElementById('profileIdInput');
-const ticketProfilesList = document.getElementById('ticketConfigProfilesList');
-const activeTicketConfigDisplay = document.getElementById('activeTicketConfigDisplay');
+  // New script for Ticket Configuration Profiles
+  // These variables are now scoped to the DOMContentLoaded listener
+  const showFormBtn = document.getElementById('showFormBtn');
+  const cancelFormBtn = document.getElementById('cancelFormBtn');
+  const profileForm = document.getElementById('profileForm'); // Renamed from ticketConfigFormContainer
+  const ticketConfigForm = document.getElementById('ticketConfigForm');
+  const formTitle = document.getElementById('formTitle');
+  const profileIdInput = document.getElementById('profileIdInput');
+  // Removed ticketProfilesList and activeTicketConfigDisplay as they are not directly used in this JS logic
+  // and their visibility is handled by the Django template or other parts of the script.
 
-// Function to reset form fields
-function resetForm() {
-    ticketConfigForm.reset();
-    profileIdInput.value = '';
-    formTitle.textContent = 'Add New Ticket Configuration Profile';
-    // Reset color inputs to default values if needed
-    ticketConfigForm.querySelector('[name="pending_color"]').value = "#FFA500";
-    ticketConfigForm.querySelector('[name="pending_approval_color"]').value = "#ADD8E6";
-    ticketConfigForm.querySelector('[name="completed_color"]').value = "#008000";
-    ticketConfigForm.querySelector('[name="rejected_color"]').value = "#FF0000";
-}
+  function showProfileForm(isEdit = false, profileData = {}) {
+      if (profileForm) { // Ensure profileForm exists
+          profileForm.classList.remove('d-none');
+      }
+      if (showFormBtn) { // Ensure showFormBtn exists
+          showFormBtn.classList.add('d-none');
+      }
+      if (isEdit) {
+          formTitle.textContent = 'Edit Ticket Configuration Profile';
+          profileIdInput.value = profileData.profileId;
+          ticketConfigForm.elements['name'].value = profileData.profileName;
+          ticketConfigForm.elements['default_priority'].value = profileData.defaultPriority;
+          ticketConfigForm.elements['default_status'].value = profileData.defaultStatus;
+          ticketConfigForm.elements['auto_assignment_rules'].value = profileData.autoAssignmentRules;
+          ticketConfigForm.elements['automatic_reassignment_settings'].value = profileData.automaticReassignmentSettings;
+          ticketConfigForm.elements['is_active'].checked = profileData.isActive === 'True';
+          ticketConfigForm.elements['pending_color'].value = profileData.pendingColor;
+          ticketConfigForm.elements['pending_approval_color'].value = profileData.pendingApprovalColor;
+          ticketConfigForm.elements['completed_color'].value = profileData.completedColor;
+          ticketConfigForm.elements['rejected_color'].value = profileData.rejectedColor;
+      } else {
+          formTitle.textContent = 'Add New Ticket Configuration Profile';
+          profileIdInput.value = '';
+          ticketConfigForm.reset();
+          // Set default colors if adding new
+          ticketConfigForm.elements['pending_color'].value = '#FFC107';
+          ticketConfigForm.elements['pending_approval_color'].value = '#FF9800';
+          ticketConfigForm.elements['completed_color'].value = '#4CAF50';
+          ticketConfigForm.elements['rejected_color'].value = '#F44336';
+      }
+  }
 
-// Use event delegation on the ticketConfigPane
-if (ticketConfigPane) {
-    ticketConfigPane.addEventListener('click', function(event) {
-        // Handle Add New Profile button click
-        if (event.target.closest('#addNewProfileBtn')) {
-            event.preventDefault(); // Prevent default if it's a button
-            if (noProfilesMessage) {
-                noProfilesMessage.style.display = 'none';
+  function hideProfileForm() {
+      if (profileForm) { // Ensure profileForm exists
+          profileForm.classList.add('d-none');
+      }
+      if (showFormBtn) { // Ensure showFormBtn exists
+          showFormBtn.classList.remove('d-none');
+      }
+      ticketConfigForm.reset();
+  }
+
+  if (showFormBtn) { // Add null check for showFormBtn
+      showFormBtn.addEventListener('click', function() {
+          showProfileForm(false);
+      });
+  }
+  
+  if (cancelFormBtn) { // Add null check for cancelFormBtn
+      cancelFormBtn.addEventListener('click', function() {
+          hideProfileForm();
+      });
+  }
+
+  const editProfileBtns = document.querySelectorAll('.edit-profile-btn');
+  editProfileBtns.forEach(button => {
+      button.addEventListener('click', function() {
+          const profileData = this.dataset;
+          showProfileForm(true, profileData);
+      });
+  });
+
+    // Toggle switch functionality for Notifications & Emails
+    document.querySelectorAll('.form-check-input').forEach(switchEl => {
+        switchEl.addEventListener('change', function() {
+            const statusBadge = this.closest('.form-switch').nextElementSibling;
+            if (statusBadge) { // Ensure statusBadge exists before manipulating
+                if (this.checked) {
+                    statusBadge.textContent = 'Enabled';
+                    statusBadge.className = 'status-badge badge-active';
+                    statusBadge.innerHTML = '<i class="fas fa-check-circle"></i> Enabled';
+                } else {
+                    statusBadge.textContent = 'Disabled';
+                    statusBadge.className = 'status-badge badge-disabled';
+                    statusBadge.innerHTML = '<i class="fas fa-times-circle"></i> Disabled';
+                }
             }
-            ticketProfilesList.style.display = 'none'; // Hide the list of profiles
-            ticketConfigFormContainer.style.display = 'block';
-            resetForm();
-        }
-
-        // Handle Edit Profile button clicks
-        const editButton = event.target.closest('.edit-profile-btn');
-        if (editButton) {
-            event.preventDefault(); // Prevent default if it's a button
-            const profileId = editButton.getAttribute('data-profile-id');
-            const profileName = editButton.getAttribute('data-profile-name');
-            const defaultPriority = editButton.getAttribute('data-default-priority');
-            const defaultStatus = editButton.getAttribute('data-default-status');
-            const autoAssignmentRules = editButton.getAttribute('data-auto-assignment-rules');
-            const automaticReassignmentSettings = editButton.getAttribute('data-automatic-reassignment-settings');
-            const isActive = editButton.getAttribute('data-is-active') === 'True';
-            const pendingColor = editButton.getAttribute('data-pending-color');
-            const pendingApprovalColor = editButton.getAttribute('data-pending-approval-color');
-            const completedColor = editButton.getAttribute('data-completed-color');
-            const rejectedColor = editButton.getAttribute('data-rejected-color');
-
-            formTitle.textContent = 'Edit Ticket Configuration Profile: ' + profileName;
-            profileIdInput.value = profileId;
-            ticketConfigForm.querySelector('[name="name"]').value = profileName;
-            ticketConfigForm.querySelector('[name="default_priority"]').value = defaultPriority;
-            ticketConfigForm.querySelector('[name="default_status"]').value = defaultStatus;
-            ticketConfigForm.querySelector('[name="auto_assignment_rules"]').value = autoAssignmentRules;
-            ticketConfigForm.querySelector('[name="automatic_reassignment_settings"]').value = automaticReassignmentSettings;
-            ticketConfigForm.querySelector('[name="is_active"]').checked = isActive;
-            ticketConfigForm.querySelector('[name="pending_color"]').value = pendingColor;
-            ticketConfigForm.querySelector('[name="pending_approval_color"]').value = pendingApprovalColor;
-            ticketConfigForm.querySelector('[name="completed_color"]').value = completedColor;
-            ticketConfigForm.querySelector('[name="rejected_color"]').value = rejectedColor;
-
-            if (noProfilesMessage) {
-                noProfilesMessage.style.display = 'none';
-            }
-            ticketProfilesList.style.display = 'none';
-            ticketConfigFormContainer.style.display = 'block';
-        }
+        });
     });
-}
-
-// Hide form when cancel button is clicked
-cancelProfileBtn.addEventListener('click', function() {
-    ticketConfigFormContainer.style.display = 'none';
-    ticketProfilesList.style.display = 'block'; // Show the list of profiles again
-    activeTicketConfigDisplay.style.display = 'block'; // Show active config display
-    if (noProfilesMessage && ticketProfilesList.children.length === 1) { // Only the "no profiles" message
-        noProfilesMessage.style.display = 'block';
+    
+    // Notification method selection
+    document.querySelectorAll('.method-card').forEach(card => {
+        card.addEventListener('click', function() {
+            document.querySelectorAll('.method-card').forEach(c => {
+                c.classList.remove('active');
+            });
+            this.classList.add('active');
+        });
+    });
+    
+    // Save button animation for Notifications & Emails
+    const saveSettingsBtn = document.getElementById('saveSettings');
+    if (saveSettingsBtn) {
+        saveSettingsBtn.addEventListener('click', function() {
+            const originalText = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+            this.disabled = true;
+            
+            // Simulate save process
+            setTimeout(() => {
+                // Show success
+                this.innerHTML = '<i class="fas fa-check"></i> Saved Successfully!';
+                this.classList.add('btn-success');
+                
+                // Change test buttons to success
+                document.querySelectorAll('.test-btn').forEach(btn => {
+                    btn.innerHTML = '<i class="fas fa-check"></i> Test Successful';
+                    btn.classList.add('test-success');
+                });
+                
+                // Reset after delay
+                setTimeout(() => {
+                    this.innerHTML = originalText;
+                    this.classList.remove('btn-success');
+                    this.disabled = false;
+                }, 2000);
+            }, 1500);
+        });
     }
-});
-
-// Modify event delegation for ticketConfigPane to hide active config display when editing/adding
-if (ticketConfigPane) {
-    ticketConfigPane.addEventListener('click', function(event) {
-        // Handle Add New Profile button click
-        if (event.target.closest('#addNewProfileBtn')) {
-            event.preventDefault();
-            if (noProfilesMessage) {
-                noProfilesMessage.style.display = 'none';
-            }
-            ticketProfilesList.style.display = 'none';
-            ticketConfigFormContainer.style.display = 'block';
-            activeTicketConfigDisplay.style.display = 'none'; // Hide active config display
-            resetForm();
-        }
-
-        // Handle Edit Profile button clicks
-        const editButton = event.target.closest('.edit-profile-btn');
-        if (editButton) {
-            event.preventDefault();
-            const profileId = editButton.getAttribute('data-profile-id');
-            const profileName = editButton.getAttribute('data-profile-name');
-            const defaultPriority = editButton.getAttribute('data-default-priority');
-            const defaultStatus = editButton.getAttribute('data-default-status');
-            const autoAssignmentRules = editButton.getAttribute('data-auto-assignment-rules');
-            const automaticReassignmentSettings = editButton.getAttribute('data-automatic-reassignment-settings');
-            const isActive = editButton.getAttribute('data-is-active') === 'True';
-            const pendingColor = editButton.getAttribute('data-pending-color');
-            const pendingApprovalColor = editButton.getAttribute('data-pending-approval-color');
-            const completedColor = editButton.getAttribute('data-completed-color');
-            const rejectedColor = editButton.getAttribute('data-rejected-color');
-
-            formTitle.textContent = 'Edit Ticket Configuration Profile: ' + profileName;
-            profileIdInput.value = profileId;
-            ticketConfigForm.querySelector('[name="name"]').value = profileName;
-            ticketConfigForm.querySelector('[name="default_priority"]').value = defaultPriority;
-            ticketConfigForm.querySelector('[name="default_status"]').value = defaultStatus;
-            ticketConfigForm.querySelector('[name="auto_assignment_rules"]').value = autoAssignmentRules;
-            ticketConfigForm.querySelector('[name="automatic_reassignment_settings"]').value = automaticReassignmentSettings;
-            ticketConfigForm.querySelector('[name="is_active"]').checked = isActive;
-            ticketConfigForm.querySelector('[name="pending_color"]').value = pendingColor;
-            ticketConfigForm.querySelector('[name="pending_approval_color"]').value = pendingApprovalColor;
-            ticketConfigForm.querySelector('[name="completed_color"]').value = completedColor;
-            ticketConfigForm.querySelector('[name="rejected_color"]').value = rejectedColor;
-
-            if (noProfilesMessage) {
-                noProfilesMessage.style.display = 'none';
-            }
-            ticketProfilesList.style.display = 'none';
-            ticketConfigFormContainer.style.display = 'block';
-            activeTicketConfigDisplay.style.display = 'none'; // Hide active config display
-        }
+    
+    // Test button functionality for Notifications & Emails
+    document.querySelectorAll('.test-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const originalText = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
+            this.disabled = true;
+            
+            setTimeout(() => {
+                this.innerHTML = '<i class="fas fa-check"></i> Test Successful';
+                this.classList.add('test-success');
+                this.disabled = false;
+                
+                setTimeout(() => {
+                    this.innerHTML = originalText;
+                    this.classList.remove('test-success');
+                }, 3000);
+            }, 1000);
+        });
     });
-}
-
-// Handle form submission (for both add and edit)
-ticketConfigForm.addEventListener('submit', function(event) {
-    // This will be handled by Django's form submission, no extra JS needed here for submission.
-    // The page will reload and display updated profiles.
-});

@@ -972,9 +972,9 @@ def settings_view(request):
             else:
                 messages.error(request, "Error updating Users & Authentication Settings. Please check the form.")
         elif form_type == 'notifications_emails':
-            form = NotificationsEmailsForm(request.POST)
+            form = NotificationsEmailsForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
-                # Process and save notifications & emails settings
+                form.save()
                 messages.success(request, "Notifications & Emails Settings updated successfully!")
                 return redirect('adminportal:settings')
             else:
@@ -982,7 +982,12 @@ def settings_view(request):
         elif form_type == 'ticket_comments':
             form = TicketCommentsForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
-                form.save()
+                system_settings_instance.enable_ticket_comments = form.cleaned_data['enable_ticket_comments']
+                system_settings_instance.comments_length = form.cleaned_data['comments_length']
+                system_settings_instance.mention_clients = form.cleaned_data['mention_clients']
+                system_settings_instance.mention_employees = form.cleaned_data['mention_employees']
+                system_settings_instance.mention_admins = form.cleaned_data['mention_admins']
+                system_settings_instance.save()
                 messages.success(request, "Ticket Comments Settings updated successfully!")
                 return redirect('adminportal:settings')
             else:
@@ -1006,7 +1011,7 @@ def settings_view(request):
         ticket_config_form = TicketConfigurationForm() # For creating a new one if none exist
 
     users_auth_form = UsersAuthenticationForm(instance=system_settings_instance) # Initialize with instance
-    notifications_emails_form = NotificationsEmailsForm()
+    notifications_emails_form = NotificationsEmailsForm(instance=system_settings_instance) # Initialize with instance
     ticket_comments_form = TicketCommentsForm(instance=system_settings_instance) # Initialize the new form with instance
 
     context = {

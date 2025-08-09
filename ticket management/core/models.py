@@ -272,6 +272,16 @@ class SystemSetting(models.Model):
     new_user_default_role = models.CharField(max_length=10, choices=[('client', 'Client'), ('employee', 'Employee')], default='client')
     user_status_management_enabled = models.BooleanField(default=True)
 
+    # Notifications & Email Settings
+    default_from_email = models.EmailField(max_length=255, blank=True, null=True)
+    smtp_host = models.CharField(max_length=255, blank=True, null=True)
+    smtp_port = models.IntegerField(blank=True, null=True)
+    smtp_username = models.CharField(max_length=255, blank=True, null=True)
+    smtp_password = models.CharField(max_length=255, blank=True, null=True)
+    email_templates_path = models.CharField(max_length=255, blank=True, null=True)
+    notification_preferences_enabled = models.BooleanField(default=True)
+    global_notification_method = models.CharField(max_length=10, choices=[('email', 'Email'), ('sms', 'SMS'), ('in_app', 'In-App')], default='email')
+
     def __str__(self):
         return self.system_name
 

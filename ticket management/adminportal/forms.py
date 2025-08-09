@@ -98,46 +98,34 @@ class UsersAuthenticationForm(forms.ModelForm):
             'user_status_management_enabled': 'User Status Management Enabled',
         }
 
-class NotificationsEmailsForm(forms.Form): # This form will remain a forms.Form as its fields are not directly tied to SystemSetting model
-    default_from_email = forms.EmailField(
-        widget=forms.EmailInput(attrs={'class': 'form-control'}),
-        label="Default From Email"
-    )
-    smtp_host = forms.CharField(
-        widget=forms.TextInput(attrs={'class': 'form-control'}),
-        label="SMTP Host",
-        required=False
-    )
-    smtp_port = forms.IntegerField(
-        widget=forms.NumberInput(attrs={'class': 'form-control'}),
-        label="SMTP Port",
-        required=False
-    )
-    smtp_username = forms.CharField(
-        widget=forms.TextInput(attrs={'class': 'form-control'}),
-        label="SMTP Username",
-        required=False
-    )
-    smtp_password = forms.CharField(
-        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
-        label="SMTP Password",
-        required=False
-    )
-    email_templates_path = forms.CharField(
-        widget=forms.TextInput(attrs={'class': 'form-control'}),
-        label="Email Templates Path",
-        required=False
-    )
-    notification_preferences_enabled = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        label="User Notification Preferences Enabled"
-    )
-    global_notification_method = forms.ChoiceField(
-        choices=[('email', 'Email'), ('sms', 'SMS'), ('in_app', 'In-App')],
-        widget=forms.Select(attrs={'class': 'form-control'}),
-        label="Global Notification Method"
-    )
+class NotificationsEmailsForm(forms.ModelForm):
+    class Meta:
+        model = SystemSetting
+        fields = [
+            'default_from_email', 'smtp_host', 'smtp_port', 'smtp_username',
+            'smtp_password', 'email_templates_path', 'notification_preferences_enabled',
+            'global_notification_method'
+        ]
+        widgets = {
+            'default_from_email': forms.EmailInput(attrs={'class': 'form-control'}),
+            'smtp_host': forms.TextInput(attrs={'class': 'form-control'}),
+            'smtp_port': forms.NumberInput(attrs={'class': 'form-control'}),
+            'smtp_username': forms.TextInput(attrs={'class': 'form-control'}),
+            'smtp_password': forms.PasswordInput(attrs={'class': 'form-control'}),
+            'email_templates_path': forms.TextInput(attrs={'class': 'form-control'}),
+            'notification_preferences_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'global_notification_method': forms.Select(attrs={'class': 'form-control'}),
+        }
+        labels = {
+            'default_from_email': 'Default From Email',
+            'smtp_host': 'SMTP Host',
+            'smtp_port': 'SMTP Port',
+            'smtp_username': 'SMTP Username',
+            'smtp_password': 'SMTP Password',
+            'email_templates_path': 'Email Templates Path',
+            'notification_preferences_enabled': 'User Notification Preferences Enabled',
+            'global_notification_method': 'Global Notification Method',
+        }
 
 class TicketCommentsForm(forms.ModelForm):
     class Meta:
