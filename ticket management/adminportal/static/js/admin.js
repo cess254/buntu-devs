@@ -178,47 +178,57 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Custom tab activation logic for settings page
-  const settingsNavLinks = document.querySelectorAll('#settingsList .list-group-item-action');
-  const tabPanes = document.querySelectorAll('#nav-tabContent .tab-pane');
+  const settingsNavLinks = document.querySelectorAll('#settingsList .list-group-item-action[data-section]');
+  const settingsSections = document.querySelectorAll('.settings-section');
+
+  function activateSettingsSection(sectionId) {
+    // Hide all sections
+    settingsSections.forEach(section => {
+      section.style.display = 'none';
+      section.classList.remove('show', 'active');
+    });
+
+    // Remove active class from all nav links
+    settingsNavLinks.forEach(link => link.classList.remove('active'));
+
+    // Show the target section
+    const targetSection = document.getElementById(sectionId);
+    if (targetSection) {
+      targetSection.style.display = 'block';
+      targetSection.classList.add('show', 'active');
+    }
+
+    // Add active class to the clicked nav link
+    const targetNavLink = document.querySelector(`#settingsList a[data-section="${sectionId}"]`);
+    if (targetNavLink) {
+      targetNavLink.classList.add('active');
+    }
+
+    // Update URL hash without reloading
+    history.pushState(null, '', `#${sectionId}`);
+  }
 
   settingsNavLinks.forEach(link => {
     link.addEventListener('click', function(event) {
       event.preventDefault(); // Prevent default link behavior
-
-      // Remove active/show from all links and panes
-      settingsNavLinks.forEach(nav => nav.classList.remove('active'));
-      tabPanes.forEach(pane => pane.classList.remove('show', 'active'));
-
-      // Add active to clicked link
-      this.classList.add('active');
-
-      // Get target pane ID from href
-      const targetId = this.getAttribute('href');
-      const targetPane = document.querySelector(targetId);
-
-      // Add active/show to target pane
-      if (targetPane) {
-        targetPane.classList.add('show', 'active');
-      }
-
-      // Update URL hash without reloading
-      history.pushState(null, '', targetId);
+      const sectionId = this.getAttribute('data-section');
+      activateSettingsSection(sectionId);
     });
   });
 
   // Initial tab activation based on URL hash or default to first tab
-  const initialHash = window.location.hash;
+  const initialHash = window.location.hash.substring(1); // Remove '#'
   if (initialHash) {
-    const targetTabLink = document.querySelector(`#settingsList a[href="${initialHash}"]`);
+    const targetTabLink = document.querySelector(`#settingsList a[data-section="${initialHash}"]`);
     if (targetTabLink) {
-      targetTabLink.click(); // Simulate click to activate
+      activateSettingsSection(initialHash);
     } else {
       // If hash doesn't match any tab, default to system settings
-      document.getElementById('system-settings-list').click();
+      activateSettingsSection('system-settings');
     }
   } else {
     // Default to system settings if no hash
-    document.getElementById('system-settings-list').click();
+    activateSettingsSection('system-settings');
   }
 });
 

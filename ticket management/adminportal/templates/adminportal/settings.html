@@ -2,6 +2,11 @@
 
 {% block title %}Settings{% endblock %}
 
+{% block extra_head %}
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
 {% block content %}
 <div class="container-fluid">
     <h1 class="h3 mb-4 text-gray-800">Settings</h1>
@@ -13,397 +18,457 @@
                 <div class="card-header py-3">
                     <h6 class="m-0 font-weight-bold text-primary">Settings Groups</h6>
                 </div>
-                <div class="list-group list-group-flush" role="tablist">
-                    <a class="list-group-item list-group-item-action active" id="system-settings-list" data-bs-toggle="list" href="#system-settings" role="tab" aria-controls="system-settings">System Settings</a>
-                    <a class="list-group-item list-group-item-action" id="ticket-config-list" data-bs-toggle="list" href="#ticket-config" role="tab" aria-controls="ticket-config">Ticket Configuration</a>
-                    <a class="list-group-item list-group-item-action" id="ticket-comments-list" data-bs-toggle="list" href="#ticket-comments" role="tab" aria-controls="ticket-comments">Ticket Comments</a>
-                    <a class="list-group-item list-group-item-action" id="users-auth-list" data-bs-toggle="list" href="#users-auth" role="tab" aria-controls="users-auth">Users & Authentication</a>
-                    <a class="list-group-item list-group-item-action" id="notifications-emails-list" data-bs-toggle="list" href="#notifications-emails" role="tab" aria-controls="notifications-emails">Notifications & Emails</a>
+                <div class="list-group list-group-flush">
+                    <a href="#" class="list-group-item list-group-item-action active" data-section="system-settings">
+                        <i class="fas fa-cogs me-2"></i>System Settings
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" data-section="ticket-configuration">
+                        <i class="fas fa-ticket-alt me-2"></i>Ticket Configuration
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" data-section="ticket-comments">
+                        <i class="fas fa-comments me-2"></i>Ticket Comments
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" data-section="users-auth">
+                        <i class="fas fa-users-cog me-2"></i>Users & Authentication
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" data-section="notifications-emails">
+                        <i class="fas fa-bell me-2"></i>Notifications & Emails
+                    </a>
                 </div>
             </div>
         </div>
 
-        <!-- Right Scrollable Content -->
-        <div class="settings-content flex-grow-1 overflow-auto">
-            <div class="tab-content" id="nav-tabContent">
+        <!-- Main Content Area for Settings -->
+        <div class="settings-content flex-grow-1">
+            <div class="tab-content">
                 <!-- System Settings Pane -->
-                <div class="tab-pane fade show active" id="system-settings" role="tabpanel" aria-labelledby="system-settings-list">
-                    <div class="card shadow mb-4">
-                        <div class="card-header py-3">
-                            <h6 class="m-0 font-weight-bold text-primary">System Settings</h6>
-                        </div>
-                        <div class="card-body">
-                            <p>General system configuration for the portal:</p>
-                            <ul>
-                                <li><strong>System Name/Title:</strong> Name of the portal.</li>
-                                <li><strong>System Logo:</strong> Upload portal logo. {% if system_settings_form.instance.system_logo %}<br><img src="{{ system_settings_form.instance.system_logo.url }}" alt="Current System Logo" style="max-height: 50px; margin-top: 10px;">{% endif %}</li>
-                                <li><strong>Default Theme:</strong> Choose default visual theme.</li>
-                                <li><strong>Timezone:</strong> Set default timezone.</li>
-                                <li><strong>Date Format:</strong> Configure date display format.</li>
-                                <li><strong>Maintenance Mode:</strong> Enable/disable maintenance mode.</li>
-                            </ul>
-                            <form method="post" enctype="multipart/form-data">
-                                {% csrf_token %}
-                                <input type="hidden" name="form_type" value="system_settings">
-                                {% for field in system_settings_form %}
-                                <div class="form-group mb-3">
-                                    {% if field.name == 'maintenance_mode' %}
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="{{ field.id_for_label }}" name="{{ field.name }}" {% if field.value %}checked{% endif %}>
-                                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                <div class="tab-pane fade show active settings-section" id="system-settings" role="tabpanel" aria-labelledby="system-settings-list">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="system_settings">
+                        <div class="card settings-card">
+                            <!-- Header -->
+                            <div class="card-header settings-header">
+                                <h4 class="settings-title"><i class="fas fa-cogs me-3"></i>System Settings</h4>
+                                <p class="settings-subtitle" style="font-size: 0.9em;">Configure general system behavior and appearance</p>
+                            </div>
+                            
+                            <div class="card-body p-4">
+                                <!-- General Settings Section -->
+                                <div class="mb-5">
+                                    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-globe"></i> General Settings</h5>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-blue">
+                                                        <i class="fas fa-signature"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h5 class="mb-1">System Name/Title</h5>
+                                                        <input type="text" class="form-control form-control-custom" name="system_name" value="{{ system_settings_form.system_name.value|default:'Ticket Management System' }}">
+                                                        <p class="setting-description mt-2">This name will appear in the header and page titles</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mt-3 mt-md-0">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-green">
+                                                        <i class="fas fa-image"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h5 class="mb-1">System Logo</h5>
+                                                        <div class="input-group">
+                                                            <input type="file" class="form-control form-control-custom" name="system_logo" accept="image/*">
+                                                            <button class="btn btn-outline-secondary" type="button">Upload</button>
+                                                        </div>
+                                                        {% if system_settings_form.system_logo.value %}
+                                                            <img src="{{ system_settings_form.system_logo.value.url }}" alt="Current Logo" class="img-thumbnail mt-2" style="max-width: 100px;">
+                                                        {% endif %}
+                                                        <p class="setting-description mt-2">Upload a logo for your system (PNG, JPG, SVG)</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
-                                    {% elif field.name == 'date_format' %}
-                                    {{ field.label_tag }}
-                                    <select class="form-select" name="{{ field.name }}" id="{{ field.id_for_label }}">
-                                        <option value="Y-m-d" {% if field.value == 'Y-m-d' %}selected{% endif %}>YYYY-MM-DD</option>
-                                        <option value="m/d/Y" {% if field.value == 'm/d/Y' %}selected{% endif %}>MM/DD/YYYY</option>
-                                        <option value="d/m/Y" {% if field.value == 'd/m/Y' %}selected{% endif %}>DD/MM/YYYY</option>
-                                        <option value="F j, Y" {% if field.value == 'F j, Y' %}selected{% endif %}>Month Day, Year</option>
-                                        <option value="M d, Y" {% if field.value == 'M d, Y' %}selected{% endif %}>Mon Day, Year</option>
-                                        <option value="j M Y" {% if field.value == 'j M Y' %}selected{% endif %}>Day Mon Year</option>
-                                        <option value="Y-m-d H:i:s" {% if field.value == 'Y-m-d H:i:s' %}selected{% endif %}>YYYY-MM-DD HH:MM:SS</option>
-                                    </select>
-                                    {% elif field.name == 'system_logo' %}
-                                    {{ field.label_tag }}
-                                    {{ field }}
-                                    {% if field.value %}
-                                        <p class="mt-2">Current: <a href="{{ field.value.url }}" target="_blank">{{ field.value.name }}</a></p>
-                                    {% endif %}
-                                    {% else %}
-                                    {{ field.label_tag }}
-                                    {{ field }}
-                                    {% endif %}
-                                    {% for error in field.errors %}
-                                    <div class="text-danger">{{ error }}</div>
-                                    {% endfor %}
                                 </div>
-                                {% endfor %}
-                                <button type="submit" class="btn btn-primary">Save System Settings</button>
-                            </form>
+                                
+                                <!-- Display Settings Section -->
+                                <div class="mb-5">
+                                    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-palette"></i> Display Settings</h5>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-purple">
+                                                        <i class="fas fa-paint-brush"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h5 class="mb-1">Default Theme</h5>
+                                                        <select class="form-select form-control-custom mt-3" name="default_theme">
+                                                            <option value="light" {% if system_settings_form.default_theme.value == 'light' %}selected{% endif %}>Light</option>
+                                                            <option value="dark" {% if system_settings_form.default_theme.value == 'dark' %}selected{% endif %}>Dark</option>
+                                                            <option value="auto" {% if system_settings_form.default_theme.value == 'auto' %}selected{% endif %}>Auto (System Preference)</option>
+                                                        </select>
+                                                        <p class="setting-description mt-2">Choose the default visual theme for the application</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mt-3 mt-md-0">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-orange">
+                                                        <i class="fas fa-clock"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h5 class="mb-1">Timezone</h5>
+                                                        <select class="form-select form-control-custom mt-3" name="timezone">
+                                                            <option value="UTC" {% if system_settings_form.timezone.value == 'UTC' %}selected{% endif %}>UTC</option>
+                                                            <option value="America/New_York" {% if system_settings_form.timezone.value == 'America/New_York' %}selected{% endif %}>America/New_York</option>
+                                                            <option value="Europe/London" {% if system_settings_form.timezone.value == 'Europe/London' %}selected{% endif %}>Europe/London</option>
+                                                            <option value="Asia/Tokyo" {% if system_settings_form.timezone.value == 'Asia/Tokyo' %}selected{% endif %}>Asia/Tokyo</option>
+                                                            <option value="Africa/Nairobi" {% if system_settings_form.timezone.value == 'Africa/Nairobi' %}selected{% endif %}>Africa/Nairobi</option>
+                                                        </select>
+                                                        <p class="setting-description mt-2">Set the default timezone for date and time displays</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-3">
+                                        <div class="col-md-6">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-blue">
+                                                        <i class="fas fa-calendar-alt"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h5 class="mb-1">Date Format</h5>
+                                                        <select class="form-select form-control-custom mt-3" name="date_format">
+                                                            <option value="Y-m-d" {% if system_settings_form.date_format.value == 'Y-m-d' %}selected{% endif %}>YYYY-MM-DD</option>
+                                                            <option value="m/d/Y" {% if system_settings_form.date_format.value == 'm/d/Y' %}selected{% endif %}>MM/DD/YYYY</option>
+                                                            <option value="d/m/Y" {% if system_settings_form.date_format.value == 'd/m/Y' %}selected{% endif %}>DD/MM/YYYY</option>
+                                                            <option value="F j, Y" {% if system_settings_form.date_format.value == 'F j, Y' %}selected{% endif %}>Month Day, Year</option>
+                                                            <option value="M d, Y" {% if system_settings_form.date_format.value == 'M d, Y' %}selected{% endif %}>Mon Day, Year</option>
+                                                            <option value="j M Y" {% if system_settings_form.date_format.value == 'j M Y' %}selected{% endif %}>Day Mon Year</option>
+                                                            <option value="Y-m-d H:i:s" {% if system_settings_form.date_format.value == 'Y-m-d H:i:s' %}selected{% endif %}>YYYY-MM-DD HH:MM:SS</option>
+                                                        </select>
+                                                        <p class="setting-description mt-2">Choose the default format for displaying dates</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mt-3 mt-md-0">
+                                            <div class="setting-card p-4 h-100">
+                                                <div class="d-flex align-items-start">
+                                                    <div class="setting-icon bg-icon-green">
+                                                        <i class="fas fa-wrench"></i>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <h5 class="mb-1">Maintenance Mode</h5>
+                                                            <label class="toggle-switch">
+                                                                <input type="checkbox" name="maintenance_mode" {% if system_settings_form.maintenance_mode.value %}checked{% endif %}>
+                                                                <span class="slider"></span>
+                                                            </label>
+                                                        </div>
+                                                        <span class="status-badge {% if system_settings_form.maintenance_mode.value %}badge-active{% else %}badge-disabled{% endif %}">{% if system_settings_form.maintenance_mode.value %}Enabled{% else %}Disabled{% endif %}</span>
+                                                        <p class="setting-description mt-2">Enable to display a maintenance page to all users</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Footer Actions -->
+                            <div class="card-footer footer-actions d-flex justify-content-between">
+                                <div class="text-muted">
+                                    <i class="fas fa-info-circle me-2"></i>All changes will be applied immediately after saving
+                                </div>
+                                <div>
+                                    <button class="btn btn-light me-2">Cancel</button>
+                                    <button type="submit" class="btn btn-save text-white" id="saveSystemSettings">
+                                        <i class="fas fa-save me-2"></i>Save Settings
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                    </form>
                 </div>
 
                 <!-- Ticket Configuration Pane -->
-                <div class="tab-pane fade" id="ticket-config" role="tabpanel" aria-labelledby="ticket-config-list">
-                    <div class="settings-card">
-                        <div class="settings-header header-gradient">
-                            <h4 class="settings-title">
-                                <i class="fas fa-ticket-alt"></i>
-                                Ticket Configuration Profiles
-                            </h4>
-                            <p class="settings-subtitle">Manage different sets of ticket configuration settings. Only one profile can be active at a time.</p>
-                        </div>
-
-                    <div class="card shadow">
-                        <div class="card-body">
-                            <!-- Active Profile Section -->
-                            <div class="mb-4">
-                                <h4 class="mb-3">
-                                    <i class="fas fa-star text-warning me-2"></i>
-                                    Active Profile
-                                </h4>
-                                {% if active_ticket_profile %}
-                                <div class="card profile-card active-profile mb-3">
-                                    <div class="card-body">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <span class="badge bg-success me-2">Active</span>
-                                                <strong class="h5">{{ active_ticket_profile.name }}</strong>
-                                            </div>
-                                            <button class="btn btn-sm btn-outline-primary edit-profile-btn"
-                                                    data-profile-id="{{ active_ticket_profile.id }}"
-                                                    data-profile-name="{{ active_ticket_profile.name }}"
-                                                    data-default-priority="{{ active_ticket_profile.default_priority }}"
-                                                    data-default-status="{{ active_ticket_profile.default_status }}"
-                                                    data-auto-assignment-rules="{{ active_ticket_profile.auto_assignment_rules }}"
-                                                    data-automatic-reassignment-settings="{{ active_ticket_profile.automatic_reassignment_settings }}"
-                                                    data-is-active="{{ active_ticket_profile.is_active }}"
-                                                    data-pending-color="{{ active_ticket_profile.pending_color }}"
-                                                    data-pending-approval-color="{{ active_ticket_profile.pending_approval_color }}"
-                                                    data-completed-color="{{ active_ticket_profile.completed_color }}"
-                                                    data-rejected-color="{{ active_ticket_profile.rejected_color }}">
-                                                <i class="fas fa-edit me-1"></i>Edit
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                                {% else %}
-                                <div class="alert alert-info" role="alert">
-                                    No active ticket configuration profile. Please create or select one.
-                                </div>
-                                {% endif %}
+                <div class="tab-pane fade settings-section" id="ticket-configuration" role="tabpanel" aria-labelledby="ticket-configuration-list" style="display:none;">
+                    <form method="post" enctype="multipart/form-data" id="ticketConfigForm">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="ticket_configuration">
+                        <input type="hidden" name="profile_id" id="profileIdInput" value="">
+                        <div class="card settings-card">
+                            <!-- Header -->
+                            <div class="card-header settings-header">
+                                <h4 class="settings-title"><i class="fas fa-ticket-alt me-3"></i>Ticket Configuration Profiles</h4>
+                                <p class="settings-subtitle" style="font-size: 0.9em;">Manage default settings and automation for tickets</p>
                             </div>
+                            
+                            <div class="card-body p-4">
+                                <!-- Active Profile Display -->
+                                <div class="active-profile-display mb-4 p-3 border rounded bg-light">
+                                    <h6 class="mb-2">Active Profile: 
+                                        <span class="badge bg-primary">{{ active_ticket_profile.name|default:"None Active" }}</span>
+                                    </h6>
+                                    {% if active_ticket_profile %}
+                                        <p class="mb-1">Default Priority: <strong>{{ active_ticket_profile.default_priority|capfirst }}</strong></p>
+                                        <p class="mb-1">Default Status: <strong>{{ active_ticket_profile.default_status|capfirst }}</strong></p>
+                                        <p class="mb-0">Auto-Assignment Rules: 
+                                            <span class="text-muted">
+                                                {% if active_ticket_profile.auto_assignment_rules %}
+                                                    {{ active_ticket_profile.auto_assignment_rules|truncatechars:50 }}
+                                                {% else %}
+                                                    None
+                                                {% endif %}
+                                            </span>
+                                        </p>
+                                    {% else %}
+                                        <p class="text-muted">No active ticket configuration profile. Please create or activate one below.</p>
+                                    {% endif %}
+                                </div>
 
-                            <!-- Add New Profile Button -->
-                            <div class="d-flex justify-content-end mb-4">
-                                <button class="btn btn-primary" id="showFormBtn">
-                                    <i class="fas fa-plus me-2"></i>Add New Profile
-                                </button>
-                            </div>
-
-                            <!-- Profile Form (Initially Hidden) -->
-                            <div class="form-section mb-4 d-none" id="profileForm">
-                                <h4 class="mb-4">
-                                    <i class="fas fa-plus-circle text-primary me-2"></i>
-                                    <span id="formTitle">Add New Ticket Configuration Profile</span>
-                                </h4>
-                                <form method="post" id="ticketConfigForm">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="form_type" value="ticket_configuration">
-                                    <input type="hidden" name="profile_id" id="profileIdInput">
-                                    <div class="row mb-3">
-                                        <div class="col-md-6">
-                                            <label for="{{ ticket_config_form.name.id_for_label }}" class="form-label">Configuration Profile Name</label>
-                                            {{ ticket_config_form.name }}
+                                <!-- List Existing Profiles -->
+                                <div class="mb-4">
+                                    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-list"></i> Existing Profiles</h5>
+                                    {% if ticket_profiles %}
+                                        <div class="list-group">
+                                            {% for profile in ticket_profiles %}
+                                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <strong>{{ profile.name }}</strong> 
+                                                        {% if profile.is_active %}
+                                                            <span class="badge bg-success ms-2">Active</span>
+                                                        {% endif %}
+                                                        <br>
+                                                        <small class="text-muted">Priority: {{ profile.default_priority|capfirst }}, Status: {{ profile.default_status|capfirst }}</small>
+                                                    </div>
+                                                    <div>
+                                                        <button type="button" class="btn btn-sm btn-info me-2 edit-profile-btn"
+                                                                data-profile-id="{{ profile.id }}"
+                                                                data-profile-name="{{ profile.name }}"
+                                                                data-default-priority="{{ profile.default_priority }}"
+                                                                data-default-status="{{ profile.default_status }}"
+                                                                data-auto-assignment-rules="{{ profile.auto_assignment_rules }}"
+                                                                data-automatic-reassignment-settings="{{ profile.automatic_reassignment_settings }}"
+                                                                data-is-active="{{ profile.is_active }}"
+                                                                data-pending-color="{{ profile.pending_color }}"
+                                                                data-pending-approval-color="{{ profile.pending_approval_color }}"
+                                                                data-completed-color="{{ profile.completed_color }}"
+                                                                data-rejected-color="{{ profile.rejected_color }}">
+                                                            <i class="fas fa-edit"></i> Edit
+                                                        </button>
+                                                        {% if not profile.is_active %}
+                                                            <form action="{% url 'adminportal:set_active_ticket_profile' profile.id %}" method="post" class="d-inline">
+                                                                {% csrf_token %}
+                                                                <button type="submit" class="btn btn-sm btn-success">
+                                                                    <i class="fas fa-check-circle"></i> Set Active
+                                                                </button>
+                                                            </form>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            {% endfor %}
                                         </div>
-                                    </div>
+                                    {% else %}
+                                        <p class="text-muted">No ticket configuration profiles found. Click "Add New Profile" to create one.</p>
+                                    {% endif %}
+                                    <button type="button" class="btn btn-primary mt-3" id="showFormBtn">
+                                        <i class="fas fa-plus-circle me-2"></i>Add New Profile
+                                    </button>
+                                </div>
 
-                                    <div class="row mb-3">
-                                        <div class="col-md-6">
-                                            <label for="{{ ticket_config_form.default_priority.id_for_label }}" class="form-label">Default Priority for New Tickets</label>
-                                            {{ ticket_config_form.default_priority }}
-                                        </div>
-                                        <div class="col-md-6">
-                                            <label for="{{ ticket_config_form.default_status.id_for_label }}" class="form-label">Default Status for New Tickets</label>
-                                            {{ ticket_config_form.default_status }}
-                                        </div>
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label for="{{ ticket_config_form.auto_assignment_rules.id_for_label }}" class="form-label">Ticket Auto-Assignment Rules</label>
-                                        {{ ticket_config_form.auto_assignment_rules }}
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label for="{{ ticket_config_form.automatic_reassignment_settings.id_for_label }}" class="form-label">Automatic Reassignment Settings</label>
-                                        {{ ticket_config_form.automatic_reassignment_settings }}
-                                    </div>
-
-                                    <div class="mb-3 form-check">
-                                        <input type="checkbox" class="form-check-input" id="{{ ticket_config_form.is_active.id_for_label }}" name="{{ ticket_config_form.is_active.name }}" {% if ticket_config_form.is_active.value %}checked{% endif %}>
-                                        <label class="form-check-label" for="{{ ticket_config_form.is_active.id_for_label }}">Set as Active Profile</label>
-                                    </div>
-
-                                    <h5 class="mt-4 mb-3">Status Colors</h5>
+                                <!-- Add/Edit Profile Form -->
+                                <div id="profileForm" class="card p-4 shadow-sm mb-4 d-none">
+                                    <h5 class="mb-3" id="formTitle">Add New Ticket Configuration Profile</h5>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
-                                            <label class="status-color-label" for="{{ ticket_config_form.pending_color.id_for_label }}">
-                                                <input type="color" class="status-color-input" id="{{ ticket_config_form.pending_color.id_for_label }}" name="{{ ticket_config_form.pending_color.name }}" value="{{ ticket_config_form.pending_color.value|default:'#FFC107' }}">
-                                                Pending Status Color
-                                            </label>
+                                            <label for="id_name" class="form-label">Profile Name</label>
+                                            {{ ticket_config_form.name }}
                                         </div>
                                         <div class="col-md-6 mb-3">
-                                            <label class="status-color-label" for="{{ ticket_config_form.pending_approval_color.id_for_label }}">
-                                                <input type="color" class="status-color-input" id="{{ ticket_config_form.pending_approval_color.id_for_label }}" name="{{ ticket_config_form.pending_approval_color.name }}" value="{{ ticket_config_form.pending_approval_color.value|default:'#FF9800' }}">
-                                                Pending Approval Status Color
-                                            </label>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="status-color-label" for="{{ ticket_config_form.completed_color.id_for_label }}">
-                                                <input type="color" class="status-color-input" id="{{ ticket_config_form.completed_color.id_for_label }}" name="{{ ticket_config_form.completed_color.name }}" value="{{ ticket_config_form.completed_color.value|default:'#4CAF50' }}">
-                                                Completed Status Color
-                                            </label>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="status-color-label" for="{{ ticket_config_form.rejected_color.id_for_label }}">
-                                                <input type="color" class="status-color-input" id="{{ ticket_config_form.rejected_color.id_for_label }}" name="{{ ticket_config_form.rejected_color.name }}" value="{{ ticket_config_form.rejected_color.value|default:'#F44336' }}">
-                                                Rejected Status Color
-                                            </label>
+                                            <label for="id_default_priority" class="form-label">Default Priority</label>
+                                            {{ ticket_config_form.default_priority }}
                                         </div>
                                     </div>
-
-                                    <div class="d-flex justify-content-end gap-2 mt-4">
-                                        <button type="button" class="btn btn-outline-secondary" id="cancelFormBtn">Cancel</button>
-                                        <button type="submit" class="btn btn-primary">Save Profile</button>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="id_default_status" class="form-label">Default Status</label>
+                                            {{ ticket_config_form.default_status }}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="id_is_active" class="form-label">Set as Active Profile</label>
+                                            <div class="form-check form-switch">
+                                                {{ ticket_config_form.is_active }}
+                                                <label class="form-check-label" for="id_is_active">
+                                                    {% if ticket_config_form.is_active.value %}Active{% else %}Inactive{% endif %}
+                                                </label>
+                                            </div>
+                                        </div>
                                     </div>
-                                </form>
+                                    <div class="mb-3">
+                                        <label for="id_auto_assignment_rules" class="form-label">Auto-Assignment Rules (JSON/Text)</label>
+                                        {{ ticket_config_form.auto_assignment_rules }}
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="id_automatic_reassignment_settings" class="form-label">Automatic Reassignment Settings (JSON/Text)</label>
+                                        {{ ticket_config_form.automatic_reassignment_settings }}
+                                    </div>
+                                    <h6 class="mt-4 mb-3">Status Colors:</h6>
+                                    <div class="row">
+                                        <div class="col-md-3 mb-3">
+                                            <label for="id_pending_color" class="form-label">Pending</label>
+                                            {{ ticket_config_form.pending_color }}
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <label for="id_pending_approval_color" class="form-label">Pending Approval</label>
+                                            {{ ticket_config_form.pending_approval_color }}
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <label for="id_completed_color" class="form-label">Completed</label>
+                                            {{ ticket_config_form.completed_color }}
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <label for="id_rejected_color" class="form-label">Rejected</label>
+                                            {{ ticket_config_form.rejected_color }}
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end mt-4">
+                                        <button type="button" class="btn btn-light me-2" id="cancelFormBtn">Cancel</button>
+                                        <button type="submit" class="btn btn-save text-white">
+                                            <i class="fas fa-save me-2"></i>Save Profile
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
-
-                            <!-- Active Configuration Display -->
-                            <div class="form-section">
-                                <h4 class="mb-4">
-                                    <i class="fas fa-cog text-primary me-2"></i>
-                                    Active Ticket Configuration
-                                </h4>
-                                {% if active_ticket_profile %}
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <strong>Active Profile:</strong> {{ active_ticket_profile.name }}
-                                        </div>
-                                        <div class="mb-3">
-                                            <strong>Default Priority:</strong> {{ active_ticket_profile.default_priority }}
-                                        </div>
-                                        <div class="mb-3">
-                                            <strong>Default Status:</strong> {{ active_ticket_profile.default_status }}
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <strong>Status Colors:</strong>
-                                            <ul class="list-unstyled mt-2">
-                                                <li class="mb-2">
-                                                    <span class="color-preview" style="background-color: {{ active_ticket_profile.pending_color }};"></span>
-                                                    Pending
-                                                </li>
-                                                <li class="mb-2">
-                                                    <span class="color-preview" style="background-color: {{ active_ticket_profile.pending_approval_color }};"></span>
-                                                    Pending Approval
-                                                </li>
-                                                <li class="mb-2">
-                                                    <span class="color-preview" style="background-color: {{ active_ticket_profile.completed_color }};"></span>
-                                                    Completed
-                                                </li>
-                                                <li>
-                                                    <span class="color-preview" style="background-color: {{ active_ticket_profile.rejected_color }};"></span>
-                                                    Rejected
-                                                </li>
-                                            </ul>
-                                        </div>
-                                    </div>
+                            
+                            <!-- Footer Actions -->
+                            <div class="card-footer footer-actions d-flex justify-content-between">
+                                <div class="text-muted">
+                                    <i class="fas fa-info-circle me-2"></i>All changes will be applied immediately after saving
                                 </div>
-                                
-                                <div class="mt-3">
-                                    <strong>Auto-Assignment Rules:</strong>
-                                    <div class="bg-light p-3 rounded mt-2">
-                                        <code>{{ active_ticket_profile.auto_assignment_rules|default:"None" }}</code>
-                                    </div>
+                                <div>
+                                    <button class="btn btn-light me-2">Cancel</button>
+                                    <button type="submit" class="btn btn-save text-white" id="saveTicketConfigSettings">
+                                        <i class="fas fa-save me-2"></i>Save Settings
+                                    </button>
                                 </div>
-                                
-                                <div class="mt-3">
-                                    <strong>Automatic Reassignment Settings:</strong>
-                                    <div class="bg-light p-3 rounded mt-2">
-                                        <code>{{ active_ticket_profile.automatic_reassignment_settings|default:"None" }}</code>
-                                    </div>
-                                </div>
-                                {% else %}
-                                <p>No active ticket configuration profile. Please create or select one from the list above.</p>
-                                {% endif %}
                             </div>
                         </div>
-                    </div>
+                    </form>
                 </div>
 
                 <!-- Ticket Comments Pane -->
-                <div class="tab-pane fade" id="ticket-comments" role="tabpanel" aria-labelledby="ticket-comments-list">
-                    <div class="settings-card">
-                        <!-- Header -->
-                        <div class="settings-header">
-                            <h4 class="settings-title">
-                                <i class="fas fa-comments"></i>
-                                Ticket Comments Settings
-                            </h4>
-                            <p class="settings-subtitle" style="font-size: 0.9em;">Configure settings related to ticket comments and interactions</p>
-                        </div>
-                        
-                        <!-- Main Content -->
-                        <div class="card-body p-0">
-                            <form method="post">
-                                {% csrf_token %}
-                                <input type="hidden" name="form_type" value="ticket_comments">
-
-                                <div class="section">
-                                    <h5 class="section-title" style="color: #007bff;">
-                                        <i class="fas fa-cogs"></i>
-                                        General Settings
-                                    </h5>
-                                    <div class="setting-card">
-                                        <div class="toggle-container">
-                                            <div class="toggle-label">
-                                                <i class="fas fa-comments"></i>
-                                                Enable Ticket Comments
-                                            </div>
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input" type="checkbox" id="enableTicketComments" name="enable_ticket_comments" {% if ticket_comments_form.enable_ticket_comments.value %}checked{% endif %}>
-                                                <span class="status-badge {% if ticket_comments_form.enable_ticket_comments.value %}badge-active{% else %}badge-disabled{% endif %}">{% if ticket_comments_form.enable_ticket_comments.value %}Enabled{% else %}Disabled{% endif %}</span>
-                                            </div>
+                <div class="tab-pane fade settings-section" id="ticket-comments" role="tabpanel" aria-labelledby="ticket-comments-list" style="display:none;">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="ticket_comments">
+                        <div class="card settings-card">
+                            <!-- Header -->
+                            <div class="card-header settings-header">
+                                <h4 class="settings-title"><i class="fas fa-comments me-3"></i>Ticket Comments Settings</h4>
+                                <p class="settings-subtitle" style="font-size: 0.9em;">Configure comment features and moderation</p>
+                            </div>
+                            
+                            <div class="card-body p-4">
+                                    <div class="toggle-container">
+                                        <div class="toggle-label">
+                                            <i class="fas fa-comments"></i>
+                                            Enable Ticket Comments
                                         </div>
-                                        <p class="text-muted">Allow users to add comments to tickets.</p>
-                                    </div>
-
-                                    <div class="setting-card">
-                                        <div class="setting-header">
-                                            <div class="setting-icon icon-blue">
-                                                <i class="fas fa-text-width"></i>
-                                            </div>
-                                            <div>
-                                                <div class="setting-label">Comments Length</div>
-                                                <p class="setting-description">Maximum character length for comments.</p>
-                                            </div>
-                                        </div>
-                                        <div class="input-group" style="max-width: 200px;">
-                                            <input type="number" class="form-control form-control-custom" id="commentsLength" name="comments_length" value="{{ ticket_comments_form.comments_length.value|default:'500' }}" min="100" max="5000">
-                                            <span class="input-group-text bg-light">characters</span>
+                                        <div class="form-check form-switch">
+                                            {{ ticket_comments_form.enable_ticket_comments }}
+                                            <span class="status-badge {% if ticket_comments_form.enable_ticket_comments.value %}badge-active{% else %}badge-disabled{% endif %}">
+                                                {% if ticket_comments_form.enable_ticket_comments.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
+                                            </span>
                                         </div>
                                     </div>
+                                    <p class="setting-description mt-2">Allow users to add comments to tickets.</p>
+
+                                    <div class="toggle-container mt-4">
+                                        <div class="toggle-label">
+                                            <i class="fas fa-eye-slash"></i>
+                                            Private Comments Interaction
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            {{ ticket_comments_form.private_comments_interaction }}
+                                            <span class="status-badge {% if ticket_comments_form.private_comments_interaction.value %}badge-active{% else %}badge-disabled{% endif %}">
+                                                {% if ticket_comments_form.private_comments_interaction.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <p class="setting-description mt-2">Allow administrators to interact with private comments.</p>
+
+                                    <div class="toggle-container mt-4">
+                                        <div class="toggle-label">
+                                            <i class="fas fa-thumbtack"></i>
+                                            Pin Comments
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            {{ ticket_comments_form.pin_comments }}
+                                            <span class="status-badge {% if ticket_comments_form.pin_comments.value %}badge-active{% else %}badge-disabled{% endif %}">
+                                                {% if ticket_comments_form.pin_comments.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <p class="setting-description mt-2">Allow users to pin important comments to the top of the comment section.</p>
+
+                                    <div class="toggle-container mt-4">
+                                        <div class="toggle-label">
+                                            <i class="fas fa-bookmark"></i>
+                                            Bookmark Comments
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            {{ ticket_comments_form.bookmark_comments }}
+                                            <span class="status-badge {% if ticket_comments_form.bookmark_comments.value %}badge-active{% else %}badge-disabled{% endif %}">
+                                                {% if ticket_comments_form.bookmark_comments.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <p class="setting-description mt-2">Allow users to bookmark comments for quick access.</p>
+
+                                    <div class="toggle-container mt-4">
+                                        <div class="toggle-label">
+                                            <i class="fas fa-thumbs-up"></i>
+                                            Like Comments
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            {{ ticket_comments_form.like_comments }}
+                                            <span class="status-badge {% if ticket_comments_form.like_comments.value %}badge-active{% else %}badge-disabled{% endif %}">
+                                                {% if ticket_comments_form.like_comments.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <p class="setting-description mt-2">Allow users to like comments.</p>
                                 </div>
-
-                                <div class="section">
-                                    <h5 class="section-title" style="color: #007bff;">
-                                        <i class="fas fa-at"></i>
-                                        Mention Settings
-                                    </h5>
-                                    <div class="setting-card">
-                                        <div class="toggle-container">
-                                            <div class="toggle-label">
-                                                <i class="fas fa-users"></i>
-                                                Allow Mentions for Clients
-                                            </div>
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input" type="checkbox" id="mentionClients" name="mention_clients" {% if ticket_comments_form.mention_clients.value %}checked{% endif %}>
-                                                <span class="status-badge {% if ticket_comments_form.mention_clients.value %}badge-active{% else %}badge-disabled{% endif %}">{% if ticket_comments_form.mention_clients.value %}Enabled{% else %}Disabled{% endif %}</span>
-                                            </div>
-                                        </div>
-                                        <p class="text-muted">Allow clients to be mentioned in comments.</p>
+                                <!-- Footer Actions -->
+                                <div class="card-footer footer-actions d-flex justify-content-between">
+                                    <div class="text-muted">
+                                        <i class="fas fa-info-circle me-2"></i>All changes will be applied immediately after saving
                                     </div>
-                                    <div class="setting-card">
-                                        <div class="toggle-container">
-                                            <div class="toggle-label">
-                                                <i class="fas fa-user-tie"></i>
-                                                Allow Mentions for Employees
-                                            </div>
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input" type="checkbox" id="mentionEmployees" name="mention_employees" {% if ticket_comments_form.mention_employees.value %}checked{% endif %}>
-                                                <span class="status-badge {% if ticket_comments_form.mention_employees.value %}badge-active{% else %}badge-disabled{% endif %}">{% if ticket_comments_form.mention_employees.value %}Enabled{% else %}Disabled{% endif %}</span>
-                                            </div>
-                                        </div>
-                                        <p class="text-muted">Allow employees to be mentioned in comments.</p>
-                                    </div>
-                                    <div class="setting-card">
-                                        <div class="toggle-container">
-                                            <div class="toggle-label">
-                                                <i class="fas fa-user-shield"></i>
-                                                Allow Mentions for Admins
-                                            </div>
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input" type="checkbox" id="mentionAdmins" name="mention_admins" {% if ticket_comments_form.mention_admins.value %}checked{% endif %}>
-                                                <span class="status-badge {% if ticket_comments_form.mention_admins.value %}badge-active{% else %}badge-disabled{% endif %}">{% if ticket_comments_form.mention_admins.value %}Enabled{% else %}Disabled{% endif %}</span>
-                                            </div>
-                                        </div>
-                                        <p class="text-muted">Allow administrators to be mentioned in comments.</p>
+                                    <div>
+                                        <button class="btn btn-light me-2">Cancel</button>
+                                        <button type="submit" class="btn btn-save text-white" id="saveTicketCommentsSettings">
+                                            <i class="fas fa-save me-2"></i>Save Settings
+                                        </button>
                                     </div>
                                 </div>
                             </form>
-                        </div>
-                        
-                        <!-- Footer Actions -->
-                        <div class="card-footer footer-actions d-flex justify-content-between">
-                            <div class="text-muted">
-                                <i class="fas fa-info-circle me-2"></i>All changes will be applied immediately after saving
-                            </div>
-                            <div>
-                                <button class="btn btn-light me-2">Cancel</button>
-                                <button type="submit" class="btn btn-save text-white" id="saveTicketCommentsSettings">
-                                    <i class="fas fa-save me-2"></i>Save Settings
-                                </button>
-                            </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Users & Authentication Pane -->
-                <div class="tab-pane fade" id="users-auth" role="tabpanel" aria-labelledby="users-auth-list">
+                <div class="tab-pane fade settings-section" id="users-auth" role="tabpanel" aria-labelledby="users-auth-list" style="display:none;">
                     <form method="post" enctype="multipart/form-data">
                         {% csrf_token %}
                         <input type="hidden" name="form_type" value="users_auth_settings">
@@ -619,585 +684,192 @@
                 </div>
 
                 <!-- Notifications & Emails Pane -->
-                <div class="tab-pane fade" id="notifications-emails" role="tabpanel" aria-labelledby="notifications-emails-list">
-                    <div class="settings-card">
-                        <!-- Header -->
-                        <div class="settings-header">
-                            <h4 class="settings-title">
-                                <i class="fas fa-bell"></i>
-                                Notifications & Emails Settings
-                            </h4>
-                            <p class="settings-subtitle" style="font-size: 0.9em;">Manage email delivery and notification preferences</p>
-                        </div>
-                        
-                        <!-- Main Content -->
-                        <div class="card-body p-0">
-                            <!-- Email Configuration Section -->
-                            <div class="section">
-                                <h5 class="section-title" style="color: #007bff;">
-                                    <i class="fas fa-envelope"></i>
-                                    Email Configuration
-                                </h5>
-                                
-                                <div class="setting-card">
-                                    <div class="setting-header">
-                                        <div class="setting-icon icon-blue">
-                                            <i class="fas fa-at"></i>
-                                        </div>
-                                        <div>
-                                            <div class="setting-label">Default From Email</div>
-                                            <p class="setting-description">Set the default sender email address for all system emails</p>
-                                        </div>
-                                    </div>
+                <div class="tab-pane fade settings-section" id="notifications-emails" role="tabpanel" aria-labelledby="notifications-emails-list" style="display:none;">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="notifications_emails">
+                        <div class="settings-card">
+                            <!-- Header -->
+                            <div class="settings-header">
+                                <h4 class="settings-title">
+                                    <i class="fas fa-bell"></i>
+                                    Notifications & Emails Settings
+                                </h4>
+                                <p class="settings-subtitle" style="font-size: 0.9em;">Manage email delivery and notification preferences</p>
+                            </div>
+                            
+                            <!-- Main Content -->
+                            <div class="card-body p-0">
+                                <!-- Email Configuration Section -->
+                                <div class="section">
+                                    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-envelope"></i> Email Configuration</h5>
                                     
-                                    <div class="form-group">
-                                        <div class="row">
-                                            <div class="col-md-8">
-                                                <input type="email" class="form-control form-control-custom" value="noreply@yourcompany.com">
+                                    <div class="setting-card">
+                                        <div class="setting-header">
+                                            <div class="setting-icon icon-blue">
+                                                <i class="fas fa-at"></i>
                                             </div>
-                                            <div class="col-md-4 mt-2 mt-md-0">
-                                                <button class="test-btn w-100">
-                                                    <i class="fas fa-paper-plane"></i> Test Delivery
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div class="setting-card">
-                                    <div class="setting-header">
-                                        <div class="setting-icon icon-purple">
-                                            <i class="fas fa-server"></i>
-                                        </div>
-                                        <div>
-                                            <div class="setting-label">SMTP Configuration</div>
-                                            <p class="setting-description">Configure your SMTP server settings for email delivery</p>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <label class="form-label">
-                                                    <i class="fas fa-globe"></i> SMTP Host
-                                                </label>
-                                                <input type="text" class="form-control form-control-custom" value="smtp.yourcompany.com">
-                                            </div>
-                                            
-                                            <div class="form-group">
-                                                <label class="form-label">
-                                                    <i class="fas fa-user"></i> SMTP Username
-                                                </label>
-                                                <input type="text" class="form-control form-control-custom" value="support@yourcompany.com">
+                                            <div>
+                                                <div class="setting-label">Default From Email</div>
+                                                <p class="setting-description">Set the default sender email address for all system emails</p>
                                             </div>
                                         </div>
                                         
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <label class="form-label">
-                                                    <i class="fas fa-plug"></i> SMTP Port
-                                                </label>
-                                                <input type="number" class="form-control form-control-custom" value="587">
-                                            </div>
-                                            
-                                            <div class="form-group">
-                                                <label class="form-label">
-                                                    <i class="fas fa-key"></i> SMTP Password
-                                                </label>
-                                                <input type="password" class="form-control form-control-custom" value="••••••••">
-                                            </div>
+                                        <div class="form-group">
+                                            <label class="form-label">
+                                                <i class="fas fa-plug"></i> SMTP Port
+                                            </label>
+                                            {{ notifications_emails_form.smtp_port }}
+                                        </div>
+                                        
+                                        <div class="form-group">
+                                            <label class="form-label">
+                                                <i class="fas fa-key"></i> SMTP Password
+                                            </label>
+                                            {{ notifications_emails_form.smtp_password }}
                                         </div>
                                     </div>
                                     
-                                    <div class="form-group">
-                                        <label class="form-label">
-                                            <i class="fas fa-folder"></i> Email Templates Path
-                                        </label>
-                                        <div class="input-group">
-                                            <input type="text" class="form-control form-control-custom" value="/templates/emails">
-                                            <button class="btn btn-outline-secondary" type="button">
-                                                <i class="fas fa-folder-open"></i> Browse
+                                    <div class="setting-card">
+                                        <div class="setting-header">
+                                            <div class="setting-icon icon-purple">
+                                                <i class="fas fa-server"></i>
+                                            </div>
+                                            <div>
+                                                <div class="setting-label">SMTP Configuration</div>
+                                                <p class="setting-description">Configure your SMTP server settings for email delivery</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label class="form-label">
+                                                        <i class="fas fa-globe"></i> SMTP Host
+                                                    </label>
+                                                    {{ notifications_emails_form.smtp_host }}
+                                                </div>
+                                                
+                                                <div class="form-group">
+                                                    <label class="form-label">
+                                                        <i class="fas fa-user"></i> SMTP Username
+                                                    </label>
+                                                    {{ notifications_emails_form.smtp_username }}
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label class="form-label">
+                                                        <i class="fas fa-plug"></i> SMTP Port
+                                                    </label>
+                                                    {{ notifications_emails_form.smtp_port }}
+                                                </div>
+                                                
+                                                <div class="form-group">
+                                                    <label class="form-label">
+                                                        <i class="fas fa-key"></i> SMTP Password
+                                                    </label>
+                                                    {{ notifications_emails_form.smtp_password }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="form-group">
+                                            <label class="form-label">
+                                                <i class="fas fa-folder"></i> Email Templates Path
+                                            </label>
+                                            <div class="input-group">
+                                                {{ notifications_emails_form.email_templates_path }}
+                                                <button class="btn btn-outline-secondary" type="button">
+                                                    <i class="fas fa-folder-open"></i> Browse
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="text-end mt-3">
+                                            <button class="test-btn">
+                                                <i class="fas fa-check-circle"></i> Test SMTP Connection
                                             </button>
                                         </div>
                                     </div>
-                                    
-                                    <div class="text-end mt-3">
-                                        <button class="test-btn">
-                                            <i class="fas fa-check-circle"></i> Test SMTP Connection
-                                        </button>
-                                    </div>
                                 </div>
-                            </div>
-                            
-                            <!-- Notification Settings Section -->
-                            <div class="section">
-                                <h5 class="section-title" style="color: #007bff;">
-                                    <i class="fas fa-bell"></i>
-                                    Notification Preferences
-                                </h5>
                                 
-                                <div class="setting-card">
+                                <!-- Notification Settings Section -->
+                                <div class="section">
+                                    <h5 class="section-title" style="color: #007bff;">
+                                        <i class="fas fa-bell"></i>
+                                        Notification Preferences
+                                    </h5>
+                                    
+                                    <div class="setting-card">
                                     <div class="toggle-container">
                                         <div class="toggle-label">
                                             <i class="fas fa-user-cog"></i>
                                             User Notification Preferences Enabled
                                         </div>
                                         <div class="form-check form-switch">
-                                            <input class="form-check-input" type="checkbox" id="userPrefs" checked>
-                                            <span class="status-badge badge-active">
-                                                <i class="fas fa-check-circle"></i> Enabled
+                                            {{ notifications_emails_form.notification_preferences_enabled }}
+                                            <span class="status-badge {% if notifications_emails_form.notification_preferences_enabled.value %}badge-active{% else %}badge-disabled{% endif %}">
+                                                {% if notifications_emails_form.notification_preferences_enabled.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
                                             </span>
                                         </div>
                                     </div>
-                                    
-                                    <p class="text-muted">When enabled, users can customize their notification preferences in their profile settings.</p>
-                                    
-                                    <div class="mt-4">
-                                        <div class="setting-label">
-                                            <i class="fas fa-globe-americas"></i> Global Notification Method
-                                        </div>
-                                        <p class="setting-description">Set the default delivery method for all system notifications</p>
                                         
-                                        <div class="notification-methods">
-                                            <div class="method-card active" data-method="email">
-                                                <i class="fas fa-envelope"></i>
-                                                <div class="method-name">Email Only</div>
-                                                <div class="method-desc">All notifications via email</div>
+                                        <p class="text-muted">When enabled, users can customize their notification preferences in their profile settings.</p>
+                                        
+                                        <div class="mt-4">
+                                            <div class="setting-label">
+                                                <i class="fas fa-globe-americas"></i> Global Notification Method
                                             </div>
+                                            <p class="setting-description">Set the default delivery method for all system notifications</p>
                                             
-                                            <div class="method-card" data-method="both">
-                                                <i class="fas fa-comment-alt"></i>
-                                                <div class="method-name">Email & SMS</div>
-                                                <div class="method-desc">Notifications via email and SMS</div>
-                                            </div>
-                                            
-                                            <div class="method-card" data-method="app">
-                                                <i class="fas fa-mobile-alt"></i>
-                                                <div class="method-name">App Only</div>
-                                                <div class="method-desc">In-app notifications only</div>
-                                            </div>
-                                            
-                                            <div class="method-card" data-method="none">
-                                                <i class="fas fa-ban"></i>
-                                                <div class="method-name">None</div>
-                                                <div class="method-desc">Disable all notifications</div>
+                                            <div class="notification-methods">
+                                                <div class="method-card {% if notifications_emails_form.global_notification_method.value == 'email' %}active{% endif %}" data-method="email">
+                                                    <i class="fas fa-envelope"></i>
+                                                    <div class="method-name">Email Only</div>
+                                                    <div class="method-desc">All notifications via email</div>
+                                                </div>
+                                                
+                                                <div class="method-card {% if notifications_emails_form.global_notification_method.value == 'sms' %}active{% endif %}" data-method="sms">
+                                                    <i class="fas fa-comment-alt"></i>
+                                                    <div class="method-name">Email & SMS</div>
+                                                    <div class="method-desc">Notifications via email and SMS</div>
+                                                </div>
+                                                
+                                                <div class="method-card {% if notifications_emails_form.global_notification_method.value == 'in_app' %}active{% endif %}" data-method="in_app">
+                                                    <i class="fas fa-mobile-alt"></i>
+                                                    <div class="method-name">App Only</div>
+                                                    <div class="method-desc">In-app notifications only</div>
+                                                </div>
+                                                
+                                                <div class="method-card {% if notifications_emails_form.global_notification_method.value == 'none' %}active{% endif %}" data-method="none">
+                                                    <i class="fas fa-ban"></i>
+                                                    <div class="method-name">None</div>
+                                                    <div class="method-desc">Disable all notifications</div>
+                                                </div>
+                                                {# Render the actual select element and hide it #}
+                                                <div style="display: none;">
+                                                    {{ notifications_emails_form.global_notification_method }}
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                            
+                            <!-- Footer Actions -->
+                            <div class="footer-actions">
+                                <button class="btn btn-cancel">Cancel</button>
+                                <button class="btn btn-save" id="saveSettings">
+                                    <i class="fas fa-save"></i> Save Settings
+                                </button>
+                            </div>
                         </div>
-                        
-                        <!-- Footer Actions -->
-                        <div class="footer-actions">
-                            <button class="btn btn-cancel">Cancel</button>
-                            <button class="btn btn-save" id="saveSettings">
-                                <i class="fas fa-save"></i> Save Settings
-                            </button>
-                        </div>
-                    </div>
+                    </form>
                 </div>
             </div>
         </div>
     </div>
 </div>
 {% endblock %}
-
-<style>
-    body {
-        background-color: #f8f9fa;
-        padding: 20px;
-    }
-    .profile-card {
-        border-left: 4px solid #0d6efd;
-        transition: all 0.2s;
-    }
-    .profile-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-    }
-    .active-profile {
-        border-left: 4px solid #198754;
-        background-color: rgba(25, 135, 84, 0.05);
-    }
-    .color-preview {
-        width: 20px;
-        height: 20px;
-        display: inline-block;
-        border-radius: 4px;
-        vertical-align: middle;
-        margin-right: 8px;
-        border: 1px solid #dee2e6;
-    }
-    .form-section {
-        background: #fff;
-        border-radius: 8px;
-        padding: 20px;
-        margin-bottom: 20px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-    }
-    .status-color-input {
-        width: 40px;
-        height: 40px;
-        padding: 0;
-        border: none;
-        cursor: pointer;
-    }
-    .status-color-label {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-    .json-editor {
-        font-family: monospace;
-        min-height: 100px;
-    }
-
-    /* New styles for header gradient and settings cards */
-    .header-gradient {
-        background: linear-gradient(45deg, #0d6efd, #6f42c1); /* Blue to Purple Gradient */
-        color: white;
-        padding: 25px 30px;
-        border-radius: 12px;
-        margin-bottom: 30px;
-        display: flex;
-        align-items: center;
-        gap: 20px;
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
-    }
-
-    .header-gradient h2 {
-        color: white;
-        margin-bottom: 5px;
-        font-size: 1.8rem;
-        display: flex;
-        align-items: center;
-    }
-
-    .header-gradient h2 i {
-        font-size: 2rem;
-        margin-right: 15px;
-        opacity: 0.9;
-    }
-
-    .header-gradient p {
-        color: rgba(255, 255, 255, 0.9);
-        font-size: 1.1rem;
-        margin-bottom: 0;
-    }
-
-    /* General Settings Card Styles */
-    .settings-card {
-        background: #fff;
-        border-radius: 12px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
-        margin-bottom: 30px;
-        overflow: hidden; /* Ensures border-radius applies to children */
-    }
-
-    .settings-header {
-        background: #f0f2f5; /* Light grey background for header */
-        padding: 20px 30px;
-        border-bottom: 1px solid #e9ecef;
-    }
-
-    .settings-title {
-        font-size: 1.5rem;
-        color: #343a40;
-        margin-bottom: 5px;
-        display: flex;
-        align-items: center;
-    }
-
-    .settings-title i {
-        color: #007bff; /* Primary blue for icons */
-        margin-right: 10px;
-    }
-
-    .settings-subtitle {
-        font-size: 0.95em;
-        color: #6c757d;
-        margin-bottom: 0;
-    }
-
-    .section {
-        padding: 25px 30px;
-        border-bottom: 1px solid #e9ecef;
-    }
-
-    .section:last-child {
-        border-bottom: none;
-    }
-
-    .setting-card {
-        background: #f8f9fa; /* Lighter background for individual settings */
-        border: 1px solid #e9ecef;
-        border-radius: 8px;
-        padding: 20px;
-        margin-bottom: 15px;
-        transition: all 0.2s ease-in-out;
-    }
-
-    .setting-card:hover {
-        border-color: #007bff;
-        box-shadow: 0 2px 10px rgba(0, 123, 255, 0.1);
-    }
-
-    .setting-header {
-        display: flex;
-        align-items: center;
-        margin-bottom: 15px;
-    }
-
-    .setting-icon {
-        width: 45px;
-        height: 45px;
-        border-radius: 50%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        font-size: 1.2rem;
-        color: white;
-        margin-right: 15px;
-    }
-
-    .icon-blue { background-color: #007bff; }
-    .icon-purple { background-color: #6f42c1; }
-    .icon-green { background-color: #28a745; }
-    .icon-orange { background-color: #fd7e14; }
-
-    .setting-label {
-        font-weight: bold;
-        font-size: 1.1rem;
-        color: #343a40;
-    }
-
-    .setting-description {
-        font-size: 0.85em;
-        color: #6c757d;
-        margin-bottom: 0;
-    }
-
-    .form-control-custom {
-        border-radius: 0.5rem;
-        padding: 0.75rem 1rem;
-    }
-
-    .test-btn {
-        background-color: #17a2b8; /* Info blue */
-        color: white;
-        border: none;
-        padding: 10px 20px;
-        border-radius: 5px;
-        cursor: pointer;
-        transition: background-color 0.3s ease;
-    }
-
-    .test-btn:hover {
-        background-color: #138496;
-    }
-
-    .test-success {
-        background-color: #28a745 !important; /* Success green */
-    }
-
-    /* Toggle Switch Styles */
-    .toggle-switch {
-        position: relative;
-        display: inline-block;
-        width: 50px;
-        height: 28px;
-    }
-
-    .toggle-switch input {
-        opacity: 0;
-        width: 0;
-        height: 0;
-    }
-
-    .slider {
-        position: absolute;
-        cursor: pointer;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-color: #ccc;
-        transition: .4s;
-        border-radius: 28px;
-    }
-
-    .slider:before {
-        position: absolute;
-        content: "";
-        height: 20px;
-        width: 20px;
-        left: 4px;
-        bottom: 4px;
-        background-color: white;
-        transition: .4s;
-        border-radius: 50%;
-    }
-
-    input:checked + .slider {
-        background-color: #007bff;
-    }
-
-    input:checked + .slider:before {
-        transform: translateX(22px);
-    }
-
-    /* Rounded sliders */
-    .slider.round {
-        border-radius: 28px;
-    }
-
-    .slider.round:before {
-        border-radius: 50%;
-    }
-
-    .status-badge {
-        padding: 5px 10px;
-        border-radius: 5px;
-        font-size: 0.8em;
-        font-weight: bold;
-        margin-left: 10px;
-    }
-
-    .badge-active {
-        background-color: #d4edda;
-        color: #155724;
-    }
-
-    .badge-disabled {
-        background-color: #f8d7da;
-        color: #721c24;
-    }
-
-    .toggle-container {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 10px;
-    }
-
-    .toggle-label {
-        font-weight: bold;
-        color: #343a40;
-        display: flex;
-        align-items: center;
-    }
-
-    .toggle-label i {
-        margin-right: 8px;
-        color: #007bff;
-    }
-
-    /* Password Strength Indicator */
-    .password-strength {
-        background-color: #e9ecef;
-        border-radius: 5px;
-        height: 8px;
-        overflow: hidden;
-        margin-top: 5px;
-    }
-
-    .password-strength-fill {
-        height: 100%;
-        width: 0%; /* Will be controlled by JS */
-        background-color: #28a745; /* Green for strong */
-        transition: width 0.3s ease-in-out;
-    }
-
-    /* Notification Methods */
-    .notification-methods {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 15px;
-        margin-top: 20px;
-    }
-
-    .method-card {
-        background: #f8f9fa;
-        border: 1px solid #e9ecef;
-        border-radius: 8px;
-        padding: 15px;
-        text-align: center;
-        cursor: pointer;
-        transition: all 0.2s ease-in-out;
-        flex: 1;
-        min-width: 120px;
-        max-width: 180px;
-    }
-
-    .method-card:hover {
-        border-color: #007bff;
-        box-shadow: 0 2px 10px rgba(0, 123, 255, 0.1);
-    }
-
-    .method-card.active {
-        background-color: #e7f3ff;
-        border-color: #007bff;
-        box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25);
-    }
-
-    .method-card i {
-        font-size: 2rem;
-        color: #007bff;
-        margin-bottom: 10px;
-    }
-
-    .method-name {
-        font-weight: bold;
-        color: #343a40;
-    }
-
-    .method-desc {
-        font-size: 0.8em;
-        color: #6c757d;
-    }
-
-    /* Footer Actions */
-    .footer-actions {
-        background: #f0f2f5;
-        padding: 15px 30px;
-        border-top: 1px solid #e9ecef;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    .btn-save {
-        background-color: #007bff;
-        color: white;
-        border: none;
-        padding: 10px 20px;
-        border-radius: 5px;
-        cursor: pointer;
-        transition: background-color 0.3s ease;
-    }
-
-    .btn-save:hover {
-        background-color: #0056b3;
-    }
-
-    .btn-cancel {
-        background-color: #6c757d;
-        color: white;
-        border: none;
-        padding: 10px 20px;
-        border-radius: 5px;
-        cursor: pointer;
-        transition: background-color 0.3s ease;
-    }
-
-    .btn-cancel:hover {
-        background-color: #5a6268;
-    }
-
-    /* Background icons for setting cards */
-    .bg-icon-blue { background-color: #007bff; }
-    .bg-icon-green { background-color: #28a745; }
-    .bg-icon-orange { background-color: #fd7e14; }
-    .bg-icon-purple { background-color: #6f42c1; }
-</style>
