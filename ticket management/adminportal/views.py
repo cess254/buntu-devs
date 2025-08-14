@@ -982,12 +982,7 @@ def settings_view(request):
         elif form_type == 'ticket_comments':
             form = TicketCommentsForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
-                system_settings_instance.enable_ticket_comments = form.cleaned_data['enable_ticket_comments']
-                system_settings_instance.comments_length = form.cleaned_data['comments_length']
-                system_settings_instance.mention_clients = form.cleaned_data['mention_clients']
-                system_settings_instance.mention_employees = form.cleaned_data['mention_employees']
-                system_settings_instance.mention_admins = form.cleaned_data['mention_admins']
-                system_settings_instance.save()
+                form.save() # Use form.save() directly to persist changes
                 messages.success(request, "Ticket Comments Settings updated successfully!")
                 return redirect('adminportal:settings')
             else:

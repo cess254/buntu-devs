@@ -230,79 +230,75 @@ document.addEventListener('DOMContentLoaded', () => {
     // Default to system settings if no hash
     activateSettingsSection('system-settings');
   }
-});
+  const searchInput = document.querySelector('input[type="search"]');
+  const dropdown = document.getElementById('searchDropdown');
 
-const searchInput = document.querySelector('input[type="search"]');
-const dropdown = document.getElementById('searchDropdown');
+  let debounceTimeout;
 
-let debounceTimeout;
+  searchInput.addEventListener('input', function () {
+    clearTimeout(debounceTimeout);
 
-searchInput.addEventListener('input', function () {
-  clearTimeout(debounceTimeout);
+    const query = this.value.trim();
+    if (query.length < 2) {
+      dropdown.style.display = 'none';
+      return;
+    }
 
-  const query = this.value.trim();
-  if (query.length < 2) {
-    dropdown.style.display = 'none';
-    return;
-  }
+    debounceTimeout = setTimeout(() => {
+      fetch(`/admin/search/?q=${encodeURIComponent(query)}`)
+        .then(res => res.json())
+        .then(data => {
+          renderDropdown(data);
+        });
+    }, 300);
+  });
 
-  debounceTimeout = setTimeout(() => {
-    fetch(`/admin/search/?q=${encodeURIComponent(query)}`)
-      .then(res => res.json())
-      .then(data => {
-        renderDropdown(data);
+  function renderDropdown(data) {
+    if (!data) return;
+
+    let html = '';
+
+    if (data.tickets.length > 0) {
+      html += `<h6 class="dropdown-header">🎫 Tickets</h6>`;
+      data.tickets.forEach(ticket => {
+        html += `<a class="dropdown-item" href="/admin/tickets/#ticket-${ticket.id}">${ticket.title}</a>`;
       });
-  }, 300);
-});
+    }
 
-function renderDropdown(data) {
-  if (!data) return;
+    if (data.clients.length > 0) {
+      html += `<h6 class="dropdown-header">👤 Clients</h6>`;
+      data.clients.forEach(client => {
+        html += `<a class="dropdown-item" href="/admin/clients/#client-${client.id}">${client.name}</a>`;
+      });
+    }
 
-  let html = '';
+    if (data.employees.length > 0) {
+      html += `<h6 class="dropdown-header">🛠 Employees</h6>`;
+      data.employees.forEach(emp => {
+        html += `<a class="dropdown-item" href="/admin/employees/#employee-${emp.id}">${emp.name}</a>`;
+      });
+    }
 
-  if (data.tickets.length > 0) {
-    html += `<h6 class="dropdown-header">🎫 Tickets</h6>`;
-    data.tickets.forEach(ticket => {
-      html += `<a class="dropdown-item" href="/admin/tickets/#ticket-${ticket.id}">${ticket.title}</a>`;
-    });
+    if (!html) html = `<span class="dropdown-item text-muted">No results found</span>`;
+
+    dropdown.innerHTML = html;
+    dropdown.style.display = 'block';
   }
+  document.addEventListener('click', function (e) {
+    if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+      dropdown.style.display = 'none';
+    }
+  });
 
-  if (data.clients.length > 0) {
-    html += `<h6 class="dropdown-header">👤 Clients</h6>`;
-    data.clients.forEach(client => {
-      html += `<a class="dropdown-item" href="/admin/clients/#client-${client.id}">${client.name}</a>`;
-    });
-  }
-
-  if (data.employees.length > 0) {
-    html += `<h6 class="dropdown-header">🛠 Employees</h6>`;
-    data.employees.forEach(emp => {
-      html += `<a class="dropdown-item" href="/admin/employees/#employee-${emp.id}">${emp.name}</a>`;
-    });
-  }
-
-  if (!html) html = `<span class="dropdown-item text-muted">No results found</span>`;
-
-  dropdown.innerHTML = html;
-  dropdown.style.display = 'block';
-}
-document.addEventListener('click', function (e) {
-  if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
-    dropdown.style.display = 'none';
-  }
-});
-
-// Prevent sidebar tickets dropdown from closing on item click
-document.addEventListener('DOMContentLoaded', function() {
+  // Prevent sidebar tickets dropdown from closing on item click
   const ticketsDropdownMenu = document.querySelector('#ticketsDropdown + .dropdown-menu');
   if (ticketsDropdownMenu) {
     ticketsDropdownMenu.addEventListener('click', function (e) {
       e.stopPropagation();
     });
   }
-});
 
-//messages
+  //messages
   // Edit modal
   const editClientModal = document.getElementById('editClientModal');
   if (editClientModal) {
@@ -312,7 +308,7 @@ document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('edit-name').value = btn.getAttribute('data-name');
       document.getElementById('edit-email').value = btn.getAttribute('data-email');
       document.getElementById('edit-phone').value = btn.getAttribute('data-phone');
-      
+
       // Set the status dropdown value
       const editStatusSelect = document.getElementById('edit-status');
       if (editStatusSelect) {
@@ -378,58 +374,57 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-// Global variables to track original values for priority changes
-let originalPriority = '';
-let currentTicketData = {}; // Used for priority change modal
+  // Global variables to track original values for priority changes
+  let originalPriority = '';
+  let currentTicketData = {}; // Used for priority change modal
 
-// Function to populate and show the edit modal (if still used for other edits)
-function populateAndShowEditModal(button) {
-  originalPriority = button.getAttribute('data-priority');
-  
-  currentTicketData = {
-    id: button.getAttribute('data-id'),
-    title: button.getAttribute('data-title'),
-    description: button.getAttribute('data-description'),
-    priority: button.getAttribute('data-priority'),
-    status: button.getAttribute('data-status'),
-    deadline: button.getAttribute('data-deadline'),
-    technician: button.getAttribute('data-technician'),
-    technicianName: button.getAttribute('data-technician-name'),
-    clientId: button.getAttribute('data-client-id'),
-    clientName: button.getAttribute('data-client-name')
-  };
+  // Function to populate and show the edit modal (if still used for other edits)
+  function populateAndShowEditModal(button) {
+    originalPriority = button.getAttribute('data-priority');
 
-  // Assuming editTicketModal still exists for other purposes, populate its fields
-  const editTicketId = document.getElementById('edit-ticket-id');
-  if (editTicketId) editTicketId.value = currentTicketData.id;
-  const editTitle = document.getElementById('edit-title');
-  if (editTitle) editTitle.value = currentTicketData.title;
-  const editDescription = document.getElementById('edit-description');
-  if (editDescription) editDescription.value = currentTicketData.description;
-  const editPriority = document.getElementById('edit-priority');
-  if (editPriority) editPriority.value = currentTicketData.priority;
-  const editStatus = document.getElementById('edit-status');
-  if (editStatus) editStatus.value = currentTicketData.status;
-  const editDeadline = document.getElementById('edit-deadline');
-  if (editDeadline) editDeadline.value = currentTicketData.deadline;
-  const editTechnician = document.getElementById('edit-technician');
-  if (editTechnician) editTechnician.value = currentTicketData.technician;
-  const editClient = document.getElementById('edit-client');
-  if (editClient) editClient.value = currentTicketData.clientId;
-  const editClientDisplay = document.getElementById('edit-client-display');
-  if (editClientDisplay) editClientDisplay.value = currentTicketData.clientName;
+    currentTicketData = {
+      id: button.getAttribute('data-id'),
+      title: button.getAttribute('data-title'),
+      description: button.getAttribute('data-description'),
+      priority: button.getAttribute('data-priority'),
+      status: button.getAttribute('data-status'),
+      deadline: button.getAttribute('data-deadline'),
+      technician: button.getAttribute('data-technician'),
+      technicianName: button.getAttribute('data-technician-name'),
+      clientId: button.getAttribute('data-client-id'),
+      clientName: button.getAttribute('data-client-name')
+    };
 
-  const editModal = new bootstrap.Modal(document.getElementById('editTicketModal'));
-  editModal.show();
-}
+    // Assuming editTicketModal still exists for other purposes, populate its fields
+    const editTicketId = document.getElementById('edit-ticket-id');
+    if (editTicketId) editTicketId.value = currentTicketData.id;
+    const editTitle = document.getElementById('edit-title');
+    if (editTitle) editTitle.value = currentTicketData.title;
+    const editDescription = document.getElementById('edit-description');
+    if (editDescription) editDescription.value = currentTicketData.description;
+    const editPriority = document.getElementById('edit-priority');
+    if (editPriority) editPriority.value = currentTicketData.priority;
+    const editStatus = document.getElementById('edit-status');
+    if (editStatus) editStatus.value = currentTicketData.status;
+    const editDeadline = document.getElementById('edit-deadline');
+    if (editDeadline) editDeadline.value = currentTicketData.deadline;
+    const editTechnician = document.getElementById('edit-technician');
+    if (editTechnician) editTechnician.value = currentTicketData.technician;
+    const editClient = document.getElementById('edit-client');
+    if (editClient) editClient.value = currentTicketData.clientId;
+    const editClientDisplay = document.getElementById('edit-client-display');
+    if (editClientDisplay) editClientDisplay.value = currentTicketData.clientName;
 
-// Handle View and Reassign buttons
-document.addEventListener('DOMContentLoaded', function () {
+    const editModal = new bootstrap.Modal(document.getElementById('editTicketModal'));
+    editModal.show();
+  }
+
+  // Handle View and Reassign buttons
   // View Ticket
   document.querySelectorAll('.view-ticket').forEach(link => {
     link.addEventListener('click', function () {
       document.getElementById('view-title').textContent = this.dataset.title;
-      document.getElementById('view-status').textContent = this.dataset.status.replace(/_/g, ' ').charAt(0).toUpperCase() + 
+      document.getElementById('view-status').textContent = this.dataset.status.replace(/_/g, ' ').charAt(0).toUpperCase() +
         this.dataset.status.slice(1).replace(/_/g, ' ');
       document.getElementById('view-description').textContent = this.dataset.description;
       document.getElementById('view-creator').textContent = this.dataset.creator;
@@ -446,7 +441,7 @@ document.addEventListener('DOMContentLoaded', function () {
       document.getElementById('reassign-modal-ticket-title').textContent = `#${button.getAttribute('data-id')} - ${button.getAttribute('data-title')}`;
       document.getElementById('reassign-current-technician-id').value = button.getAttribute('data-technician');
       document.getElementById('reassign-current-technician-name').textContent = button.getAttribute('data-technician-name') || 'Unassigned';
-      
+
       const newTechnicianSelect = document.getElementById('new-technician-select');
       newTechnicianSelect.value = button.getAttribute('data-technician');
 
@@ -539,16 +534,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Handle Save Changes Button with Validation (for general edit modal, if it still exists)
   const saveChangesBtn = document.getElementById('save-changes-btn');
-  
+
   if (saveChangesBtn) {
     saveChangesBtn.addEventListener('click', function() {
       const currentPriority = document.getElementById('edit-priority').value;
       const currentTechnician = document.getElementById('edit-technician').value;
       const currentTechnicianText = document.getElementById('edit-technician').selectedOptions[0].text;
-      
+
       const priorityChanged = currentPriority !== originalPriority;
       const technicianChanged = currentTechnician !== originalTechnician;
-      
+
       if (priorityChanged && technicianChanged) {
         showPriorityChangeModal(currentPriority, currentTechnician, currentTechnicianText);
       } else if (priorityChanged) {
@@ -562,39 +557,37 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   }
-});
 
-function showPriorityChangeModal(newPriority, newTechnician, newTechnicianText) {
-  document.getElementById('priority-ticket-title').textContent = currentTicketData.title;
-  document.getElementById('current-priority').textContent = originalPriority.charAt(0).toUpperCase() + originalPriority.slice(1);
-  document.getElementById('new-priority').textContent = newPriority.charAt(0).toUpperCase() + newPriority.slice(1);
-  document.getElementById('priority-technician').textContent = newTechnicianText || 'Unassigned';
-  
-  const priorityModal = new bootstrap.Modal(document.getElementById('priorityChangeModal'));
-  priorityModal.show();
-}
+  function showPriorityChangeModal(newPriority, newTechnician, newTechnicianText) {
+    document.getElementById('priority-ticket-title').textContent = currentTicketData.title;
+    document.getElementById('current-priority').textContent = originalPriority.charAt(0).toUpperCase() + originalPriority.slice(1);
+    document.getElementById('new-priority').textContent = newPriority.charAt(0).toUpperCase() + newPriority.slice(1);
+    document.getElementById('priority-technician').textContent = newTechnicianText || 'Unassigned';
 
-// This function is now largely redundant if reassignTicketModal is used, but kept for existing priority change flow
-function showTechnicianChangeModal(newTechnician, newTechnicianText, currentPriority) {
-  document.getElementById('reassign-ticket-title').textContent = currentTicketData.title;
-  document.getElementById('current-technician').textContent = originalTechnicianName || 'Unassigned';
-  document.getElementById('new-technician').textContent = newTechnicianText || 'Unassigned';
-  document.getElementById('reassign-priority').textContent = currentPriority.charAt(0).toUpperCase() + currentPriority.slice(1);
-  document.getElementById('reassign-client').textContent = currentTicketData.clientName;
-  
-  const technicianModal = new bootstrap.Modal(document.getElementById('technicianChangeModal'));
-  technicianModal.show();
-}
+    const priorityModal = new bootstrap.Modal(document.getElementById('priorityChangeModal'));
+    priorityModal.show();
+  }
 
-// Handle confirmation buttons (for priority change, if still used)
-document.addEventListener('DOMContentLoaded', function () {
+  // This function is now largely redundant if reassignTicketModal is used, but kept for existing priority change flow
+  function showTechnicianChangeModal(newTechnician, newTechnicianText, currentPriority) {
+    document.getElementById('reassign-ticket-title').textContent = currentTicketData.title;
+    document.getElementById('current-technician').textContent = originalTechnicianName || 'Unassigned';
+    document.getElementById('new-technician').textContent = newTechnicianText || 'Unassigned';
+    document.getElementById('reassign-priority').textContent = currentPriority.charAt(0).toUpperCase() + currentPriority.slice(1);
+    document.getElementById('reassign-client').textContent = currentTicketData.clientName;
+
+    const technicianModal = new bootstrap.Modal(document.getElementById('technicianChangeModal'));
+    technicianModal.show();
+  }
+
+  // Handle confirmation buttons (for priority change, if still used)
   document.getElementById('confirm-priority-change').addEventListener('click', function() {
     const currentTechnician = document.getElementById('edit-technician').value;
     const currentTechnicianText = document.getElementById('edit-technician').selectedOptions[0].text;
     const technicianChanged = currentTechnician !== originalTechnician;
-    
+
     bootstrap.Modal.getInstance(document.getElementById('priorityChangeModal')).hide();
-    
+
     if (technicianChanged) {
       // This part should ideally be handled by the new reassign modal
       showTechnicianChangeModal(currentTechnician, currentTechnicianText, document.getElementById('edit-priority').value);
@@ -602,16 +595,14 @@ document.addEventListener('DOMContentLoaded', function () {
       document.getElementById('edit-ticket-form').submit();
     }
   });
-  
+
   // This button is now largely redundant if reassignTicketModal is used
   document.getElementById('confirm-technician-change').addEventListener('click', function() {
     bootstrap.Modal.getInstance(document.getElementById('technicianChangeModal')).hide();
     document.getElementById('edit-ticket-form').submit();
   });
-});
 
-// Handle Approve and Reject Modals with Validation
-document.addEventListener('DOMContentLoaded', function () {
+  // Handle Approve and Reject Modals with Validation
   const approveModal = document.getElementById('approveTicketModal');
   const rejectModal = document.getElementById('rejectTicketModal');
   const rejectButton = document.getElementById('reject-button');
@@ -645,12 +636,12 @@ document.addEventListener('DOMContentLoaded', function () {
     rejectButton.addEventListener('click', function() {
       const issueDescription = document.getElementById('issue_description').value.trim();
       const solution = document.getElementById('solution').value.trim();
-      
+
       if (!issueDescription || !solution) {
         alert('Please fill in the Issue Description and Solution fields before rejecting the ticket.');
         return false;
       }
-      
+
       const rejectModalInstance = new bootstrap.Modal(rejectModal);
       rejectModalInstance.show();
     });
@@ -659,12 +650,12 @@ document.addEventListener('DOMContentLoaded', function () {
   if (rejectModal) {
     rejectModal.addEventListener('show.bs.modal', function() {
       const form = document.getElementById('reject-ticket-form');
-      
+
       form.action = form.action.replace(/\/\d+\/?$/, `/${currentTicketId}/`);
-      
+
       document.getElementById('reject-ticket-id').value = currentTicketId;
       document.getElementById('reject-ticket-title').textContent = currentTicketTitle;
-      
+
       document.getElementById('rejection-reason').value = '';
 
       const approveModalInstance = bootstrap.Modal.getInstance(approveModal);
@@ -682,7 +673,6 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   }
-});
   // New script for Ticket Configuration Profiles
   // These variables are now scoped to the DOMContentLoaded listener
   const showFormBtn = document.getElementById('showFormBtn');
@@ -691,146 +681,150 @@ document.addEventListener('DOMContentLoaded', function () {
   const ticketConfigForm = document.getElementById('ticketConfigForm');
   const formTitle = document.getElementById('formTitle');
   const profileIdInput = document.getElementById('profileIdInput');
-  // Removed ticketProfilesList and activeTicketConfigDisplay as they are not directly used in this JS logic
-  // and their visibility is handled by the Django template or other parts of the script.
+
+  // Initially hide the profile form
+  if (profileForm) {
+    profileForm.classList.add('d-none');
+  }
 
   function showProfileForm(isEdit = false, profileData = {}) {
-      if (profileForm) { // Ensure profileForm exists
-          profileForm.classList.remove('d-none');
-      }
-      if (showFormBtn) { // Ensure showFormBtn exists
-          showFormBtn.classList.add('d-none');
-      }
-      if (isEdit) {
-          formTitle.textContent = 'Edit Ticket Configuration Profile';
-          profileIdInput.value = profileData.profileId;
-          ticketConfigForm.elements['name'].value = profileData.profileName;
-          ticketConfigForm.elements['default_priority'].value = profileData.defaultPriority;
-          ticketConfigForm.elements['default_status'].value = profileData.defaultStatus;
-          ticketConfigForm.elements['auto_assignment_rules'].value = profileData.autoAssignmentRules;
-          ticketConfigForm.elements['automatic_reassignment_settings'].value = profileData.automaticReassignmentSettings;
-          ticketConfigForm.elements['is_active'].checked = profileData.isActive === 'True';
-          ticketConfigForm.elements['pending_color'].value = profileData.pendingColor;
-          ticketConfigForm.elements['pending_approval_color'].value = profileData.pendingApprovalColor;
-          ticketConfigForm.elements['completed_color'].value = profileData.completedColor;
-          ticketConfigForm.elements['rejected_color'].value = profileData.rejectedColor;
-      } else {
-          formTitle.textContent = 'Add New Ticket Configuration Profile';
-          profileIdInput.value = '';
-          ticketConfigForm.reset();
-          // Set default colors if adding new
-          ticketConfigForm.elements['pending_color'].value = '#FFC107';
-          ticketConfigForm.elements['pending_approval_color'].value = '#FF9800';
-          ticketConfigForm.elements['completed_color'].value = '#4CAF50';
-          ticketConfigForm.elements['rejected_color'].value = '#F44336';
-      }
+    if (profileForm) { // Ensure profileForm exists
+      profileForm.classList.remove('d-none');
+    }
+    if (showFormBtn) { // Ensure showFormBtn exists
+      showFormBtn.classList.add('d-none');
+    }
+    if (isEdit) {
+      formTitle.textContent = 'Edit Ticket Configuration Profile';
+      profileIdInput.value = profileData.profileId;
+      ticketConfigForm.elements['name'].value = profileData.profileName;
+      ticketConfigForm.elements['default_priority'].value = profileData.defaultPriority;
+      ticketConfigForm.elements['default_status'].value = profileData.defaultStatus;
+      ticketConfigForm.elements['auto_assignment_rules'].value = profileData.autoAssignmentRules;
+      ticketConfigForm.elements['automatic_reassignment_settings'].value = profileData.automaticReassignmentSettings;
+      ticketConfigForm.elements['is_active'].checked = profileData.isActive === 'True';
+      ticketConfigForm.elements['pending_color'].value = profileData.pendingColor;
+      ticketConfigForm.elements['pending_approval_color'].value = profileData.pendingApprovalColor;
+      ticketConfigForm.elements['completed_color'].value = profileData.completedColor;
+      ticketConfigForm.elements['rejected_color'].value = profileData.rejectedColor;
+    } else {
+      formTitle.textContent = 'Add New Ticket Configuration Profile';
+      profileIdInput.value = '';
+      ticketConfigForm.reset();
+      // Set default colors if adding new
+      ticketConfigForm.elements['pending_color'].value = '#FFC107';
+      ticketConfigForm.elements['pending_approval_color'].value = '#FF9800';
+      ticketConfigForm.elements['completed_color'].value = '#4CAF50';
+      ticketConfigForm.elements['rejected_color'].value = '#F44336';
+    }
   }
 
   function hideProfileForm() {
-      if (profileForm) { // Ensure profileForm exists
-          profileForm.classList.add('d-none');
-      }
-      if (showFormBtn) { // Ensure showFormBtn exists
-          showFormBtn.classList.remove('d-none');
-      }
-      ticketConfigForm.reset();
+    if (profileForm) { // Ensure profileForm exists
+      profileForm.classList.add('d-none');
+    }
+    if (showFormBtn) { // Ensure showFormBtn exists
+      showFormBtn.classList.remove('d-none');
+    }
+    ticketConfigForm.reset();
   }
 
   if (showFormBtn) { // Add null check for showFormBtn
-      showFormBtn.addEventListener('click', function() {
-          showProfileForm(false);
-      });
+    showFormBtn.addEventListener('click', function() {
+      showProfileForm(false);
+    });
   }
-  
+
   if (cancelFormBtn) { // Add null check for cancelFormBtn
-      cancelFormBtn.addEventListener('click', function() {
-          hideProfileForm();
-      });
+    cancelFormBtn.addEventListener('click', function() {
+      hideProfileForm();
+    });
   }
 
   const editProfileBtns = document.querySelectorAll('.edit-profile-btn');
   editProfileBtns.forEach(button => {
-      button.addEventListener('click', function() {
-          const profileData = this.dataset;
-          showProfileForm(true, profileData);
-      });
+    button.addEventListener('click', function() {
+      const profileData = this.dataset;
+      showProfileForm(true, profileData);
+    });
   });
 
-    // Toggle switch functionality for Notifications & Emails
-    document.querySelectorAll('.form-check-input').forEach(switchEl => {
-        switchEl.addEventListener('change', function() {
-            const statusBadge = this.closest('.form-switch').nextElementSibling;
-            if (statusBadge) { // Ensure statusBadge exists before manipulating
-                if (this.checked) {
-                    statusBadge.textContent = 'Enabled';
-                    statusBadge.className = 'status-badge badge-active';
-                    statusBadge.innerHTML = '<i class="fas fa-check-circle"></i> Enabled';
-                } else {
-                    statusBadge.textContent = 'Disabled';
-                    statusBadge.className = 'status-badge badge-disabled';
-                    statusBadge.innerHTML = '<i class="fas fa-times-circle"></i> Disabled';
-                }
-            }
-        });
+  // Toggle switch functionality for Notifications & Emails
+  document.querySelectorAll('.form-check-input').forEach(switchEl => {
+    switchEl.addEventListener('change', function() {
+      const statusBadge = this.closest('.form-switch').nextElementSibling;
+      if (statusBadge) { // Ensure statusBadge exists before manipulating
+        if (this.checked) {
+          statusBadge.textContent = 'Enabled';
+          statusBadge.className = 'status-badge badge-active';
+          statusBadge.innerHTML = '<i class="fas fa-check-circle"></i> Enabled';
+        } else {
+          statusBadge.textContent = 'Disabled';
+          statusBadge.className = 'status-badge badge-disabled';
+          statusBadge.innerHTML = '<i class="fas fa-times-circle"></i> Disabled';
+        }
+      }
     });
-    
-    // Notification method selection
-    document.querySelectorAll('.method-card').forEach(card => {
-        card.addEventListener('click', function() {
-            document.querySelectorAll('.method-card').forEach(c => {
-                c.classList.remove('active');
-            });
-            this.classList.add('active');
-        });
+  });
+
+  // Notification method selection
+  document.querySelectorAll('.method-card').forEach(card => {
+    card.addEventListener('click', function() {
+      document.querySelectorAll('.method-card').forEach(c => {
+        c.classList.remove('active');
+      });
+      this.classList.add('active');
     });
-    
-    // Save button animation for Notifications & Emails
-    const saveSettingsBtn = document.getElementById('saveSettings');
-    if (saveSettingsBtn) {
-        saveSettingsBtn.addEventListener('click', function() {
-            const originalText = this.innerHTML;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
-            this.disabled = true;
-            
-            // Simulate save process
-            setTimeout(() => {
-                // Show success
-                this.innerHTML = '<i class="fas fa-check"></i> Saved Successfully!';
-                this.classList.add('btn-success');
-                
-                // Change test buttons to success
-                document.querySelectorAll('.test-btn').forEach(btn => {
-                    btn.innerHTML = '<i class="fas fa-check"></i> Test Successful';
-                    btn.classList.add('test-success');
-                });
-                
-                // Reset after delay
-                setTimeout(() => {
-                    this.innerHTML = originalText;
-                    this.classList.remove('btn-success');
-                    this.disabled = false;
-                }, 2000);
-            }, 1500);
+  });
+
+  // Save button animation for Notifications & Emails
+  const saveSettingsBtn = document.getElementById('saveSettings');
+  if (saveSettingsBtn) {
+    saveSettingsBtn.addEventListener('click', function() {
+      const originalText = this.innerHTML;
+      this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+      this.disabled = true;
+
+      // Simulate save process
+      setTimeout(() => {
+        // Show success
+        this.innerHTML = '<i class="fas fa-check"></i> Saved Successfully!';
+        this.classList.add('btn-success');
+
+        // Change test buttons to success
+        document.querySelectorAll('.test-btn').forEach(btn => {
+          btn.innerHTML = '<i class="fas fa-check"></i> Test Successful';
+          btn.classList.add('test-success');
         });
-    }
-    
-    // Test button functionality for Notifications & Emails
-    document.querySelectorAll('.test-btn').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            const originalText = this.innerHTML;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
-            this.disabled = true;
-            
-            setTimeout(() => {
-                this.innerHTML = '<i class="fas fa-check"></i> Test Successful';
-                this.classList.add('test-success');
-                this.disabled = false;
-                
-                setTimeout(() => {
-                    this.innerHTML = originalText;
-                    this.classList.remove('test-success');
-                }, 3000);
-            }, 1000);
-        });
+
+        // Reset after delay
+        setTimeout(() => {
+          this.innerHTML = originalText;
+          this.classList.remove('btn-success');
+          this.disabled = false;
+        }, 2000);
+      }, 1500);
     });
+  }
+
+  // Test button functionality for Notifications & Emails
+  document.querySelectorAll('.test-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const originalText = this.innerHTML;
+      this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
+      this.disabled = true;
+
+      setTimeout(() => {
+        this.innerHTML = '<i class="fas fa-check"></i> Test Successful';
+        this.classList.add('test-success');
+        this.disabled = false;
+
+        setTimeout(() => {
+          this.innerHTML = originalText;
+          this.classList.remove('test-success');
+        }, 3000);
+      }, 1000);
+    });
+  });
+});

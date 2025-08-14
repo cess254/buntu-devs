@@ -253,7 +253,13 @@
                                                         <small class="text-muted">Priority: {{ profile.default_priority|capfirst }}, Status: {{ profile.default_status|capfirst }}</small>
                                                     </div>
                                                     <div>
-                                                        <button type="button" class="btn btn-sm btn-info me-2 edit-profile-btn"
+                                                        <form action="{% url 'adminportal:set_active_ticket_profile' profile.id %}" method="post" class="d-inline me-2">
+                                                            {% csrf_token %}
+                                                            <button type="submit" class="btn btn-sm btn-success" {% if profile.is_active %}disabled{% endif %}>
+                                                                <i class="fas fa-check-circle"></i> Set Active
+                                                            </button>
+                                                        </form>
+                                                        <button type="button" class="btn btn-sm btn-info edit-profile-btn"
                                                                 data-profile-id="{{ profile.id }}"
                                                                 data-profile-name="{{ profile.name }}"
                                                                 data-default-priority="{{ profile.default_priority }}"
@@ -267,14 +273,6 @@
                                                                 data-rejected-color="{{ profile.rejected_color }}">
                                                             <i class="fas fa-edit"></i> Edit
                                                         </button>
-                                                        {% if not profile.is_active %}
-                                                            <form action="{% url 'adminportal:set_active_ticket_profile' profile.id %}" method="post" class="d-inline">
-                                                                {% csrf_token %}
-                                                                <button type="submit" class="btn btn-sm btn-success">
-                                                                    <i class="fas fa-check-circle"></i> Set Active
-                                                                </button>
-                                                            </form>
-                                                        {% endif %}
                                                     </div>
                                                 </div>
                                             {% endfor %}
@@ -288,7 +286,7 @@
                                 </div>
 
                                 <!-- Add/Edit Profile Form -->
-                                <div id="profileForm" class="card p-4 shadow-sm mb-4 d-none">
+                                <div id="profileForm" class="card p-4 shadow-sm mb-4">
                                     <h5 class="mb-3" id="formTitle">Add New Ticket Configuration Profile</h5>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
@@ -308,10 +306,11 @@
                                         <div class="col-md-6 mb-3">
                                             <label for="id_is_active" class="form-label">Set as Active Profile</label>
                                             <div class="form-check form-switch">
-                                                {{ ticket_config_form.is_active }}
-                                                <label class="form-check-label" for="id_is_active">
-                                                    {% if ticket_config_form.is_active.value %}Active{% else %}Inactive{% endif %}
-                                                </label>
+                                                <input type="checkbox" name="is_active" {% if ticket_config_form.is_active.value %}checked{% endif %}>
+                                                <span class="slider"></span>
+                                                <span class="status-badge {% if ticket_config_form.is_active.value %}badge-active{% else %}badge-disabled{% endif %}">
+                                                    {% if ticket_config_form.is_active.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
@@ -350,19 +349,6 @@
                                     </div>
                                 </div>
                             </div>
-                            
-                            <!-- Footer Actions -->
-                            <div class="card-footer footer-actions d-flex justify-content-between">
-                                <div class="text-muted">
-                                    <i class="fas fa-info-circle me-2"></i>All changes will be applied immediately after saving
-                                </div>
-                                <div>
-                                    <button class="btn btn-light me-2">Cancel</button>
-                                    <button type="submit" class="btn btn-save text-white" id="saveTicketConfigSettings">
-                                        <i class="fas fa-save me-2"></i>Save Settings
-                                    </button>
-                                </div>
-                            </div>
                         </div>
                     </form>
                 </div>
@@ -386,7 +372,8 @@
                                             Enable Ticket Comments
                                         </div>
                                         <div class="form-check form-switch">
-                                            {{ ticket_comments_form.enable_ticket_comments }}
+                                            <input type="checkbox" name="enable_ticket_comments" {% if ticket_comments_form.enable_ticket_comments.value %}checked{% endif %}>
+                                            <span class="slider"></span>
                                             <span class="status-badge {% if ticket_comments_form.enable_ticket_comments.value %}badge-active{% else %}badge-disabled{% endif %}">
                                                 {% if ticket_comments_form.enable_ticket_comments.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
                                             </span>
@@ -397,58 +384,59 @@
                                     <div class="toggle-container mt-4">
                                         <div class="toggle-label">
                                             <i class="fas fa-eye-slash"></i>
-                                            Private Comments Interaction
+                                            Mention Clients
                                         </div>
                                         <div class="form-check form-switch">
-                                            {{ ticket_comments_form.private_comments_interaction }}
-                                            <span class="status-badge {% if ticket_comments_form.private_comments_interaction.value %}badge-active{% else %}badge-disabled{% endif %}">
-                                                {% if ticket_comments_form.private_comments_interaction.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
+                                            <input type="checkbox" name="mention_clients" {% if ticket_comments_form.mention_clients.value %}checked{% endif %}>
+                                            <span class="slider"></span>
+                                            <span class="status-badge {% if ticket_comments_form.mention_clients.value %}badge-active{% else %}badge-disabled{% endif %}">
+                                                {% if ticket_comments_form.mention_clients.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
                                             </span>
                                         </div>
                                     </div>
-                                    <p class="setting-description mt-2">Allow administrators to interact with private comments.</p>
+                                    <p class="setting-description mt-2">Allow users to mention clients in comments.</p>
 
                                     <div class="toggle-container mt-4">
                                         <div class="toggle-label">
-                                            <i class="fas fa-thumbtack"></i>
-                                            Pin Comments
+                                            <i class="fas fa-users"></i>
+                                            Mention Employees
                                         </div>
                                         <div class="form-check form-switch">
-                                            {{ ticket_comments_form.pin_comments }}
-                                            <span class="status-badge {% if ticket_comments_form.pin_comments.value %}badge-active{% else %}badge-disabled{% endif %}">
-                                                {% if ticket_comments_form.pin_comments.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
+                                            <input type="checkbox" name="mention_employees" {% if ticket_comments_form.mention_employees.value %}checked{% endif %}>
+                                            <span class="slider"></span>
+                                            <span class="status-badge {% if ticket_comments_form.mention_employees.value %}badge-active{% else %}badge-disabled{% endif %}">
+                                                {% if ticket_comments_form.mention_employees.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
                                             </span>
                                         </div>
                                     </div>
-                                    <p class="setting-description mt-2">Allow users to pin important comments to the top of the comment section.</p>
+                                    <p class="setting-description mt-2">Allow users to mention employees in comments.</p>
 
                                     <div class="toggle-container mt-4">
                                         <div class="toggle-label">
-                                            <i class="fas fa-bookmark"></i>
-                                            Bookmark Comments
+                                            <i class="fas fa-user-shield"></i>
+                                            Mention Admins
                                         </div>
                                         <div class="form-check form-switch">
-                                            {{ ticket_comments_form.bookmark_comments }}
-                                            <span class="status-badge {% if ticket_comments_form.bookmark_comments.value %}badge-active{% else %}badge-disabled{% endif %}">
-                                                {% if ticket_comments_form.bookmark_comments.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
+                                            <input type="checkbox" name="mention_admins" {% if ticket_comments_form.mention_admins.value %}checked{% endif %}>
+                                            <span class="slider"></span>
+                                            <span class="status-badge {% if ticket_comments_form.mention_admins.value %}badge-active{% else %}badge-disabled{% endif %}">
+                                                {% if ticket_comments_form.mention_admins.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
                                             </span>
                                         </div>
                                     </div>
-                                    <p class="setting-description mt-2">Allow users to bookmark comments for quick access.</p>
+                                    <p class="setting-description mt-2">Allow users to mention administrators in comments.</p>
 
                                     <div class="toggle-container mt-4">
                                         <div class="toggle-label">
-                                            <i class="fas fa-thumbs-up"></i>
-                                            Like Comments
+                                            <i class="fas fa-text-width"></i>
+                                            Comments Max Length
                                         </div>
-                                        <div class="form-check form-switch">
-                                            {{ ticket_comments_form.like_comments }}
-                                            <span class="status-badge {% if ticket_comments_form.like_comments.value %}badge-active{% else %}badge-disabled{% endif %}">
-                                                {% if ticket_comments_form.like_comments.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
-                                            </span>
+                                        <div class="input-group" style="max-width: 180px;">
+                                            <input type="number" class="form-control form-control-custom" name="comments_length" value="{{ ticket_comments_form.comments_length.value|default:'500' }}" min="100" max="2000">
+                                            <span class="input-group-text bg-light">characters</span>
                                         </div>
+                                        <p class="setting-description mt-2">Set the maximum character length for comments.</p>
                                     </div>
-                                    <p class="setting-description mt-2">Allow users to like comments.</p>
                                 </div>
                                 <!-- Footer Actions -->
                                 <div class="card-footer footer-actions d-flex justify-content-between">
@@ -505,23 +493,6 @@
                                             </div>
                                         </div>
                                         
-                                        <div class="col-md-6 mt-3 mt-md-0">
-                                            <div class="setting-card p-4 h-100">
-                                                <div class="d-flex align-items-start">
-                                                    <div class="setting-icon bg-icon-green">
-                                                        <i class="fas fa-history"></i>
-                                                    </div>
-                                                    <div class="flex-grow-1">
-                                                        <h5 class="mb-1">Password Expiration</h5>
-                                                        <div class="input-group" style="max-width: 180px;">
-                                                            <input type="number" class="form-control form-control-custom" name="password_expiration_days" value="{{ users_auth_form.password_expiration_days.value|default:'90' }}" min="1" max="365">
-                                                            <span class="input-group-text bg-light">days</span>
-                                                        </div>
-                                                        <p class="setting-description mt-2">Users will be prompted to change password after 90 days</p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
                                     </div>
                                 </div>
                                 
@@ -592,30 +563,6 @@
                                             </div>
                                         </div>
                                         
-                                        <div class="col-md-6 mt-3 mt-md-0">
-                                            <div class="setting-card p-4">
-                                                <div class="d-flex align-items-start">
-                                                    <div class="setting-icon bg-icon-green">
-                                                        <i class="fas fa-envelope"></i>
-                                                    </div>
-                                                    <div class="flex-grow-1">
-                                                        <h5 class="mb-1">2FA Methods</h5>
-                                                        <div class="form-check mt-3">
-                                                            <input class="form-check-input" type="checkbox" id="emailCheck" name="2fa_method_email" {% if users_auth_form.2fa_method_email.value %}checked{% endif %}>
-                                                            <label class="form-check-label" for="emailCheck">Email Verification</label>
-                                                        </div>
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="checkbox" id="appCheck" name="2fa_method_app" {% if users_auth_form.2fa_method_app.value %}checked{% endif %}>
-                                                            <label class="form-check-label" for="appCheck">Authenticator App</label>
-                                                        </div>
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="checkbox" id="smsCheck" name="2fa_method_sms" {% if users_auth_form.2fa_method_sms.value %}checked{% endif %}>
-                                                            <label class="form-check-label" for="smsCheck">SMS Verification</label>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
                                     </div>
                                 </div>
                                 
@@ -715,18 +662,13 @@
                                             </div>
                                         </div>
                                         
-                                        <div class="form-group">
-                                            <label class="form-label">
-                                                <i class="fas fa-plug"></i> SMTP Port
-                                            </label>
-                                            {{ notifications_emails_form.smtp_port }}
-                                        </div>
-                                        
-                                        <div class="form-group">
-                                            <label class="form-label">
-                                                <i class="fas fa-key"></i> SMTP Password
-                                            </label>
-                                            {{ notifications_emails_form.smtp_password }}
+                                                <div class="form-group">
+                                                    <label class="form-label">
+                                                        <i class="fas fa-at"></i> Default From Email
+                                                    </label>
+                                                    {{ notifications_emails_form.default_from_email }}
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                     
@@ -809,7 +751,8 @@
                                             User Notification Preferences Enabled
                                         </div>
                                         <div class="form-check form-switch">
-                                            {{ notifications_emails_form.notification_preferences_enabled }}
+                                            <input type="checkbox" name="notification_preferences_enabled" {% if notifications_emails_form.notification_preferences_enabled.value %}checked{% endif %}>
+                                            <span class="slider"></span>
                                             <span class="status-badge {% if notifications_emails_form.notification_preferences_enabled.value %}badge-active{% else %}badge-disabled{% endif %}">
                                                 {% if notifications_emails_form.notification_preferences_enabled.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
                                             </span>
