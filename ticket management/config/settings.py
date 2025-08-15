@@ -66,7 +66,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'allauth.account.middleware.AccountMiddleware',
-    'core.middleware.TimeZoneMiddleware', # Custom timezone middleware
+    'core.middleware.SystemSettingsMiddleware', # Custom system settings middleware (includes timezone and date format)
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.MaintenanceModeMiddleware', # Custom maintenance mode middleware
 ]

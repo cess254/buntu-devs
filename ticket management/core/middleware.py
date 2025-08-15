@@ -1,6 +1,7 @@
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
+from django.conf import settings
 from .models import SystemSetting
 
 class MaintenanceModeMiddleware:
@@ -27,20 +28,33 @@ class MaintenanceModeMiddleware:
         response = self.get_response(request)
         return response
 
-class TimeZoneMiddleware:
+class SystemSettingsMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         try:
             system_settings = SystemSetting.objects.first()
-            if system_settings and system_settings.timezone:
-                timezone.activate(system_settings.timezone)
+            if system_settings:
+                # Activate timezone
+                if system_settings.timezone:
+                    timezone.activate(system_settings.timezone)
+                else:
+                    timezone.deactivate()
+
+                # Set date format for the current request
+                if system_settings.date_format:
+                    settings.DATE_FORMAT = system_settings.date_format
+                else:
+                    # Reset to default if no setting is found
+                    settings.DATE_FORMAT = 'Y-m-d' # Or whatever your default is in settings.py
             else:
-                timezone.deactivate() # Use default Django timezone if no setting is found
+                timezone.deactivate()
+                settings.DATE_FORMAT = 'Y-m-d' # Ensure default if no SystemSetting exists
         except Exception:
             # Handle cases where SystemSetting table might not exist yet (e.g., during initial migrations)
-            timezone.deactivate() # Ensure default Django timezone is used
+            timezone.deactivate()
+            settings.DATE_FORMAT = 'Y-m-d' # Ensure default if error occurs
 
         response = self.get_response(request)
         return response

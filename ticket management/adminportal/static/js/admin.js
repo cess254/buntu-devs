@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+  console.log('admin.js: DOMContentLoaded fired.');
   const sidebarToggle = document.getElementById('sidebarToggle');
   const sidebar = document.getElementById('sidebar');
   const mainContent = document.getElementById('mainContent');
@@ -230,28 +231,30 @@ document.addEventListener('DOMContentLoaded', () => {
     // Default to system settings if no hash
     activateSettingsSection('system-settings');
   }
-  const searchInput = document.querySelector('input[type="search"]');
+  const searchInput = document.getElementById('globalSearchInput'); // Changed to select by ID
   const dropdown = document.getElementById('searchDropdown');
 
   let debounceTimeout;
 
-  searchInput.addEventListener('input', function () {
-    clearTimeout(debounceTimeout);
+  if (searchInput) { // Add null check for searchInput
+    searchInput.addEventListener('input', function () {
+      clearTimeout(debounceTimeout);
 
-    const query = this.value.trim();
-    if (query.length < 2) {
-      dropdown.style.display = 'none';
-      return;
-    }
+      const query = this.value.trim();
+      if (query.length < 2) {
+        dropdown.style.display = 'none';
+        return;
+      }
 
-    debounceTimeout = setTimeout(() => {
-      fetch(`/admin/search/?q=${encodeURIComponent(query)}`)
-        .then(res => res.json())
-        .then(data => {
-          renderDropdown(data);
-        });
-    }, 300);
-  });
+      debounceTimeout = setTimeout(() => {
+        fetch(`/admin/search/?q=${encodeURIComponent(query)}`)
+          .then(res => res.json())
+          .then(data => {
+            renderDropdown(data);
+          });
+      }, 300);
+    });
+  }
 
   function renderDropdown(data) {
     if (!data) return;
@@ -688,8 +691,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function showProfileForm(isEdit = false, profileData = {}) {
+    console.log('admin.js: showProfileForm called. isEdit:', isEdit, 'profileData:', profileData);
     if (profileForm) { // Ensure profileForm exists
       profileForm.classList.remove('d-none');
+      profileForm.style.display = 'block'; // Ensure it's displayed
+      console.log('admin.js: profileForm display updated.');
     }
     if (showFormBtn) { // Ensure showFormBtn exists
       showFormBtn.classList.add('d-none');
@@ -722,15 +728,17 @@ document.addEventListener('DOMContentLoaded', () => {
   function hideProfileForm() {
     if (profileForm) { // Ensure profileForm exists
       profileForm.classList.add('d-none');
+      profileForm.style.display = 'none'; // Ensure it's hidden
     }
     if (showFormBtn) { // Ensure showFormBtn exists
       showFormBtn.classList.remove('d-none');
     }
     ticketConfigForm.reset();
-  }
+  } // Re-added the missing closing brace for hideProfileForm
 
   if (showFormBtn) { // Add null check for showFormBtn
     showFormBtn.addEventListener('click', function() {
+      console.log('admin.js: Add New Profile button clicked.');
       showProfileForm(false);
     });
   }

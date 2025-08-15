@@ -202,7 +202,7 @@
                 </div>
 
                 <!-- Ticket Configuration Pane -->
-                <div class="tab-pane fade settings-section" id="ticket-configuration" role="tabpanel" aria-labelledby="ticket-configuration-list" style="display:none;">
+                <div class="tab-pane fade settings-section" id="ticket-configuration" role="tabpanel" aria-labelledby="ticket-configuration-list">
                     <form method="post" enctype="multipart/form-data" id="ticketConfigForm">
                         {% csrf_token %}
                         <input type="hidden" name="form_type" value="ticket_configuration">
@@ -221,8 +221,8 @@
                                         <span class="badge bg-primary">{{ active_ticket_profile.name|default:"None Active" }}</span>
                                     </h6>
                                     {% if active_ticket_profile %}
-                                        <p class="mb-1">Default Priority: <strong>{{ active_ticket_profile.default_priority|capfirst }}</strong></p>
-                                        <p class="mb-1">Default Status: <strong>{{ active_ticket_profile.default_status|capfirst }}</strong></p>
+                                        <p class="mb-1">Priority: <strong>{{ active_ticket_profile.default_priority|capfirst }}</strong></p>
+                                        <p class="mb-1">Status: <strong>{{ active_ticket_profile.default_status|capfirst }}</strong></p>
                                         <p class="mb-0">Auto-Assignment Rules: 
                                             <span class="text-muted">
                                                 {% if active_ticket_profile.auto_assignment_rules %}
@@ -286,7 +286,7 @@
                                 </div>
 
                                 <!-- Add/Edit Profile Form -->
-                                <div id="profileForm" class="card p-4 shadow-sm mb-4">
+                                <div id="profileForm" class="card p-4 shadow-sm mb-4 d-none">
                                     <h5 class="mb-3" id="formTitle">Add New Ticket Configuration Profile</h5>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
