@@ -105,6 +105,11 @@ def clients_view(request):
 @user_passes_test(is_admin)
 def toggle_client_status(request, client_id):
     if request.method == 'POST':
+        system_settings = SystemSetting.objects.first()
+        if not (system_settings and system_settings.user_status_management_enabled):
+            messages.error(request, 'User status management is currently disabled in system settings.')
+            return redirect('adminportal:clients')
+
         client = get_object_or_404(Client, id=client_id)
         new_status = request.POST.get('status')
         if new_status in ['active', 'inactive']:
@@ -134,17 +139,25 @@ def add_client(request):
         characters = string.ascii_letters + string.digits + string.punctuation
         default_password = ''.join(secrets.choice(characters) for i in range(12)) # 12-character random password
 
+        system_settings = SystemSetting.objects.first()
+        initial_status = 'active'
+        if system_settings and system_settings.user_status_management_enabled:
+            # If status management is enabled, new users are active by default, but could be changed later.
+            # For now, we'll keep it active as there's no setting for default new user status other than role.
+            pass 
+
         # Create the User object for the client
         user = User.objects.create(
             email=email,
             username=name, # Using client name as username
             role='client',
             password=make_password(default_password),
+            status=initial_status, # Set initial status based on setting
         )
         user.save()
 
         # Create the Client object
-        Client.objects.create(name=name, email=email, phone=phone)
+        Client.objects.create(name=name, email=email, phone=phone, status=initial_status) # Set initial status for client
         
         # Generate password reset link
         uid = urlsafe_base64_encode(force_bytes(user.pk))
@@ -199,11 +212,18 @@ def edit_client(request):
         client.phone = request.POST.get('phone')
         
         new_status = request.POST.get('status')
-        if new_status in ['active', 'inactive']:
-            client.status = new_status
+        system_settings = SystemSetting.objects.first()
+        if system_settings and system_settings.user_status_management_enabled:
+            if new_status in ['active', 'inactive']:
+                client.status = new_status
+            else:
+                messages.error(request, 'Invalid status provided for client.')
+                return redirect('adminportal:clients')
         else:
-            messages.error(request, 'Invalid status provided for client.')
-            return redirect('adminportal:clients')
+            # If status management is disabled, ensure status is not changed via this form
+            client.status = old_client_status # Revert to old status if management is disabled
+            messages.warning(request, 'User status management is disabled. Client status was not changed.')
+
 
         client.save()
         # Update associated User object's fields
@@ -249,6 +269,11 @@ def edit_client(request):
 
 @user_passes_test(is_admin)
 def delete_client(request, client_id):
+    system_settings = SystemSetting.objects.first()
+    if not (system_settings and system_settings.user_status_management_enabled):
+        messages.error(request, 'User status management is currently disabled in system settings. Cannot delete client.')
+        return redirect('adminportal:clients')
+
     client = get_object_or_404(Client, id=client_id)
     # Find the associated User object and delete it
     try:
@@ -328,6 +353,12 @@ def add_employee(request):
         characters = string.ascii_letters + string.digits + string.punctuation
         default_password = ''.join(secrets.choice(characters) for i in range(12)) # 12-character random password
 
+        system_settings = SystemSetting.objects.first()
+        initial_status = 'active'
+        if system_settings and system_settings.user_status_management_enabled:
+            # If status management is enabled, new users are active by default, but could be changed later.
+            pass
+
         # Create the User object for the employee
         user = User.objects.create_user(
             username=name,
@@ -335,6 +366,7 @@ def add_employee(request):
             role=role,
             specialization=specialization,
             password=default_password, # create_user handles hashing
+            status=initial_status, # Set initial status based on setting
         )
         # No need for user.save() here as create_user already saves
 
@@ -370,6 +402,11 @@ def add_employee(request):
         return redirect('adminportal:employees')
 
 def delete_employee(request, employee_id):
+    system_settings = SystemSetting.objects.first()
+    if not (system_settings and system_settings.user_status_management_enabled):
+        messages.error(request, 'User status management is currently disabled in system settings. Cannot delete employee.')
+        return redirect('adminportal:employees')
+
     employee = get_object_or_404(User, id=employee_id)
     if request.method == 'POST':
         employee_name = employee.username
@@ -389,11 +426,17 @@ def edit_employee(request):
         
         # Ensure status is not None before assigning
         new_status = request.POST.get('status')
-        if new_status in ['active', 'inactive']: # Validate status value
-            employee.status = new_status
+        system_settings = SystemSetting.objects.first()
+        if system_settings and system_settings.user_status_management_enabled:
+            if new_status in ['active', 'inactive']: # Validate status value
+                employee.status = new_status
+            else:
+                messages.error(request, 'Invalid status provided for employee.')
+                return redirect('adminportal:employees') # Or handle as appropriate
         else:
-            messages.error(request, 'Invalid status provided for employee.')
-            return redirect('adminportal:employees') # Or handle as appropriate
+            # If status management is disabled, ensure status is not changed via this form
+            employee.status = employee.status # Revert to old status if management is disabled
+            messages.warning(request, 'User status management is disabled. Employee status was not changed.')
 
         employee.save()
         messages.success(request, 'Employee updated successfully!')
@@ -402,6 +445,11 @@ def edit_employee(request):
 @user_passes_test(is_admin)
 def toggle_employee_status(request, employee_id):
     if request.method == 'POST':
+        system_settings = SystemSetting.objects.first()
+        if not (system_settings and system_settings.user_status_management_enabled):
+            messages.error(request, 'User status management is currently disabled in system settings.')
+            return redirect('adminportal:employees')
+
         employee = get_object_or_404(User, id=employee_id, role='employee')
         new_status = request.POST.get('status')
         if new_status in ['active', 'inactive']:

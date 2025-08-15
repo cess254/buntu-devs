@@ -473,7 +473,7 @@
                 <div class="tab-pane fade settings-section" id="users-auth" role="tabpanel" aria-labelledby="users-auth-list" style="display:none;">
                     <form method="post" enctype="multipart/form-data">
                         {% csrf_token %}
-                        <input type="hidden" name="form_type" value="users_auth_settings">
+                        <input type="hidden" name="form_type" value="users_authentication">
                         <div class="card settings-card">
                             <!-- Header -->
                             <div class="card-header settings-header">
@@ -593,10 +593,9 @@
                                                     <div class="flex-grow-1">
                                                         <h5 class="mb-1">New User Default Role</h5>
                                                         <select class="form-select form-control-custom mt-3" name="new_user_default_role">
-                                                            <option value="Administrator" {% if users_auth_form.new_user_default_role.value == 'Administrator' %}selected{% endif %}>Administrator</option>
-                                                            <option value="Client" {% if users_auth_form.new_user_default_role.value == 'Client' %}selected{% endif %}>Client</option>
-                                                            <option value="Editor" {% if users_auth_form.new_user_default_role.value == 'Editor' %}selected{% endif %}>Editor</option>
-                                                            <option value="Viewer" {% if users_auth_form.new_user_default_role.value == 'Viewer' %}selected{% endif %}>Viewer</option>
+                                                            <option value="admin" {% if users_auth_form.new_user_default_role.value == 'admin' %}selected{% endif %}>Admin</option>
+                                                            <option value="employee" {% if users_auth_form.new_user_default_role.value == 'employee' %}selected{% endif %}>Employee</option>
+                                                            <option value="client" {% if users_auth_form.new_user_default_role.value == 'client' %}selected{% endif %}>Client</option>
                                                         </select>
                                                         <p class="setting-description mt-2">New users will be assigned the 'Client' role by default</p>
                                                     </div>
@@ -800,11 +799,6 @@
                                                     <div class="method-desc">In-app notifications only</div>
                                                 </div>
                                                 
-                                                <div class="method-card {% if notifications_emails_form.global_notification_method.value == 'none' %}active{% endif %}" data-method="none">
-                                                    <i class="fas fa-ban"></i>
-                                                    <div class="method-name">None</div>
-                                                    <div class="method-desc">Disable all notifications</div>
-                                                </div>
                                                 {# Render the actual select element and hide it #}
                                                 <div style="display: none;">
                                                     {{ notifications_emails_form.global_notification_method }}

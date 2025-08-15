@@ -1,10 +1,11 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect # Import redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.conf import settings
 from .models import SystemSetting
 from django.contrib.auth import logout # Import logout
 import datetime # Import datetime
+from django.contrib import messages # Import messages
 
 class MaintenanceModeMiddleware:
     def __init__(self, get_response):
@@ -46,7 +47,8 @@ class SessionTimeoutMiddleware:
                 # Check if last activity is beyond the timeout
                 last_activity = request.session.get('last_activity')
                 if last_activity:
-                    last_activity_dt = datetime.datetime.fromtimestamp(last_activity, tz=timezone.utc)
+                    # Ensure last_activity_dt is timezone-aware
+                    last_activity_dt = datetime.datetime.fromtimestamp(last_activity, tz=datetime.timezone.utc)
                     if (timezone.now() - last_activity_dt).total_seconds() > settings.SESSION_COOKIE_AGE:
                         logout(request)
                         messages.info(request, "Your session has expired due to inactivity. Please log in again.")

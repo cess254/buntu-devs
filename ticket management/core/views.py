@@ -17,15 +17,18 @@ def user_login(request):
             user = None
 
         if user:
-            # Check if the account is locked
-            if user.is_locked():
-                messages.error(request, 'Your account is locked due to too many failed login attempts. Please try again later.')
-                return redirect('login')
+            system_settings = SystemSetting.objects.first() # Re-fetch system settings here to ensure it's available for this logic
 
-            # Check for inactive employee accounts
-            if user.role == 'employee' and user.status == 'inactive':
-                messages.error(request, 'Your account is inactive. Please contact the administrator.')
-                return redirect('login')
+            if system_settings and system_settings.user_status_management_enabled:
+                # Check if the account is locked
+                if user.is_locked():
+                    messages.error(request, 'Your account is locked due to too many failed login attempts. Please try again later.')
+                    return redirect('login')
+
+                # Check for inactive employee accounts
+                if user.role == 'employee' and user.status == 'inactive':
+                    messages.error(request, 'Your account is inactive. Please contact the administrator.')
+                    return redirect('login')
 
             # Authenticate the user
             authenticated_user = authenticate(request, email=email, password=password)
@@ -95,19 +98,23 @@ def signup_client(request):
             messages.error(request, "Email already exists.")
             return redirect('signup_client')
 
+        system_settings = SystemSetting.objects.first()
+        default_role = system_settings.new_user_default_role if system_settings else 'client'
+
         user = User.objects.create(
             email=email,
             username=username,
-            role='client',
+            role=default_role, # Use the default role from SystemSetting
             password=make_password(password),
         )
         
-        # Create a Client object
-        Client.objects.create(
-            name=username, # Using username as client name
-            email=email,
-            phone=phone,
-        )
+        # Create a Client object only if the default role is 'client'
+        if default_role == 'client':
+            Client.objects.create(
+                name=username, # Using username as client name
+                email=email,
+                phone=phone,
+            )
 
         login(request, user)
         messages.success(request, "Account created successfully!")
