@@ -3,6 +3,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.conf import settings
 from .models import SystemSetting
+from django.contrib.auth import logout # Import logout
+import datetime # Import datetime
 
 class MaintenanceModeMiddleware:
     def __init__(self, get_response):
@@ -24,6 +26,39 @@ class MaintenanceModeMiddleware:
             # If SystemSetting table doesn't exist yet (e.g., during initial migrations)
             # or any other error, just proceed normally.
             pass
+
+        response = self.get_response(request)
+        return response
+
+class SessionTimeoutMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.user.is_authenticated:
+            try:
+                system_settings = SystemSetting.objects.first()
+                session_timeout_minutes = system_settings.session_timeout_minutes if system_settings else 30
+                
+                # Convert minutes to seconds for SESSION_COOKIE_AGE
+                settings.SESSION_COOKIE_AGE = session_timeout_minutes * 60
+
+                # Check if last activity is beyond the timeout
+                last_activity = request.session.get('last_activity')
+                if last_activity:
+                    last_activity_dt = datetime.datetime.fromtimestamp(last_activity, tz=timezone.utc)
+                    if (timezone.now() - last_activity_dt).total_seconds() > settings.SESSION_COOKIE_AGE:
+                        logout(request)
+                        messages.info(request, "Your session has expired due to inactivity. Please log in again.")
+                        return redirect('login')
+                
+                # Update last activity on every request
+                request.session['last_activity'] = timezone.now().timestamp()
+                
+            except Exception as e:
+                # Log the error but don't prevent the request from proceeding
+                print(f"Error in SessionTimeoutMiddleware: {e}")
+                pass # Proceed without session timeout if settings are not available or error occurs
 
         response = self.get_response(request)
         return response

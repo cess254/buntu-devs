@@ -34,6 +34,8 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
   # if you have a custom manager
 
+import datetime # Add this import at the top of the file
+
 class User(AbstractUser):
     ROLE_CHOICES = (
         ('admin', 'Admin'),
@@ -43,6 +45,7 @@ class User(AbstractUser):
     STATUS_CHOICES = (
         ('active', 'Active'),
         ('inactive', 'Inactive'),
+        ('locked', 'Locked'), # Added 'locked' status
     )
 
     username = models.CharField(max_length=150, unique=False, blank=True)
@@ -56,10 +59,23 @@ class User(AbstractUser):
     notify_on_assignment = models.BooleanField(default=False)
     notify_on_completion = models.BooleanField(default=False)
 
+    # Account Lockout Fields
+    failed_login_attempts = models.IntegerField(default=0)
+    lockout_until = models.DateTimeField(null=True, blank=True)
+
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
 
-    
+    def is_locked(self):
+        if self.status == 'locked' and self.lockout_until and self.lockout_until > datetime.datetime.now(datetime.timezone.utc):
+            return True
+        # If lockout_until has passed, or status is not 'locked', reset status and attempts
+        if self.status == 'locked' and self.lockout_until and self.lockout_until <= datetime.datetime.now(datetime.timezone.utc):
+            self.status = 'active'
+            self.failed_login_attempts = 0
+            self.lockout_until = None
+            self.save()
+        return False
 
     def __str__(self):
         return f"{self.email} ({self.role})"
@@ -267,6 +283,7 @@ class SystemSetting(models.Model):
     # Users & Authentication Settings
     password_min_length = models.IntegerField(default=8)
     account_lockout_attempts = models.IntegerField(default=5)
+    account_lockout_duration_minutes = models.IntegerField(default=15) # New field for lockout duration
     session_timeout_minutes = models.IntegerField(default=30)
     two_factor_authentication_enabled = models.BooleanField(default=False)
     new_user_default_role = models.CharField(max_length=10, choices=[('client', 'Client'), ('employee', 'Employee')], default='client')

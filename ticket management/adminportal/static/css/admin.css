@@ -1213,5 +1213,5 @@ body {
 }
 
 #profileForm.d-none {
-    display: none !important;
+    display: none;
 }

@@ -677,84 +677,90 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   // New script for Ticket Configuration Profiles
-  // These variables are now scoped to the DOMContentLoaded listener
-  const showFormBtn = document.getElementById('showFormBtn');
-  const cancelFormBtn = document.getElementById('cancelFormBtn');
-  const profileForm = document.getElementById('profileForm'); // Renamed from ticketConfigFormContainer
-  const ticketConfigForm = document.getElementById('ticketConfigForm');
-  const formTitle = document.getElementById('formTitle');
-  const profileIdInput = document.getElementById('profileIdInput');
-
-  // Initially hide the profile form
-  if (profileForm) {
-    profileForm.classList.add('d-none');
-  }
-
+  // Move these functions outside the DOMContentLoaded or make sure they're accessible
   function showProfileForm(isEdit = false, profileData = {}) {
     console.log('admin.js: showProfileForm called. isEdit:', isEdit, 'profileData:', profileData);
-    if (profileForm) { // Ensure profileForm exists
-      profileForm.classList.remove('d-none');
-      profileForm.style.display = 'block'; // Ensure it's displayed
-      console.log('admin.js: profileForm display updated.');
+    const profileForm = document.getElementById('profileForm');
+    const showFormBtn = document.getElementById('showFormBtn');
+    const formTitle = document.getElementById('formTitle');
+    const profileIdInput = document.getElementById('profileIdInput');
+    const ticketConfigForm = document.getElementById('ticketConfigForm');
+
+    if (profileForm) {
+        profileForm.classList.remove('d-none');
+        profileForm.style.display = 'block'; // Ensure it's displayed
+        console.log('admin.js: profileForm display updated.');
     }
-    if (showFormBtn) { // Ensure showFormBtn exists
-      showFormBtn.classList.add('d-none');
+    if (showFormBtn) {
+        showFormBtn.classList.add('d-none');
     }
     if (isEdit) {
-      formTitle.textContent = 'Edit Ticket Configuration Profile';
-      profileIdInput.value = profileData.profileId;
-      ticketConfigForm.elements['name'].value = profileData.profileName;
-      ticketConfigForm.elements['default_priority'].value = profileData.defaultPriority;
-      ticketConfigForm.elements['default_status'].value = profileData.defaultStatus;
-      ticketConfigForm.elements['auto_assignment_rules'].value = profileData.autoAssignmentRules;
-      ticketConfigForm.elements['automatic_reassignment_settings'].value = profileData.automaticReassignmentSettings;
-      ticketConfigForm.elements['is_active'].checked = profileData.isActive === 'True';
-      ticketConfigForm.elements['pending_color'].value = profileData.pendingColor;
-      ticketConfigForm.elements['pending_approval_color'].value = profileData.pendingApprovalColor;
-      ticketConfigForm.elements['completed_color'].value = profileData.completedColor;
-      ticketConfigForm.elements['rejected_color'].value = profileData.rejectedColor;
+        formTitle.textContent = 'Edit Ticket Configuration Profile';
+        profileIdInput.value = profileData.profileId;
+        // Set all other form values...
+        ticketConfigForm.elements['name'].value = profileData.profileName;
+        ticketConfigForm.elements['default_priority'].value = profileData.defaultPriority;
+        ticketConfigForm.elements['default_status'].value = profileData.defaultStatus;
+        ticketConfigForm.elements['auto_assignment_rules'].value = profileData.autoAssignmentRules;
+        ticketConfigForm.elements['automatic_reassignment_settings'].value = profileData.automaticReassignmentSettings;
+        ticketConfigForm.elements['is_active'].checked = profileData.isActive === 'True';
+        ticketConfigForm.elements['pending_color'].value = profileData.pendingColor;
+        ticketConfigForm.elements['pending_approval_color'].value = profileData.pendingApprovalColor;
+        ticketConfigForm.elements['completed_color'].value = profileData.completedColor;
+        ticketConfigForm.elements['rejected_color'].value = profileData.rejectedColor;
     } else {
-      formTitle.textContent = 'Add New Ticket Configuration Profile';
-      profileIdInput.value = '';
-      ticketConfigForm.reset();
-      // Set default colors if adding new
-      ticketConfigForm.elements['pending_color'].value = '#FFC107';
-      ticketConfigForm.elements['pending_approval_color'].value = '#FF9800';
-      ticketConfigForm.elements['completed_color'].value = '#4CAF50';
-      ticketConfigForm.elements['rejected_color'].value = '#F44336';
+        formTitle.textContent = 'Add New Ticket Configuration Profile';
+        profileIdInput.value = '';
+        ticketConfigForm.reset();
+        // Set default colors
+        ticketConfigForm.elements['pending_color'].value = '#FFC107';
+        ticketConfigForm.elements['pending_approval_color'].value = '#FF9800';
+        ticketConfigForm.elements['completed_color'].value = '#4CAF50';
+        ticketConfigForm.elements['rejected_color'].value = '#F44336';
     }
   }
 
   function hideProfileForm() {
-    if (profileForm) { // Ensure profileForm exists
-      profileForm.classList.add('d-none');
-      profileForm.style.display = 'none'; // Ensure it's hidden
+    const profileForm = document.getElementById('profileForm');
+    const showFormBtn = document.getElementById('showFormBtn');
+    
+    if (profileForm) {
+        profileForm.classList.add('d-none');
+        profileForm.style.display = 'none'; // Ensure it's hidden
     }
-    if (showFormBtn) { // Ensure showFormBtn exists
-      showFormBtn.classList.remove('d-none');
+    if (showFormBtn) {
+        showFormBtn.classList.remove('d-none');
     }
-    ticketConfigForm.reset();
-  } // Re-added the missing closing brace for hideProfileForm
-
-  if (showFormBtn) { // Add null check for showFormBtn
-    showFormBtn.addEventListener('click', function() {
-      console.log('admin.js: Add New Profile button clicked.');
-      showProfileForm(false);
-    });
   }
 
-  if (cancelFormBtn) { // Add null check for cancelFormBtn
-    cancelFormBtn.addEventListener('click', function() {
-      hideProfileForm();
-    });
+  // Initially hide the profile form
+  const profileForm = document.getElementById('profileForm');
+  if (profileForm) {
+    profileForm.classList.add('d-none');
   }
 
-  const editProfileBtns = document.querySelectorAll('.edit-profile-btn');
-  editProfileBtns.forEach(button => {
-    button.addEventListener('click', function() {
-      const profileData = this.dataset;
-      showProfileForm(true, profileData);
-    });
+  // Simplified event listeners
+  const showFormBtn = document.getElementById('showFormBtn');
+  const cancelFormBtn = document.getElementById('cancelFormBtn');
+
+  if (showFormBtn) {
+      showFormBtn.addEventListener('click', function() {
+          console.log('Add New Profile button clicked');
+          showProfileForm(false);
+      });
+  }
+
+  if (cancelFormBtn) {
+      cancelFormBtn.addEventListener('click', function() {
+          hideProfileForm();
+      });
+  }
+
+  // Edit buttons
+  document.querySelectorAll('.edit-profile-btn').forEach(button => {
+      button.addEventListener('click', function() {
+          showProfileForm(true, this.dataset);
+      });
   });
 
   // Toggle switch functionality for Notifications & Emails

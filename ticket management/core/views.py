@@ -2,26 +2,61 @@ from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.utils import timezone # Import timezone
+from .models import SystemSetting, User # Import SystemSetting and User model
 
 
 def user_login(request):
     if request.method == 'POST':
         email = request.POST.get('email')
         password = request.POST.get('password')
-        user = authenticate(request, email=email, password=password)
 
-        if user is not None:
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
+            user = None
+
+        if user:
+            # Check if the account is locked
+            if user.is_locked():
+                messages.error(request, 'Your account is locked due to too many failed login attempts. Please try again later.')
+                return redirect('login')
+
+            # Check for inactive employee accounts
             if user.role == 'employee' and user.status == 'inactive':
                 messages.error(request, 'Your account is inactive. Please contact the administrator.')
                 return redirect('login')
-            
-            login(request, user)
-            if user.role == 'admin':
-                return redirect('adminportal:dashboard')  # assuming no namespace for admin
-            elif user.role == 'employee':
-                return redirect('employeeportal:employee_dashboard')  # updated with namespace
+
+            # Authenticate the user
+            authenticated_user = authenticate(request, email=email, password=password)
+
+            if authenticated_user is not None:
+                # Successful login: reset failed attempts and lockout
+                user.failed_login_attempts = 0
+                user.lockout_until = None
+                user.status = 'active' # Ensure status is active on successful login
+                user.save()
+                login(request, authenticated_user)
+                if authenticated_user.role == 'admin':
+                    return redirect('adminportal:dashboard')
+                elif authenticated_user.role == 'employee':
+                    return redirect('employeeportal:employee_dashboard')
+                else:
+                    messages.error(request, 'Invalid role assigned.')
             else:
-                messages.error(request, 'Invalid role assigned.')
+                # Failed login: increment attempts
+                user.failed_login_attempts += 1
+                system_settings = SystemSetting.objects.first()
+                max_attempts = system_settings.account_lockout_attempts if system_settings else 5
+                lockout_duration_minutes = system_settings.account_lockout_duration_minutes if system_settings else 15
+
+                if user.failed_login_attempts >= max_attempts:
+                    user.status = 'locked'
+                    user.lockout_until = timezone.now() + timezone.timedelta(minutes=lockout_duration_minutes)
+                    messages.error(request, f'Your account has been locked for {lockout_duration_minutes} minutes due to too many failed login attempts.')
+                else:
+                    messages.error(request, 'Invalid email or password.')
+                user.save()
         else:
             messages.error(request, 'Invalid email or password.')
 

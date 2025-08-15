@@ -66,6 +66,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+    'core.middleware.SessionTimeoutMiddleware', # Custom session timeout middleware
     'core.middleware.SystemSettingsMiddleware', # Custom system settings middleware (includes timezone and date format)
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.MaintenanceModeMiddleware', # Custom maintenance mode middleware
@@ -227,3 +228,8 @@ STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.ManifestStaticFilesSto
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Session settings for timeout
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False # Session will not expire when browser closes
+SESSION_COOKIE_AGE = 1200 # Default to 20 minutes (20 * 60 seconds)
+SESSION_SAVE_EVERY_REQUEST = True # Save session on every request to update expiry
