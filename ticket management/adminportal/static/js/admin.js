@@ -777,35 +777,54 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Save button animation for Notifications & Emails
-  const saveSettingsBtn = document.getElementById('saveSettings');
-  if (saveSettingsBtn) {
-    saveSettingsBtn.addEventListener('click', function() {
+  // Generic Save button functionality for all settings forms
+  document.querySelectorAll('.btn-save').forEach(saveBtn => {
+    saveBtn.addEventListener('click', function(event) {
+      event.preventDefault(); // Prevent default form submission for animation
+      const form = this.closest('form');
       const originalText = this.innerHTML;
       this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
       this.disabled = true;
 
-      // Simulate save process
+      // Submit the form after a short delay to show animation
       setTimeout(() => {
-        // Show success
-        this.innerHTML = '<i class="fas fa-check"></i> Saved Successfully!';
-        this.classList.add('btn-success');
-
-        // Change test buttons to success
-        document.querySelectorAll('.test-btn').forEach(btn => {
-          btn.innerHTML = '<i class="fas fa-check"></i> Test Successful';
-          btn.classList.add('test-success');
-        });
-
-        // Reset after delay
-        setTimeout(() => {
-          this.innerHTML = originalText;
-          this.classList.remove('btn-success');
-          this.disabled = false;
-        }, 2000);
-      }, 1500);
+        form.submit();
+      }, 500); // Short delay before actual submission
     });
-  }
+  });
+
+  // Generic Cancel button functionality for all settings forms
+  document.querySelectorAll('.cancel-button').forEach(cancelBtn => {
+    cancelBtn.addEventListener('click', function() {
+      const form = this.closest('form');
+      if (form) {
+        form.reset(); // Reset the form fields
+        // For file inputs, clear the value if needed (as reset() might not clear file input)
+        form.querySelectorAll('input[type="file"]').forEach(fileInput => {
+          fileInput.value = '';
+        });
+        // For toggle switches, reset their visual state if they are not part of the form.reset()
+        form.querySelectorAll('.form-check-input[type="checkbox"]').forEach(checkbox => {
+          const statusBadge = checkbox.closest('.form-switch').nextElementSibling;
+          if (statusBadge) {
+            if (checkbox.checked) {
+              statusBadge.innerHTML = '<i class="fas fa-check-circle"></i> Enabled';
+              statusBadge.classList.add('badge-active');
+              statusBadge.classList.remove('badge-disabled');
+            } else {
+              statusBadge.innerHTML = '<i class="fas fa-times-circle"></i> Disabled';
+              statusBadge.classList.add('badge-disabled');
+              statusBadge.classList.remove('badge-active');
+            }
+          }
+        });
+      }
+      // Special handling for Ticket Configuration "Add New Profile" form
+      if (this.id === 'cancelFormBtn') {
+        hideProfileForm();
+      }
+    });
+  });
 
   // Test button functionality for Notifications & Emails
   document.querySelectorAll('.test-btn').forEach(btn => {
@@ -815,6 +834,8 @@ document.addEventListener('DOMContentLoaded', () => {
       this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
       this.disabled = true;
 
+      // In a real application, you would make an AJAX call here to test SMTP
+      // For now, simulate success/failure
       setTimeout(() => {
         this.innerHTML = '<i class="fas fa-check"></i> Test Successful';
         this.classList.add('test-success');

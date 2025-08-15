@@ -66,6 +66,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+    'core.middleware.TimeZoneMiddleware', # Custom timezone middleware
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.MaintenanceModeMiddleware', # Custom maintenance mode middleware
 ]
@@ -164,7 +165,7 @@ DATABASES = {
         'NAME': 'ticket_management',
         'USER': 'sa',
         'PASSWORD': '1212password',
-        'HOST': '192.168.0.46',
+        'HOST': ' 192.168.88.166',
         'PORT': '1433',
         'OPTIONS': {
             'driver': 'ODBC Driver 17 for SQL Server',

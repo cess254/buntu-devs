@@ -1100,6 +1100,19 @@ body {
     color: var(--success);
 }
 
+.cancel-button {
+    border: 1px solid var(--primary); /* Stroke border */
+    color: var(--primary); /* Text color */
+    background-color: transparent; /* Transparent background */
+    transition: all 0.3s ease; /* Smooth transition for hover effects */
+}
+
+.cancel-button:hover {
+    background-color: var(--primary); /* Darker background on hover */
+    color: white; /* Light text on hover */
+    border-color: var(--primary-dark); /* Darker border on hover */
+}
+
 @media (max-width: 768px) {
     .notification-methods {
         flex-direction: column;
