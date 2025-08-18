@@ -295,9 +295,11 @@ class SystemSetting(models.Model):
     smtp_port = models.IntegerField(blank=True, null=True)
     smtp_username = models.CharField(max_length=255, blank=True, null=True)
     smtp_password = models.CharField(max_length=255, blank=True, null=True)
+    smtp_use_tls = models.BooleanField(default=True) # New field for TLS
+    smtp_use_ssl = models.BooleanField(default=False) # New field for SSL
     email_templates_path = models.CharField(max_length=255, blank=True, null=True)
     notification_preferences_enabled = models.BooleanField(default=True)
-    global_notification_method = models.CharField(max_length=10, choices=[('email', 'Email'), ('sms', 'SMS'), ('in_app', 'In-App')], default='email')
+    global_notification_method = models.CharField(max_length=30, choices=[('email', 'Email'), ('email_and_messages', 'Email & Messages'), ('email_and_notifications', 'Email & Notifications'), ('in_app', 'In-App'), ('messages', 'Messages')], default='email')
 
     def __str__(self):
         return self.system_name

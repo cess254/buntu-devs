@@ -896,7 +896,8 @@ def test_smtp_connection(request):
                 port=smtp_port,
                 username=smtp_username,
                 password=smtp_password,
-                use_tls=True, # Assuming TLS is always used for security
+                use_tls=system_settings.smtp_use_tls, # Use setting from model
+                use_ssl=system_settings.smtp_use_ssl, # Use setting from model
                 fail_silently=False,
             )
             send_mail(
@@ -1032,9 +1033,10 @@ def settings_view(request):
             if form.is_valid():
                 form.save()
                 messages.success(request, "System Settings updated successfully!")
-                return redirect('adminportal:settings')
+                # No redirect, fall through to re-render with updated data
             else:
                 messages.error(request, "Error updating System Settings. Please check the form.")
+                system_settings_form = form # Pass the invalid form back to context
         elif form_type == 'ticket_configuration':
             profile_id = request.POST.get('profile_id')
             if profile_id:
@@ -1050,54 +1052,61 @@ def settings_view(request):
                     TicketConfigurationProfile.objects.exclude(id=new_profile.id).update(is_active=False)
                 new_profile.save()
                 messages.success(request, "Ticket Configuration Profile updated successfully!")
-                return redirect('adminportal:settings')
+                # No redirect, fall through to re-render with updated data
             else:
                 messages.error(request, "Error updating Ticket Configuration Profile. Please check the form.")
+                ticket_config_form = form # Pass the invalid form back to context
         elif form_type == 'users_authentication':
             form = UsersAuthenticationForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
                 form.save()
                 messages.success(request, "Users & Authentication Settings updated successfully!")
-                return redirect('adminportal:settings')
+                # No redirect, fall through to re-render with updated data
             else:
                 messages.error(request, "Error updating Users & Authentication Settings. Please check the form.")
+                users_auth_form = form # Pass the invalid form back to context
         elif form_type == 'notifications_emails':
             form = NotificationsEmailsForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
                 form.save()
                 messages.success(request, "Notifications & Emails Settings updated successfully!")
-                return redirect('adminportal:settings')
+                # No redirect, fall through to re-render with updated data
             else:
                 messages.error(request, "Error updating Notifications & Emails Settings. Please check the form.")
+                notifications_emails_form = form # Pass the invalid form back to context
         elif form_type == 'ticket_comments':
             form = TicketCommentsForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
                 form.save() # Use form.save() directly to persist changes
                 messages.success(request, "Ticket Comments Settings updated successfully!")
-                return redirect('adminportal:settings')
+                # No redirect, fall through to re-render with updated data
             else:
                 messages.error(request, "Error updating Ticket Comments Settings. Please check the form.")
+                ticket_comments_form = form # Pass the invalid form back to context
         elif form_type == 'integrations':
-            # The IntegrationsForm is not imported, so this block will cause a NameError.
-            # Since the user wants to remove DashboardReportsForm, it's likely they also want to remove IntegrationsForm.
-            # I will remove this block and the import.
             messages.error(request, "Integrations Settings are not available.")
-            return redirect('adminportal:settings')
+            # No redirect, fall through to re-render
         else:
             messages.error(request, "Invalid form submission.")
 
-    # Initialize all forms for GET request or initial display
-    system_settings_form = SystemSettingsForm(instance=system_settings_instance)
+    # Initialize all forms for GET request or initial display (if not already set by POST)
+    if 'system_settings_form' not in locals():
+        system_settings_form = SystemSettingsForm(instance=system_settings_instance)
     
-    # Initialize ticket_config_form based on active profile or a new instance
-    if active_ticket_profile:
-        ticket_config_form = TicketConfigurationForm(instance=active_ticket_profile)
-    else:
-        ticket_config_form = TicketConfigurationForm() # For creating a new one if none exist
+    if 'ticket_config_form' not in locals():
+        if active_ticket_profile:
+            ticket_config_form = TicketConfigurationForm(instance=active_ticket_profile)
+        else:
+            ticket_config_form = TicketConfigurationForm() # For creating a new one if none exist
 
-    users_auth_form = UsersAuthenticationForm(instance=system_settings_instance) # Initialize with instance
-    notifications_emails_form = NotificationsEmailsForm(instance=system_settings_instance) # Initialize with instance
-    ticket_comments_form = TicketCommentsForm(instance=system_settings_instance) # Initialize the new form with instance
+    if 'users_auth_form' not in locals():
+        users_auth_form = UsersAuthenticationForm(instance=system_settings_instance) # Initialize with instance
+    
+    if 'notifications_emails_form' not in locals():
+        notifications_emails_form = NotificationsEmailsForm(instance=system_settings_instance) # Initialize with instance
+    
+    if 'ticket_comments_form' not in locals():
+        ticket_comments_form = TicketCommentsForm(instance=system_settings_instance) # Initialize the new form with instance
 
     context = {
         'system_settings_form': system_settings_form,
