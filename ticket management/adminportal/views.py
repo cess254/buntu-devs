@@ -178,19 +178,36 @@ def add_client(request):
             'reset_password_url': reset_password_url,
         })
 
-        # Send email
-        try:
-            email_message = EmailMessage(
-                email_subject,
-                email_html_content,
-                system_settings.default_from_email, # Use default_from_email from SystemSetting
-                [email],
-            )
-            email_message.content_subtype = "html" # Main content is now HTML
-            email_message.send()
-            messages.success(request, f"Client '{name}' was successfully added. An email with login details has been sent to {email}.")
-        except Exception as e:
-            messages.error(request, f"Client '{name}' was added, but failed to send welcome email: {e}")
+        # Send email only if send_new_user_welcome_email is enabled
+        if system_settings and system_settings.send_new_user_welcome_email:
+            try:
+                # Create an explicit connection using SystemSetting values
+                connection_params = {
+                    'host': system_settings.smtp_host,
+                    'port': system_settings.smtp_port,
+                    'use_tls': system_settings.smtp_use_tls,
+                    'use_ssl': system_settings.smtp_use_ssl,
+                }
+                if system_settings.smtp_username and system_settings.smtp_password:
+                    connection_params['username'] = system_settings.smtp_username
+                    connection_params['password'] = system_settings.smtp_password
+
+                connection = get_connection(**connection_params, fail_silently=False)
+
+                email_message = EmailMessage(
+                    email_subject,
+                    email_html_content,
+                    system_settings.default_from_email, # Use default_from_email from SystemSetting
+                    [email],
+                    connection=connection # Pass the explicit connection
+                )
+                email_message.content_subtype = "html" # Main content is now HTML
+                email_message.send()
+                messages.success(request, f"Client '{name}' was successfully added. An email with login details has been sent to {email}.")
+            except Exception as e:
+                messages.error(request, f"Client '{name}' was added, but failed to send welcome email: {e}")
+        else:
+            messages.success(request, f"Client '{name}' was successfully added. Welcome email sending is disabled.")
 
         return redirect('adminportal:clients')
 
@@ -385,19 +402,36 @@ def add_employee(request):
             'reset_password_url': reset_password_url,
         })
 
-        # Send email
-        try:
-            email_message = EmailMessage(
-                email_subject,
-                email_html_content,
-                system_settings.default_from_email, # Use default_from_email from SystemSetting
-                [email],
-            )
-            email_message.content_subtype = "html" # Main content is now HTML
-            email_message.send()
-            messages.success(request, f"Employee '{name}' was successfully added. An email with login details has been sent to {email}.")
-        except Exception as e:
-            messages.error(request, f"Employee '{name}' was added, but failed to send welcome email: {e}")
+        # Send email only if send_new_user_welcome_email is enabled
+        if system_settings and system_settings.send_new_user_welcome_email:
+            try:
+                # Create an explicit connection using SystemSetting values
+                connection_params = {
+                    'host': system_settings.smtp_host,
+                    'port': system_settings.smtp_port,
+                    'use_tls': system_settings.smtp_use_tls,
+                    'use_ssl': system_settings.smtp_use_ssl,
+                }
+                if system_settings.smtp_username and system_settings.smtp_password:
+                    connection_params['username'] = system_settings.smtp_username
+                    connection_params['password'] = system_settings.smtp_password
+
+                connection = get_connection(**connection_params, fail_silently=False)
+
+                email_message = EmailMessage(
+                    email_subject,
+                    email_html_content,
+                    system_settings.default_from_email, # Use default_from_email from SystemSetting
+                    [email],
+                    connection=connection # Pass the explicit connection
+                )
+                email_message.content_subtype = "html" # Main content is now HTML
+                email_message.send()
+                messages.success(request, f"Employee '{name}' was successfully added. An email with login details has been sent to {email}.")
+            except Exception as e:
+                messages.error(request, f"Employee '{name}' was added, but failed to send welcome email: {e}")
+        else:
+            messages.success(request, f"Employee '{name}' was successfully added. Welcome email sending is disabled.")
 
         return redirect('adminportal:employees')
 
@@ -891,15 +925,17 @@ def test_smtp_connection(request):
 
         try:
             # Attempt to establish a connection and send a dummy email
-            connection = get_connection(
-                host=smtp_host,
-                port=smtp_port,
-                username=smtp_username,
-                password=smtp_password,
-                use_tls=system_settings.smtp_use_tls, # Use setting from model
-                use_ssl=system_settings.smtp_use_ssl, # Use setting from model
-                fail_silently=False,
-            )
+            connection_params = {
+                'host': smtp_host,
+                'port': smtp_port,
+                'use_tls': system_settings.smtp_use_tls,
+                'use_ssl': system_settings.smtp_use_ssl,
+            }
+            if smtp_username and smtp_password:
+                connection_params['username'] = smtp_username
+                connection_params['password'] = smtp_password
+
+            connection = get_connection(**connection_params, fail_silently=False)
             send_mail(
                 'SMTP Connection Test',
                 'This is a test email from your Django application to verify SMTP settings.',
@@ -910,7 +946,11 @@ def test_smtp_connection(request):
             )
             return JsonResponse({'success': True, 'message': 'SMTP connection successful! Test email sent.'})
         except Exception as e:
-            return JsonResponse({'success': False, 'message': f'SMTP connection failed: {str(e)}'})
+            # Log the full exception for debugging purposes
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.exception("SMTP connection test failed:")
+            return JsonResponse({'success': False, 'message': f'SMTP connection failed: {str(e)}. Please check your SMTP settings and ensure the server is reachable.'})
     return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
 
 @user_passes_test(is_admin)
@@ -1068,9 +1108,15 @@ def settings_view(request):
         elif form_type == 'notifications_emails':
             form = NotificationsEmailsForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
-                form.save()
-                messages.success(request, "Notifications & Emails Settings updated successfully!")
-                # No redirect, fall through to re-render with updated data
+                # Before saving, check if send_new_user_welcome_email is being enabled
+                # and if default_from_email is provided.
+                if form.cleaned_data.get('send_new_user_welcome_email') and not form.cleaned_data.get('default_from_email'):
+                    messages.error(request, "Cannot enable 'Send New User Welcome Email' without a 'Default From Email' address.")
+                    notifications_emails_form = form # Pass the invalid form back to context
+                else:
+                    form.save()
+                    messages.success(request, "Notifications & Emails Settings updated successfully!")
+                    # No redirect, fall through to re-render with updated data
             else:
                 messages.error(request, "Error updating Notifications & Emails Settings. Please check the form.")
                 notifications_emails_form = form # Pass the invalid form back to context

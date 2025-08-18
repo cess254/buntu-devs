@@ -862,43 +862,62 @@
                                         <p class="setting-description mt-2">When enabled, users can customize their notification preferences in their profile settings.</p>
                                         
                                         <div class="mt-4">
+                                            <h5 class="mb-1">New User Notification</h5>
+                                            <p class="setting-description">Configure notifications for new user registrations.</p>
+                                            <div class="mt-3">
+                                                <div class="form-check mb-2">
+                                                    <input class="form-check-input" type="checkbox" name="send_new_user_welcome_email" id="id_send_new_user_welcome_email" {% if notifications_emails_form.send_new_user_welcome_email.value %}checked{% endif %}>
+                                                    <label class="form-check-label" for="id_send_new_user_welcome_email">
+                                                        <h6 class="mb-0">Emails</h6>
+                                                        <small class="text-muted">Send welcome emails to new users.</small>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="mt-4">
                                             <h5 class="mb-1">Global Notification Method</h5>
                                             <p class="setting-description">Set the default delivery method for all system notifications</p>
                                             
-                                            <div class="notification-methods mt-3">
-                                                <div class="method-card {% if notifications_emails_form.global_notification_method.value == 'email' %}active{% endif %}" data-method="email">
-                                                    <i class="fas fa-envelope"></i>
-                                                    <div class="method-name">Email Only</div>
-                                                    <div class="method-desc">All notifications via email</div>
+                                            <div class="mt-3">
+                                                <div class="form-check mb-2">
+                                                    <input class="form-check-input" type="checkbox" name="global_notification_method" value="email" id="notificationMethodEmail" {% if 'email' in notifications_emails_form.global_notification_method.value %}checked{% endif %}>
+                                                    <label class="form-check-label" for="notificationMethodEmail">
+                                                        <h6 class="mb-0">Email Only</h6>
+                                                        <small class="text-muted">All notifications via email</small>
+                                                    </label>
                                                 </div>
                                                 
-                                                <div class="method-card {% if notifications_emails_form.global_notification_method.value == 'email_and_messages' %}active{% endif %}" data-method="email_and_messages">
-                                                    <i class="fas fa-comments"></i>
-                                                    <div class="method-name">Email & Messages</div>
-                                                    <div class="method-desc">Notifications via email and internal messages</div>
+                                                <div class="form-check mb-2">
+                                                    <input class="form-check-input" type="checkbox" name="global_notification_method" value="email_and_messages" id="notificationMethodEmailMessages" {% if 'email_and_messages' in notifications_emails_form.global_notification_method.value %}checked{% endif %}>
+                                                    <label class="form-check-label" for="notificationMethodEmailMessages">
+                                                        <h6 class="mb-0">Email & Messages</h6>
+                                                        <small class="text-muted">Notifications via email and internal messages</small>
+                                                    </label>
                                                 </div>
                                                 
-                                                <div class="method-card {% if notifications_emails_form.global_notification_method.value == 'email_and_notifications' %}active{% endif %}" data-method="email_and_notifications">
-                                                    <i class="fas fa-bell"></i>
-                                                    <div class="method-name">Email & Notifications</div>
-                                                    <div class="method-desc">Notifications via email and in-app notifications</div>
+                                                <div class="form-check mb-2">
+                                                    <input class="form-check-input" type="checkbox" name="global_notification_method" value="email_and_notifications" id="notificationMethodEmailNotifications" {% if 'email_and_notifications' in notifications_emails_form.global_notification_method.value %}checked{% endif %}>
+                                                    <label class="form-check-label" for="notificationMethodEmailNotifications">
+                                                        <h6 class="mb-0">Email & Notifications</h6>
+                                                        <small class="text-muted">Notifications via email and in-app notifications</small>
+                                                    </label>
                                                 </div>
 
-                                                <div class="method-card {% if notifications_emails_form.global_notification_method.value == 'in_app' %}active{% endif %}" data-method="in_app">
-                                                    <i class="fas fa-mobile-alt"></i>
-                                                    <div class="method-name">App Only</div>
-                                                    <div class="method-desc">In-app notifications only</div>
+                                                <div class="form-check mb-2">
+                                                    <input class="form-check-input" type="checkbox" name="global_notification_method" value="in_app" id="notificationMethodInApp" {% if 'in_app' in notifications_emails_form.global_notification_method.value %}checked{% endif %}>
+                                                    <label class="form-check-label" for="notificationMethodInApp">
+                                                        <h6 class="mb-0">App Only</h6>
+                                                        <small class="text-muted">In-app notifications only</small>
+                                                    </label>
                                                 </div>
 
-                                                <div class="method-card {% if notifications_emails_form.global_notification_method.value == 'messages' %}active{% endif %}" data-method="messages">
-                                                    <i class="fas fa-comments"></i>
-                                                    <div class="method-name">Messages</div>
-                                                    <div class="method-desc">Notifications via internal messages</div>
-                                                </div>
-                                                
-                                                {# Render the actual select element and hide it #}
-                                                <div style="display: none;">
-                                                    {{ notifications_emails_form.global_notification_method }}
+                                                <div class="form-check mb-2">
+                                                    <input class="form-check-input" type="checkbox" name="global_notification_method" value="messages" id="notificationMethodMessages" {% if 'messages' in notifications_emails_form.global_notification_method.value %}checked{% endif %}>
+                                                    <label class="form-check-label" for="notificationMethodMessages">
+                                                        <h6 class="mb-0">Messages</h6>
+                                                        <small class="text-muted">Notifications via internal messages</small>
+                                                    </label>
                                                 </div>
                                             </div>
                                         </div>

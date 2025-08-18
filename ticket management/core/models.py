@@ -300,6 +300,7 @@ class SystemSetting(models.Model):
     email_templates_path = models.CharField(max_length=255, blank=True, null=True)
     notification_preferences_enabled = models.BooleanField(default=True)
     global_notification_method = models.CharField(max_length=30, choices=[('email', 'Email'), ('email_and_messages', 'Email & Messages'), ('email_and_notifications', 'Email & Notifications'), ('in_app', 'In-App'), ('messages', 'Messages')], default='email')
+    send_new_user_welcome_email = models.BooleanField(default=True) # New field for new user notification
     def __str__(self):
         return self.system_name
 

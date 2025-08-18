@@ -103,21 +103,22 @@ class NotificationsEmailsForm(forms.ModelForm):
         model = SystemSetting
         fields = [
             'default_from_email', 'smtp_host', 'smtp_port', 'smtp_username',
-            'smtp_password', 'smtp_use_tls', 'smtp_use_ssl', # Added new fields
+            'smtp_password', 'smtp_use_tls', 'smtp_use_ssl',
             'email_templates_path', 'notification_preferences_enabled',
-            'global_notification_method'
+            'global_notification_method', 'send_new_user_welcome_email'
         ]
         widgets = {
             'default_from_email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'e.g., your_email@example.com'}),
             'smtp_host': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., smtp.gmail.com'}),
             'smtp_port': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g., 587'}),
             'smtp_username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., your_smtp_username'}),
-            'smtp_password': forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'e.g., your_smtp_password'}), # Keep as PasswordInput
-            'smtp_use_tls': forms.CheckboxInput(attrs={'class': 'form-check-input'}), # Widget for TLS
-            'smtp_use_ssl': forms.CheckboxInput(attrs={'class': 'form-check-input'}), # Widget for SSL
+            'smtp_password': forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'e.g., your_smtp_password'}),
+            'smtp_use_tls': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'smtp_use_ssl': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'email_templates_path': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., emails/'}),
             'notification_preferences_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'global_notification_method': forms.Select(attrs={'class': 'form-control'}),
+            'send_new_user_welcome_email': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
         labels = {
             'default_from_email': 'Default From Email',
@@ -125,11 +126,12 @@ class NotificationsEmailsForm(forms.ModelForm):
             'smtp_port': 'SMTP Port',
             'smtp_username': 'SMTP Username',
             'smtp_password': 'SMTP Password',
-            'smtp_use_tls': 'Use TLS (Recommended for Port 587)', # Label for TLS
-            'smtp_use_ssl': 'Use SSL (Recommended for Port 465)', # Label for SSL
+            'smtp_use_tls': 'Use TLS (Recommended for Port 587)',
+            'smtp_use_ssl': 'Use SSL (Recommended for Port 465)',
             'email_templates_path': 'Email Templates Path',
             'notification_preferences_enabled': 'User Notification Preferences Enabled',
             'global_notification_method': 'Global Notification Method',
+            'send_new_user_welcome_email': 'Send New User Welcome Email',
         }
 
     def __init__(self, *args, **kwargs):

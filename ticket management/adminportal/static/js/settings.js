@@ -157,31 +157,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Notification method selection
-  document.querySelectorAll('.method-card').forEach(card => {
-    card.addEventListener('click', function() {
-      document.querySelectorAll('.method-card').forEach(c => {
-        c.classList.remove('active');
-      });
-      this.classList.add('active');
-      
-      // Update the hidden select element's value
-      const selectedMethod = this.getAttribute('data-method');
-      const globalNotificationMethodSelect = document.querySelector('select[name="global_notification_method"]');
-      if (globalNotificationMethodSelect) {
-        globalNotificationMethodSelect.value = selectedMethod;
-      }
-    });
-  });
-
-  // Set initial active state for notification method based on current value
-  const initialGlobalNotificationMethod = document.querySelector('select[name="global_notification_method"]').value;
-  if (initialGlobalNotificationMethod) {
-    const initialActiveCard = document.querySelector(`.method-card[data-method="${initialGlobalNotificationMethod}"]`);
-    if (initialActiveCard) {
-      initialActiveCard.classList.add('active');
-    }
-  }
 
   // Generic Save button functionality for all settings forms
   document.querySelectorAll('.btn-save').forEach(saveBtn => {

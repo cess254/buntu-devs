@@ -977,49 +977,6 @@ body {
     border-color: var(--success);
 }
 
-.notification-methods {
-    display: flex;
-    gap: 15px;
-    flex-wrap: wrap;
-    margin-top: 1.5rem;
-}
-
-.method-card {
-    flex: 1;
-    min-width: 150px;
-    border: 2px solid #e9ecef;
-    border-radius: 12px;
-    padding: 1.2rem;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.3s;
-}
-
-.method-card.active {
-    border-color: var(--primary);
-    background: rgba(67, 97, 238, 0.05);
-    box-shadow: 0 4px 12px rgba(67, 97, 238, 0.1);
-}
-
-.method-card i {
-    font-size: 2rem;
-    margin-bottom: 0.8rem;
-    color: var(--primary);
-}
-
-.method-card.active i {
-    color: var(--primary-dark);
-}
-
-.method-name {
-    font-weight: 600;
-    margin-bottom: 0.3rem;
-}
-
-.method-desc {
-    font-size: 0.85rem;
-    color: var(--gray);
-}
 
 .footer-actions {
     background: #f8fafc;
