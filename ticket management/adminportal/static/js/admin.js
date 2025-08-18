@@ -165,7 +165,28 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
 
-  // Initialize Bootstrap Toasts
+  // Helper function to display Bootstrap Toasts
+  function showToast(message, type = 'success') { // type can be 'success', 'danger', 'info', 'warning'
+    const toastContainer = document.body;
+    const bgColorClass = type === 'success' ? 'bg-success' : (type === 'danger' ? 'bg-danger' : 'bg-info'); // Add more types if needed
+    const toastHtml = `
+      <div class="toast align-items-center text-white ${bgColorClass} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+          <div class="toast-body">
+            ${message}
+          </div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+      </div>
+    `;
+    const toastElement = document.createElement('div');
+    toastElement.innerHTML = toastHtml;
+    toastContainer.appendChild(toastElement.firstElementChild);
+    const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
+    toast.show();
+  }
+
+  // Initialize Bootstrap Toasts (for static toasts, if any)
   var toastElList = [].slice.call(document.querySelectorAll('.toast'));
   var toastList = toastElList.map(function (toastEl) {
     return new bootstrap.Toast(toastEl, { autohide: true, delay: 5000 });
@@ -178,65 +199,13 @@ document.addEventListener('DOMContentLoaded', () => {
     new bootstrap.Alert(alert);
   });
 
-  // Custom tab activation logic for settings page
-  const settingsNavLinks = document.querySelectorAll('#settingsList .list-group-item-action[data-section]');
-  const settingsSections = document.querySelectorAll('.settings-section');
-
-  function activateSettingsSection(sectionId) {
-    // Hide all sections
-    settingsSections.forEach(section => {
-      section.style.display = 'none';
-      section.classList.remove('show', 'active');
-    });
-
-    // Remove active class from all nav links
-    settingsNavLinks.forEach(link => link.classList.remove('active'));
-
-    // Show the target section
-    const targetSection = document.getElementById(sectionId);
-    if (targetSection) {
-      targetSection.style.display = 'block';
-      targetSection.classList.add('show', 'active');
-    }
-
-    // Add active class to the clicked nav link
-    const targetNavLink = document.querySelector(`#settingsList a[data-section="${sectionId}"]`);
-    if (targetNavLink) {
-      targetNavLink.classList.add('active');
-    }
-
-    // Update URL hash without reloading
-    history.pushState(null, '', `#${sectionId}`);
-  }
-
-  settingsNavLinks.forEach(link => {
-    link.addEventListener('click', function(event) {
-      event.preventDefault(); // Prevent default link behavior
-      const sectionId = this.getAttribute('data-section');
-      activateSettingsSection(sectionId);
-    });
-  });
-
-  // Initial tab activation based on URL hash or default to first tab
-  const initialHash = window.location.hash.substring(1); // Remove '#'
-  if (initialHash) {
-    const targetTabLink = document.querySelector(`#settingsList a[data-section="${initialHash}"]`);
-    if (targetTabLink) {
-      activateSettingsSection(initialHash);
-    } else {
-      // If hash doesn't match any tab, default to system settings
-      activateSettingsSection('system-settings');
-    }
-  } else {
-    // Default to system settings if no hash
-    activateSettingsSection('system-settings');
-  }
-  const searchInput = document.getElementById('globalSearchInput'); // Changed to select by ID
+  const searchInput = document.getElementById('globalSearchInput');
   const dropdown = document.getElementById('searchDropdown');
 
   let debounceTimeout;
 
-  if (searchInput) { // Add null check for searchInput
+  // Ensure searchInput and dropdown exist before adding event listeners
+  if (searchInput && dropdown) {
     searchInput.addEventListener('input', function () {
       clearTimeout(debounceTimeout);
 
@@ -885,12 +854,13 @@ document.addEventListener('DOMContentLoaded', () => {
           this.innerHTML = '<i class="fas fa-check"></i> Test Successful';
           this.classList.remove('btn-secondary');
           this.classList.add('btn-success');
+          showToast('SMTP Test Successful: ' + data.message, 'success'); // Use toast for success
         } else {
           this.innerHTML = '<i class="fas fa-times"></i> Test Failed';
           this.classList.remove('btn-secondary');
           this.classList.add('btn-danger');
           console.error('SMTP Test Failed:', data.message);
-          alert('SMTP Test Failed: ' + data.message); // Provide user feedback
+          showToast('SMTP Test Failed: ' + data.message, 'danger'); // Use toast for failure
         }
       })
       .catch(error => {
@@ -898,7 +868,7 @@ document.addEventListener('DOMContentLoaded', () => {
         this.classList.remove('btn-secondary');
         this.classList.add('btn-danger');
         console.error('Error during SMTP test:', error);
-        alert('An unexpected error occurred during SMTP test. Check console for details.');
+        showToast('An unexpected error occurred during SMTP test. Check console for details.', 'danger'); // Use toast for unexpected errors
       })
       .finally(() => {
         this.disabled = false;
@@ -909,4 +879,58 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
   });
+
+  // SMTP Password Visibility Toggle
+  const smtpPasswordField = document.getElementById('id_smtp_password');
+  const toggleSmtpPasswordVisibilityBtn = document.getElementById('toggleSmtpPasswordVisibility');
+  const clearSmtpPasswordBtn = document.getElementById('clearSmtpPassword');
+  const eyeIcon = toggleSmtpPasswordVisibilityBtn ? toggleSmtpPasswordVisibilityBtn.querySelector('i') : null;
+
+  console.log('admin.js: smtpPasswordField', smtpPasswordField);
+  console.log('admin.js: toggleSmtpPasswordVisibilityBtn', toggleSmtpPasswordVisibilityBtn);
+  console.log('admin.js: eyeIcon', eyeIcon);
+
+  // Toggle password visibility
+  if (toggleSmtpPasswordVisibilityBtn && eyeIcon && smtpPasswordField) {
+      toggleSmtpPasswordVisibilityBtn.addEventListener('click', function() {
+          console.log('Toggle SMTP Password Visibility button clicked!'); // Added for debugging
+          if (smtpPasswordField.type === 'password') {
+              smtpPasswordField.type = 'text';
+              eyeIcon.classList.remove('fa-eye');
+              eyeIcon.classList.add('fa-eye-slash');
+          } else {
+              smtpPasswordField.type = 'password';
+              eyeIcon.classList.remove('fa-eye-slash');
+              eyeIcon.classList.add('fa-eye');
+          }
+      });
+  }
+
+  // Clear password functionality
+  if (clearSmtpPasswordBtn && smtpPasswordField && eyeIcon) {
+      clearSmtpPasswordBtn.addEventListener('click', function() {
+          smtpPasswordField.value = '';
+          smtpPasswordField.placeholder = 'Enter new password';
+          smtpPasswordField.focus();
+          // Remove the data-has-value attribute as the password is now cleared
+          smtpPasswordField.removeAttribute('data-has-value');
+          clearSmtpPasswordBtn.style.display = 'none';
+          // Ensure it's a password field after clearing
+          smtpPasswordField.type = 'password';
+          eyeIcon.classList.remove('fa-eye-slash');
+          eyeIcon.classList.add('fa-eye');
+      });
+  }
+
+  // If the user types, assume they want to change the password and remove the clear button
+  if (smtpPasswordField && clearSmtpPasswordBtn) {
+      smtpPasswordField.addEventListener('input', function() {
+          // If the field had a pre-existing value (indicated by data-has-value) and the user starts typing,
+          // remove the data-has-value and hide the clear button.
+          if (this.hasAttribute('data-has-value') && this.value !== '') {
+              this.removeAttribute('data-has-value');
+              clearSmtpPasswordBtn.style.display = 'none';
+          }
+      });
+  }
 });

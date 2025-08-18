@@ -721,7 +721,10 @@
                                                         <i class="fas fa-key"></i> SMTP Password
                                                     </label>
                                                     <div class="input-group">
-                                                        {{ notifications_emails_form.smtp_password }}
+                                                        <input type="password" class="form-control" id="id_smtp_password" name="smtp_password" value="{{ notifications_emails_form.smtp_password.value|default:'' }}" {% if notifications_emails_form.instance.smtp_password %}data-has-value="true"{% endif %}>
+                                                        <button class="btn btn-outline-secondary" type="button" id="toggleSmtpPasswordVisibility">
+                                                            <i class="fas fa-eye"></i>
+                                                        </button>
                                                         {% if notifications_emails_form.instance.smtp_password %}
                                                             <button class="btn btn-outline-secondary" type="button" id="clearSmtpPassword">Clear</button>
                                                         {% endif %}
@@ -826,41 +829,4 @@
         </div>
     </div>
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const smtpPasswordField = document.querySelector('input[name="smtp_password"]');
-    const clearSmtpPasswordBtn = document.getElementById('clearSmtpPassword');
-
-    if (smtpPasswordField && smtpPasswordField.dataset.hasValue === 'true') {
-        smtpPasswordField.value = '••••••••'; // Set masked value on load
-    }
-
-    if (clearSmtpPasswordBtn) {
-        clearSmtpPasswordBtn.addEventListener('click', function() {
-            smtpPasswordField.value = ''; // Clear the field
-            smtpPasswordField.placeholder = 'Enter new password';
-            smtpPasswordField.focus();
-            // Remove the data-has-value attribute or set to false
-            smtpPasswordField.dataset.hasValue = 'false';
-            clearSmtpPasswordBtn.style.display = 'none'; // Hide the clear button
-        });
-    }
-
-    // Optional: If the user types, assume they want to change the password
-    if (smtpPasswordField) {
-        smtpPasswordField.addEventListener('input', function() {
-            if (this.value !== '••••••••' && this.dataset.hasValue === 'true') {
-                // User is typing a new password, so remove the masked state
-                this.dataset.hasValue = 'false';
-                if (clearSmtpPasswordBtn) {
-                    clearSmtpPasswordBtn.style.display = 'none';
-                }
-            }
-        });
-    }
-});
-</script>
 {% endblock %}
