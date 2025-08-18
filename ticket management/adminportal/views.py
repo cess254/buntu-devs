@@ -183,7 +183,7 @@ def add_client(request):
             email_message = EmailMessage(
                 email_subject,
                 email_html_content,
-                settings.DEFAULT_FROM_EMAIL, # Ensure this is set in settings.py
+                system_settings.default_from_email, # Use default_from_email from SystemSetting
                 [email],
             )
             email_message.content_subtype = "html" # Main content is now HTML
@@ -256,7 +256,7 @@ def edit_client(request):
                 email_message = EmailMessage(
                     email_subject,
                     email_html_content,
-                    settings.DEFAULT_FROM_EMAIL,
+                    system_settings.default_from_email, # Use default_from_email from SystemSetting
                     [client.email], # Send to the new email if it changed
                 )
                 email_message.content_subtype = "html"
@@ -390,7 +390,7 @@ def add_employee(request):
             email_message = EmailMessage(
                 email_subject,
                 email_html_content,
-                settings.DEFAULT_FROM_EMAIL, # Ensure this is set in settings.py
+                system_settings.default_from_email, # Use default_from_email from SystemSetting
                 [email],
             )
             email_message.content_subtype = "html" # Main content is now HTML
@@ -869,6 +869,48 @@ def validate_bulk_action(request):
 from django.contrib.auth import update_session_auth_hash
 from .forms import ChangePasswordForm, SystemSettingsForm, TicketConfigurationForm, UsersAuthenticationForm, NotificationsEmailsForm, TicketCommentsForm
 from core.models import SystemSetting
+from django.core.mail import send_mail, get_connection
+from django.conf import settings
+
+@user_passes_test(is_admin)
+def test_smtp_connection(request):
+    if request.method == 'POST':
+        system_settings = SystemSetting.objects.first()
+        if not system_settings:
+            return JsonResponse({'success': False, 'message': 'System settings not found.'}, status=400)
+
+        # Use settings from the SystemSetting model
+        smtp_host = system_settings.smtp_host
+        smtp_port = system_settings.smtp_port
+        smtp_username = system_settings.smtp_username
+        smtp_password = system_settings.smtp_password
+        default_from_email = system_settings.default_from_email
+
+        if not all([smtp_host, smtp_port, smtp_username, smtp_password, default_from_email]):
+            return JsonResponse({'success': False, 'message': 'All SMTP settings (Host, Port, Username, Password, Default From Email) must be configured.'}, status=400)
+
+        try:
+            # Attempt to establish a connection and send a dummy email
+            connection = get_connection(
+                host=smtp_host,
+                port=smtp_port,
+                username=smtp_username,
+                password=smtp_password,
+                use_tls=True, # Assuming TLS is always used for security
+                fail_silently=False,
+            )
+            send_mail(
+                'SMTP Connection Test',
+                'This is a test email from your Django application to verify SMTP settings.',
+                default_from_email,
+                [default_from_email], # Send test email to the configured sender email
+                connection=connection,
+                fail_silently=False,
+            )
+            return JsonResponse({'success': True, 'message': 'SMTP connection successful! Test email sent.'})
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'SMTP connection failed: {str(e)}'})
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
 
 @user_passes_test(is_admin)
 def profile_settings(request):

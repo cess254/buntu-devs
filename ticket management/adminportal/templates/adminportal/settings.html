@@ -648,9 +648,9 @@
                     <form method="post" enctype="multipart/form-data">
                         {% csrf_token %}
                         <input type="hidden" name="form_type" value="notifications_emails">
-                        <div class="settings-card">
+                        <div class="card settings-card">
                             <!-- Header -->
-                            <div class="settings-header">
+                            <div class="card-header settings-header">
                                 <h4 class="settings-title">
                                     <i class="fas fa-bell"></i>
                                     Notifications & Emails Settings
@@ -659,44 +659,39 @@
                             </div>
                             
                             <!-- Main Content -->
-                            <div class="card-body p-0">
+                            <div class="card-body p-4">
                                 <!-- Email Configuration Section -->
-                                <div class="section">
+                                <div class="mb-5">
                                     <h5 class="section-title" style="color: #007bff;"><i class="fas fa-envelope"></i> Email Configuration</h5>
                                     
-                                    <div class="setting-card">
-                                        <div class="setting-header">
-                                            <div class="setting-icon icon-blue">
+                                    <div class="setting-card p-4 h-100">
+                                        <div class="d-flex align-items-start">
+                                            <div class="setting-icon bg-icon-blue">
                                                 <i class="fas fa-at"></i>
                                             </div>
-                                            <div>
-                                                <div class="setting-label">Default From Email</div>
+                                            <div class="flex-grow-1">
+                                                <h5 class="mb-1">Default From Email</h5>
                                                 <p class="setting-description">Set the default sender email address for all system emails</p>
-                                            </div>
-                                        </div>
-                                        
-                                                <div class="form-group">
-                                                    <label class="form-label">
-                                                        <i class="fas fa-at"></i> Default From Email
-                                                    </label>
+                                                <div class="form-group mt-3">
+                                                    <label class="form-label visually-hidden">Default From Email</label>
                                                     {{ notifications_emails_form.default_from_email }}
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
                                     
-                                    <div class="setting-card">
-                                        <div class="setting-header">
-                                            <div class="setting-icon icon-purple">
+                                    <div class="setting-card p-4 h-100 mt-3">
+                                        <div class="d-flex align-items-start">
+                                            <div class="setting-icon bg-icon-purple">
                                                 <i class="fas fa-server"></i>
                                             </div>
-                                            <div>
-                                                <div class="setting-label">SMTP Configuration</div>
+                                            <div class="flex-grow-1">
+                                                <h5 class="mb-1">SMTP Configuration</h5>
                                                 <p class="setting-description">Configure your SMTP server settings for email delivery</p>
                                             </div>
                                         </div>
                                         
-                                        <div class="row">
+                                        <div class="row mt-3">
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label class="form-label">
@@ -725,12 +720,17 @@
                                                     <label class="form-label">
                                                         <i class="fas fa-key"></i> SMTP Password
                                                     </label>
-                                                    {{ notifications_emails_form.smtp_password }}
+                                                    <div class="input-group">
+                                                        {{ notifications_emails_form.smtp_password }}
+                                                        {% if notifications_emails_form.instance.smtp_password %}
+                                                            <button class="btn btn-outline-secondary" type="button" id="clearSmtpPassword">Clear</button>
+                                                        {% endif %}
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
                                         
-                                        <div class="form-group">
+                                        <div class="form-group mt-3">
                                             <label class="form-label">
                                                 <i class="fas fa-folder"></i> Email Templates Path
                                             </label>
@@ -743,7 +743,7 @@
                                         </div>
                                         
                                         <div class="text-end mt-3">
-                                            <button class="test-btn">
+                                            <button type="button" class="btn btn-info test-btn">
                                                 <i class="fas fa-check-circle"></i> Test SMTP Connection
                                             </button>
                                         </div>
@@ -751,36 +751,34 @@
                                 </div>
                                 
                                 <!-- Notification Settings Section -->
-                                <div class="section">
+                                <div class="mb-5">
                                     <h5 class="section-title" style="color: #007bff;">
                                         <i class="fas fa-bell"></i>
                                         Notification Preferences
                                     </h5>
                                     
-                                    <div class="setting-card">
-                                    <div class="toggle-container">
-                                        <div class="toggle-label">
-                                            <i class="fas fa-user-cog"></i>
-                                            User Notification Preferences Enabled
+                                    <div class="setting-card p-4 h-100">
+                                        <div class="toggle-container">
+                                            <div class="toggle-label">
+                                                <i class="fas fa-user-cog"></i>
+                                                User Notification Preferences Enabled
+                                            </div>
+                                            <div class="form-check form-switch">
+                                                <input type="checkbox" name="notification_preferences_enabled" {% if notifications_emails_form.notification_preferences_enabled.value %}checked{% endif %}>
+                                                <span class="slider"></span>
+                                                <span class="status-badge {% if notifications_emails_form.notification_preferences_enabled.value %}badge-active{% else %}badge-disabled{% endif %}">
+                                                    {% if notifications_emails_form.notification_preferences_enabled.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
+                                                </span>
+                                            </div>
                                         </div>
-                                        <div class="form-check form-switch">
-                                            <input type="checkbox" name="notification_preferences_enabled" {% if notifications_emails_form.notification_preferences_enabled.value %}checked{% endif %}>
-                                            <span class="slider"></span>
-                                            <span class="status-badge {% if notifications_emails_form.notification_preferences_enabled.value %}badge-active{% else %}badge-disabled{% endif %}">
-                                                {% if notifications_emails_form.notification_preferences_enabled.value %}<i class="fas fa-check-circle"></i> Enabled{% else %}<i class="fas fa-times-circle"></i> Disabled{% endif %}
-                                            </span>
-                                        </div>
-                                    </div>
                                         
-                                        <p class="text-muted">When enabled, users can customize their notification preferences in their profile settings.</p>
+                                        <p class="setting-description mt-2">When enabled, users can customize their notification preferences in their profile settings.</p>
                                         
                                         <div class="mt-4">
-                                            <div class="setting-label">
-                                                <i class="fas fa-globe-americas"></i> Global Notification Method
-                                            </div>
+                                            <h5 class="mb-1">Global Notification Method</h5>
                                             <p class="setting-description">Set the default delivery method for all system notifications</p>
                                             
-                                            <div class="notification-methods">
+                                            <div class="notification-methods mt-3">
                                                 <div class="method-card {% if notifications_emails_form.global_notification_method.value == 'email' %}active{% endif %}" data-method="email">
                                                     <i class="fas fa-envelope"></i>
                                                     <div class="method-name">Email Only</div>
@@ -805,9 +803,11 @@
                                                 </div>
                                             </div>
                                         </div>
-
-                                        
-                                     <!-- Footer Actions -->
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Footer Actions -->
                             <div class="card-footer footer-actions d-flex justify-content-between">
                                 <div class="text-muted">
                                     <i class="fas fa-info-circle me-2"></i>All changes will be applied immediately after saving
@@ -819,12 +819,6 @@
                                     </button>
                                 </div>
                             </div>
-                                    </div>
-
-                                </div>
-                            </div>
-                            
-                           
                         </div>
                     </form>
                 </div>
@@ -832,4 +826,41 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const smtpPasswordField = document.querySelector('input[name="smtp_password"]');
+    const clearSmtpPasswordBtn = document.getElementById('clearSmtpPassword');
+
+    if (smtpPasswordField && smtpPasswordField.dataset.hasValue === 'true') {
+        smtpPasswordField.value = '••••••••'; // Set masked value on load
+    }
+
+    if (clearSmtpPasswordBtn) {
+        clearSmtpPasswordBtn.addEventListener('click', function() {
+            smtpPasswordField.value = ''; // Clear the field
+            smtpPasswordField.placeholder = 'Enter new password';
+            smtpPasswordField.focus();
+            // Remove the data-has-value attribute or set to false
+            smtpPasswordField.dataset.hasValue = 'false';
+            clearSmtpPasswordBtn.style.display = 'none'; // Hide the clear button
+        });
+    }
+
+    // Optional: If the user types, assume they want to change the password
+    if (smtpPasswordField) {
+        smtpPasswordField.addEventListener('input', function() {
+            if (this.value !== '••••••••' && this.dataset.hasValue === 'true') {
+                // User is typing a new password, so remove the masked state
+                this.dataset.hasValue = 'false';
+                if (clearSmtpPasswordBtn) {
+                    clearSmtpPasswordBtn.style.display = 'none';
+                }
+            }
+        });
+    }
+});
+</script>
 {% endblock %}

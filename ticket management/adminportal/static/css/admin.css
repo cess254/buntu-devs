@@ -1215,3 +1215,9 @@ body {
 #profileForm.d-none {
     display: none;
 }
+
+/* Style for faded placeholder text */
+input::placeholder, textarea::placeholder {
+    color: #a0a0a0; /* A lighter grey color */
+    opacity: 1; /* Ensure the color is not affected by default opacity */
+}

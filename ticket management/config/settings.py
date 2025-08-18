@@ -143,17 +143,6 @@ SOCIALACCOUNT_ADAPTER = 'core.adapters.MySocialAccountAdapter'
 
 
 
-# Email setup (existing settings)
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'manzonjogu91@gmail.com'
-EMAIL_HOST_PASSWORD = 'xinhdkiauxthpxjh'
-
-
-
-
 WSGI_APPLICATION = 'config.wsgi.application'
 
 
@@ -233,3 +222,13 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False # Session will not expire when browser closes
 SESSION_COOKIE_AGE = 1200 # Default to 20 minutes (20 * 60 seconds)
 SESSION_SAVE_EVERY_REQUEST = True # Save session on every request to update expiry
+
+# Email settings
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.your-email-provider.com') # Replace with your SMTP host
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587)) # Common ports are 587 (TLS) or 465 (SSL)
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() == 'true' # Use TLS for secure connection
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'your_email@example.com') # Replace with your email address
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', 'your_email_password') # Replace with your email password
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER # Default sender email
+SERVER_EMAIL = EMAIL_HOST_USER # Error reporting email

@@ -739,7 +739,8 @@ document.addEventListener('DOMContentLoaded', () => {
     profileForm.classList.add('d-none');
   }
 
-  // Simplified event listeners
+  // Simplified evip config
+  // ent listeners
   const showFormBtn = document.getElementById('showFormBtn');
   const cancelFormBtn = document.getElementById('cancelFormBtn');
 
@@ -788,8 +789,24 @@ document.addEventListener('DOMContentLoaded', () => {
         c.classList.remove('active');
       });
       this.classList.add('active');
+      
+      // Update the hidden select element's value
+      const selectedMethod = this.getAttribute('data-method');
+      const globalNotificationMethodSelect = document.querySelector('select[name="global_notification_method"]');
+      if (globalNotificationMethodSelect) {
+        globalNotificationMethodSelect.value = selectedMethod;
+      }
     });
   });
+
+  // Set initial active state for notification method based on current value
+  const initialGlobalNotificationMethod = document.querySelector('select[name="global_notification_method"]').value;
+  if (initialGlobalNotificationMethod) {
+    const initialActiveCard = document.querySelector(`.method-card[data-method="${initialGlobalNotificationMethod}"]`);
+    if (initialActiveCard) {
+      initialActiveCard.classList.add('active');
+    }
+  }
 
   // Generic Save button functionality for all settings forms
   document.querySelectorAll('.btn-save').forEach(saveBtn => {
@@ -845,21 +862,51 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', function(e) {
       e.stopPropagation();
       const originalText = this.innerHTML;
+      const originalClasses = this.className;
       this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
       this.disabled = true;
+      this.classList.remove('btn-info', 'btn-danger', 'btn-success');
+      this.classList.add('btn-secondary');
 
-      // In a real application, you would make an AJAX call here to test SMTP
-      // For now, simulate success/failure
-      setTimeout(() => {
-        this.innerHTML = '<i class="fas fa-check"></i> Test Successful';
-        this.classList.add('test-success');
+      // Get CSRF token
+      const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+      fetch('/admin/settings/test-smtp-connection/', {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrfToken,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({}) // No data needed for this test, but POST requires a body
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          this.innerHTML = '<i class="fas fa-check"></i> Test Successful';
+          this.classList.remove('btn-secondary');
+          this.classList.add('btn-success');
+        } else {
+          this.innerHTML = '<i class="fas fa-times"></i> Test Failed';
+          this.classList.remove('btn-secondary');
+          this.classList.add('btn-danger');
+          console.error('SMTP Test Failed:', data.message);
+          alert('SMTP Test Failed: ' + data.message); // Provide user feedback
+        }
+      })
+      .catch(error => {
+        this.innerHTML = '<i class="fas fa-times"></i> Test Failed';
+        this.classList.remove('btn-secondary');
+        this.classList.add('btn-danger');
+        console.error('Error during SMTP test:', error);
+        alert('An unexpected error occurred during SMTP test. Check console for details.');
+      })
+      .finally(() => {
         this.disabled = false;
-
         setTimeout(() => {
           this.innerHTML = originalText;
-          this.classList.remove('test-success');
-        }, 3000);
-      }, 1000);
+          this.className = originalClasses; // Revert to original classes
+        }, 5000); // Display result for 5 seconds
+      });
     });
   });
 });

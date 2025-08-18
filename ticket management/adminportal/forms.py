@@ -107,12 +107,12 @@ class NotificationsEmailsForm(forms.ModelForm):
             'global_notification_method'
         ]
         widgets = {
-            'default_from_email': forms.EmailInput(attrs={'class': 'form-control'}),
-            'smtp_host': forms.TextInput(attrs={'class': 'form-control'}),
-            'smtp_port': forms.NumberInput(attrs={'class': 'form-control'}),
-            'smtp_username': forms.TextInput(attrs={'class': 'form-control'}),
-            'smtp_password': forms.PasswordInput(attrs={'class': 'form-control'}),
-            'email_templates_path': forms.TextInput(attrs={'class': 'form-control'}),
+            'default_from_email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'e.g., your_email@example.com'}),
+            'smtp_host': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., smtp.gmail.com'}),
+            'smtp_port': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g., 587'}),
+            'smtp_username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., your_smtp_username'}),
+            'smtp_password': forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'e.g., your_smtp_password'}), # Keep as PasswordInput
+            'email_templates_path': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., emails/'}),
             'notification_preferences_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'global_notification_method': forms.Select(attrs={'class': 'form-control'}),
         }
@@ -126,6 +126,16 @@ class NotificationsEmailsForm(forms.ModelForm):
             'notification_preferences_enabled': 'User Notification Preferences Enabled',
             'global_notification_method': 'Global Notification Method',
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # If an instance exists and has an SMTP password, set a masked initial value
+        if self.instance and self.instance.smtp_password:
+            self.fields['smtp_password'].initial = '••••••••' # Display masked value
+            # Add a custom attribute to the widget to indicate a value is present
+            self.fields['smtp_password'].widget.attrs['data-has-value'] = 'true'
+        else:
+            self.fields['smtp_password'].widget.attrs['data-has-value'] = 'false'
 
 class TicketCommentsForm(forms.ModelForm):
     class Meta:
