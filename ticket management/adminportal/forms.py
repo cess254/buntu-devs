@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import PasswordChangeForm
 from core.models import SystemSetting, User, TicketConfigurationProfile
+from django.forms import widgets
 
 class ChangePasswordForm(PasswordChangeForm):
     old_password = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}), label="Current Password")
@@ -45,8 +46,9 @@ class TicketConfigurationForm(forms.ModelForm):
         model = TicketConfigurationProfile
         fields = [
             'name', 'default_priority', 'default_status',
-            'auto_assignment_rules', 'automatic_reassignment_settings', 'is_active',
-            'pending_color', 'pending_approval_color', 'completed_color', 'rejected_color'
+            'auto_assignment_rules', 'automatic_reassignment_settings',
+            'pending_color', 'pending_approval_color', 'completed_color', 'rejected_color',
+            'high_priority_color', 'medium_priority_color', 'low_priority_color'
         ]
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
@@ -54,11 +56,13 @@ class TicketConfigurationForm(forms.ModelForm):
             'default_status': forms.Select(attrs={'class': 'form-control'}),
             'auto_assignment_rules': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'automatic_reassignment_settings': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'pending_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
             'pending_approval_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
             'completed_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
             'rejected_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
+            'high_priority_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
+            'medium_priority_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
+            'low_priority_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
         }
         labels = {
             'name': 'Configuration Profile Name',
@@ -66,11 +70,13 @@ class TicketConfigurationForm(forms.ModelForm):
             'default_status': 'Default Status for New Tickets',
             'auto_assignment_rules': 'Ticket Auto-Assignment Rules',
             'automatic_reassignment_settings': 'Automatic Reassignment Settings',
-            'is_active': 'Set as Active Profile',
             'pending_color': 'Pending Status Color',
             'pending_approval_color': 'Pending Approval Status Color',
             'completed_color': 'Completed Status Color',
             'rejected_color': 'Rejected Status Color',
+            'high_priority_color': 'High Priority Color',
+            'medium_priority_color': 'Medium Priority Color',
+            'low_priority_color': 'Low Priority Color',
         }
 
 class UsersAuthenticationForm(forms.ModelForm):
@@ -117,7 +123,7 @@ class NotificationsEmailsForm(forms.ModelForm):
             'smtp_use_ssl': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'email_templates_path': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., emails/'}),
             'notification_preferences_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'global_notification_method': forms.Select(attrs={'class': 'form-control'}),
+            'global_notification_method': widgets.RadioSelect(),
             'send_new_user_welcome_email': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
         labels = {

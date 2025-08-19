@@ -4,6 +4,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from .models import Ticket, Client, User, Notification
 from core.utils.email_utils import send_notification_email
+from core.utils.notification_utils import send_global_notification
 
 @receiver(post_save, sender=Ticket)
 def ticket_post_save(sender, instance, created, **kwargs):
@@ -12,81 +13,130 @@ def ticket_post_save(sender, instance, created, **kwargs):
     admins = User.objects.filter(role='admin')
     # New Ticket Created
     if created:
-        for admin in admins:
-            Notification.objects.create(
-                user=admin,
-                content=f"New Ticket Created: {instance.title}",
-                url=f"/admin/tickets/{instance.id}/"
-            )
+        send_global_notification(
+            recipient_users=admins,
+            subject=f"New Ticket Created: {instance.title}",
+            content=f"A new ticket '{instance.title}' has been created.",
+            url=f"/admin/tickets/{instance.id}/",
+            ticket=instance
+        )
         if instance.technician:
-            Notification.objects.create(
-                user=instance.technician,
-                content=f"New Ticket Assigned: {instance.title}",
-                url=f"/admin/tickets/{instance.id}/"
+            send_global_notification(
+                recipient_users=[instance.technician],
+                subject=f"New Ticket Assigned: {instance.title}",
+                content=f"You have been assigned a new ticket: {instance.title}",
+                url=f"/admin/tickets/{instance.id}/",
+                ticket=instance
             )
-        Notification.objects.create(
-            user=instance.creator,
-            content=f"Ticket Created: {instance.title}",
-            url=f"/admin/tickets/{instance.id}/"
+        send_global_notification(
+            recipient_users=[instance.creator],
+            subject=f"Ticket Created: {instance.title}",
+            content=f"Your ticket '{instance.title}' has been successfully created.",
+            url=f"/admin/tickets/{instance.id}/",
+            ticket=instance
         )
     # Ticket Updated: Status Change or Completion
     else:
         old_ticket = Ticket.objects.get(pk=instance.pk)
+        old_ticket = Ticket.objects.get(pk=instance.pk)
+        
+        # Notify creator about status change
         if old_ticket.status != instance.status:
-            Notification.objects.create(
-                user=instance.creator,
-                content=f"Ticket Status Changed: {instance.title} ({old_ticket.status} → {instance.status})",
-                url=f"/admin/tickets/{instance.id}/"
+            send_global_notification(
+                recipient_users=[instance.creator],
+                subject=f"Ticket Status Changed: {instance.title}",
+                content=f"The status of your ticket '{instance.title}' has changed from {old_ticket.status} to {instance.status}.",
+                url=f"/admin/tickets/{instance.id}/",
+                ticket=instance
             )
-        if instance.status == "approved":
-            for admin in admins:
-                Notification.objects.create(
-                    user=admin,
-                    content=f"Ticket Approved: {instance.title}",
-                    url=f"/admin/tickets/{instance.id}/"
+
+            # Notify technician if ticket is approved (status changed to 'completed')
+            if instance.status == "completed" and old_ticket.status == "pending_approval" and instance.technician:
+                send_global_notification(
+                    recipient_users=[instance.technician],
+                    subject=f"Ticket Approved: {instance.title}",
+                    content=f"Your ticket '{instance.title}' has been approved by an admin.",
+                    url=f"/admin/tickets/{instance.id}/",
+                    ticket=instance
                 )
-        if instance.status == "rejected":
-            for admin in admins:
-                Notification.objects.create(
-                    user=admin,
-                    content=f"Ticket Rejected: {instance.title}",
-                    url=f"/admin/tickets/{instance.id}/"
+            # Notify technician if ticket is rejected (status changed from 'pending_approval' to 'pending')
+            elif instance.status == "pending" and old_ticket.status == "pending_approval" and instance.technician:
+                send_global_notification(
+                    recipient_users=[instance.technician],
+                    subject=f"Ticket Rejected: {instance.title}",
+                    content=f"Your ticket '{instance.title}' has been rejected by an admin and returned to pending.",
+                    url=f"/admin/tickets/{instance.id}/",
+                    ticket=instance
                 )
+        
+        # Notify admins about approval/rejection (existing logic, moved for clarity)
+        if instance.status == "completed" and old_ticket.status != "completed": # Only notify admins once on completion
+            send_global_notification(
+                recipient_users=admins,
+                subject=f"Ticket Approved: {instance.title}",
+                content=f"Ticket '{instance.title}' has been approved.",
+                url=f"/admin/tickets/{instance.id}/",
+                ticket=instance
+            )
+        if instance.status == "pending" and old_ticket.status == "pending_approval": # Only notify admins on rejection
+            send_global_notification(
+                recipient_users=admins,
+                subject=f"Ticket Rejected: {instance.title}",
+                content=f"Ticket '{instance.title}' has been rejected.",
+                url=f"/admin/tickets/{instance.id}/",
+                ticket=instance
+            )
+
+        # Notify technicians about reassignment (existing logic)
         if old_ticket.technician != instance.technician:
-            Notification.objects.create(
-                user=instance.technician,
-                content=f"Ticket Reassigned: {instance.title}",
-                url=f"/admin/tickets/{instance.id}/"
-            )
+            if instance.technician: # Notify new technician
+                send_global_notification(
+                    recipient_users=[instance.technician],
+                    subject=f"Ticket Reassigned: {instance.title}",
+                    content=f"Ticket '{instance.title}' has been reassigned to you.",
+                    url=f"/admin/tickets/{instance.id}/",
+                    ticket=instance
+                )
+            if old_ticket.technician: # Notify old technician
+                send_global_notification(
+                    recipient_users=[old_ticket.technician],
+                    subject=f"Ticket Reassigned Away: {instance.title}",
+                    content=f"Ticket '{instance.title}' has been reassigned from you.",
+                    url=f"/admin/tickets/{instance.id}/",
+                    ticket=instance
+                )
 
 @receiver(post_save, sender=Client)
 def client_post_save(sender, instance, created, **kwargs):
     if created:
-        # Try to associate with the latest admin user if possible
         from django.contrib.auth import get_user_model
         User = get_user_model()
         admin_user = User.objects.filter(role='admin').order_by('-id').first()
-        Notification.objects.create(
-            user=admin_user if admin_user else None,
-            content=f"New Client Added: {instance.name}",
-            url=f"/admin/clients/{instance.id}/"
-        )
+        if admin_user:
+            send_global_notification(
+                recipient_users=[admin_user],
+                subject=f"New Client Added: {instance.name}",
+                content=f"A new client '{instance.name}' has been added to the system.",
+                url=f"/admin/clients/{instance.id}/"
+            )
 
 @receiver(post_save, sender=User)
 def user_post_save(sender, instance, created, **kwargs):
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    admins = User.objects.filter(role='admin')
+
     if created and instance.role == 'employee':
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-        admins = User.objects.filter(role='admin')
-        for admin in admins:
-            Notification.objects.create(
-                user=admin,
-                content=f"New Employee Created: {instance.username}",
-                url=f"/admin/employees/{instance.id}/"
-            )
+        send_global_notification(
+            recipient_users=admins,
+            subject=f"New Employee Created: {instance.username}",
+            content=f"A new employee '{instance.username}' has been created.",
+            url=f"/admin/employees/{instance.id}/"
+        )
     elif not created and instance.status == "inactive":
-        Notification.objects.create(
-            user=instance,
-            content=f"Employee Status Toggled Inactive: {instance.username}",
+        send_global_notification(
+            recipient_users=[instance],
+            subject=f"Employee Status Toggled Inactive: {instance.username}",
+            content=f"Your account status has been toggled to inactive: {instance.username}.",
             url=f"/admin/employees/{instance.id}/"
         )

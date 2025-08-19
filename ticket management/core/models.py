@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.conf import settings
+from django.utils import timezone
 
 
 # Custom User Manager
@@ -91,7 +92,7 @@ class Client(models.Model):
     email = models.EmailField()
     phone = models.CharField(max_length=20)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='active') # New status field
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
 
     def __str__(self):
         return self.name
@@ -239,6 +240,10 @@ class TicketConfigurationProfile(models.Model):
     pending_approval_color = models.CharField(max_length=7, default="#ADD8E6", help_text="Hex color for 'Pending Approval' status")
     completed_color = models.CharField(max_length=7, default="#008000", help_text="Hex color for 'Completed' status")
     rejected_color = models.CharField(max_length=7, default="#FF0000", help_text="Hex color for 'Rejected' status")
+    high_priority_color = models.CharField(max_length=7, default="#FF0000", help_text="Hex color for 'High Priority' tickets")
+    medium_priority_color = models.CharField(max_length=7, default="#FFA500", help_text="Hex color for 'Medium Priority' tickets")
+    low_priority_color = models.CharField(max_length=7, default="#ADD8E6", help_text="Hex color for 'Low Priority' tickets")
+    created_at = models.DateTimeField(auto_now_add=True) # New field for creation timestamp
 
     def clean(self):
         from django.core.exceptions import ValidationError
@@ -301,6 +306,14 @@ class SystemSetting(models.Model):
     notification_preferences_enabled = models.BooleanField(default=True)
     global_notification_method = models.CharField(max_length=30, choices=[('email', 'Email'), ('email_and_messages', 'Email & Messages'), ('email_and_notifications', 'Email & Notifications'), ('in_app', 'In-App'), ('messages', 'Messages')], default='email')
     send_new_user_welcome_email = models.BooleanField(default=True) # New field for new user notification
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.smtp_use_tls and self.smtp_use_ssl:
+            # If both are checked, prioritize TLS and uncheck SSL
+            self.smtp_use_ssl = False
+            raise ValidationError("Both 'Use TLS' and 'Use SSL' cannot be enabled simultaneously. Prioritizing TLS.")
+
     def __str__(self):
         return self.system_name
 

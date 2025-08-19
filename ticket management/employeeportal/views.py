@@ -90,7 +90,25 @@ def employee_tickets(request):
 @login_required
 def ticket_detail_page(request, pk):
     ticket = get_object_or_404(Ticket, pk=pk, technician=request.user)
+    
     if request.method == 'POST':
+        # Handle saving issue description, solution, and sign-off attachment
+        if 'solution' in request.POST and 'issue_description' in request.POST:
+            if ticket.status == 'pending': # Only allow editing if status is pending
+                ticket.solution = request.POST.get('solution')
+                ticket.issue_description = request.POST.get('issue_description')
+                
+                signoff_file = request.FILES.get('signoff_attachment')
+                if signoff_file:
+                    ticket.signoff_attachment = signoff_file.name # Basic file handling
+                
+                ticket.save()
+                messages.success(request, 'Ticket details updated successfully.')
+                return redirect('employeeportal:ticket_detail_page', pk=ticket.id)
+            else:
+                messages.error(request, 'Ticket details cannot be edited in the current status.')
+        
+        # Handle comments (existing logic)
         content = request.POST.get('content')
         is_public = request.POST.get('is_public') == 'on' # Get is_public from frontend
         if content:
@@ -257,7 +275,8 @@ def complete_ticket(request):
             except Exception as e:
                 print("Email send failed:", e)
 
-        return JsonResponse({'message': '✅ Ticket has been completed pending approval.'})
+        messages.success(request, '✅ Ticket has been completed pending approval.')
+        return redirect('employeeportal:ticket_detail_page', pk=ticket.id)
 
 #profile
 from django.contrib.auth.decorators import login_required

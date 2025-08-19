@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ticketConfigForm.elements['default_status'].value = profileData.defaultStatus;
         ticketConfigForm.elements['auto_assignment_rules'].value = profileData.autoAssignmentRules;
         ticketConfigForm.elements['automatic_reassignment_settings'].value = profileData.automaticReassignmentSettings;
-        ticketConfigForm.elements['is_active'].checked = profileData.isActive === 'True';
+        // The 'is_active' checkbox is no longer part of the form, so remove this line
         ticketConfigForm.elements['pending_color'].value = profileData.pendingColor;
         ticketConfigForm.elements['pending_approval_color'].value = profileData.pendingApprovalColor;
         ticketConfigForm.elements['completed_color'].value = profileData.completedColor;
@@ -335,4 +335,19 @@ document.addEventListener('DOMContentLoaded', () => {
           }
       });
   }
+
+  // Enforce single selection for global_notification_method checkboxes
+  const notificationCheckboxes = document.querySelectorAll('input[name="global_notification_method"][type="checkbox"]');
+
+  notificationCheckboxes.forEach(checkbox => {
+      checkbox.addEventListener('change', function() {
+          if (this.checked) {
+              notificationCheckboxes.forEach(otherCheckbox => {
+                  if (otherCheckbox !== this) {
+                      otherCheckbox.checked = false;
+                  }
+              });
+          }
+      });
+  });
 });

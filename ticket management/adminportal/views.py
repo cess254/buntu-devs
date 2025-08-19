@@ -1062,9 +1062,8 @@ def global_search_results_view(request):
 @login_required
 def settings_view(request):
     system_settings_instance, created = SystemSetting.objects.get_or_create(pk=1) # Assuming a single SystemSetting instance
-    ticket_profiles = TicketConfigurationProfile.objects.all().order_by('name')
+    ticket_profiles = TicketConfigurationProfile.objects.all().order_by('created_at') # Order by creation date for new profiles to appear at the bottom
     active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
-
     if request.method == 'POST':
         form_type = request.POST.get('form_type')
 
@@ -1086,14 +1085,18 @@ def settings_view(request):
                 form = TicketConfigurationForm(request.POST) # For creating new profile
 
             if form.is_valid():
+                print("TicketConfigurationForm is valid!") # Debug print
                 new_profile = form.save(commit=False)
                 if new_profile.is_active:
                     # Deactivate all other profiles if this one is set to active
                     TicketConfigurationProfile.objects.exclude(id=new_profile.id).update(is_active=False)
                 new_profile.save()
                 messages.success(request, "Ticket Configuration Profile updated successfully!")
-                # No redirect, fall through to re-render with updated data
+                # Re-fetch ticket_profiles and active_ticket_profile after successful save to include the new one
+                ticket_profiles = TicketConfigurationProfile.objects.all().order_by('created_at')
+                active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
             else:
+                print("TicketConfigurationForm is NOT valid. Errors:", form.errors) # Debug print
                 messages.error(request, "Error updating Ticket Configuration Profile. Please check the form.")
                 ticket_config_form = form # Pass the invalid form back to context
         elif form_type == 'users_authentication':
