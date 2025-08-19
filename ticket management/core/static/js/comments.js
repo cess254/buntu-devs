@@ -1,13 +1,74 @@
 document.addEventListener('DOMContentLoaded', function() {
+    // Function to get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Debounce function to limit API calls
+    function debounce(func, delay) {
+        let timeout;
+        return function(...args) {
+            const context = this;
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(context, args), delay);
+        };
+    }
+
+    // Function to show toast messages
+    function showToast(message, type) {
+        const toastContainer = document.getElementById('toast-container-fixed');
+        if (toastContainer) {
+            const toastHtml = `
+                <div class="toast align-items-center text-white bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                    <div class="d-flex">
+                        <div class="toast-body">
+                            ${message}
+                        </div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                </div>
+            `;
+            const toastElement = document.createElement('div');
+            toastElement.innerHTML = toastHtml;
+            toastContainer.appendChild(toastElement.firstElementChild);
+            const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
+            toast.show();
+        } else {
+            console.error('Toast container #toast-container-fixed not found!');
+        }
+    }
+
+    // Get settings from the comment-actions div in comment_item.html
+    // This needs to be done dynamically as comment_item.html is included multiple times
+    function getCommentActionSettings(targetElement) {
+        const commentActionsDiv = targetElement.closest('.comment-actions');
+        if (commentActionsDiv) {
+            return {
+                enableCommentPin: commentActionsDiv.dataset.enableCommentPin === 'true',
+                enableCommentBookmarks: commentActionsDiv.dataset.enableCommentBookmarks === 'true',
+                enableCommentLikes: commentActionsDiv.dataset.enableCommentLikes === 'true'
+            };
+        }
+        return { enableCommentPin: false, enableCommentBookmarks: false, enableCommentLikes: false };
+    }
+
     // Use event delegation for dynamically loaded comments
     document.body.addEventListener('click', function(event) {
-        console.log("Clicked", event.target);
+        const settings = getCommentActionSettings(event.target);
+
         let bookmarkButton = event.target.closest('.bookmark-button');
-        if (!bookmarkButton && event.target.classList.contains('bookmark-button')) {
-            bookmarkButton = event.target;
-        }
-        
-        if (bookmarkButton) {
+        if (bookmarkButton && settings.enableCommentBookmarks) {
             console.log("Bookmark button clicked");
             const commentId = bookmarkButton.dataset.commentId;
             const url = `/comment/${commentId}/bookmark/`;
@@ -36,7 +97,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const pinButton = event.target.closest('.pin-comment-button');
-        if (pinButton) {
+        if (pinButton && settings.enableCommentPin) {
             event.preventDefault();
             const commentId = pinButton.dataset.commentId;
             const isPinned = pinButton.dataset.isPinned === 'true';
@@ -46,7 +107,7 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch(url, {
                 method: 'POST',
                 headers: {
-                    'X-CSRFToken': getCookie('csrftrue'),
+                    'X-CSRFToken': getCookie('csrftoken'),
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
@@ -68,7 +129,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const likeButton = event.target.closest('.like-button');
-        if (likeButton) {
+        if (likeButton && settings.enableCommentLikes) {
             event.preventDefault();
             const commentId = likeButton.dataset.commentId;
             const url = `/comment/${commentId}/like/`;
@@ -96,21 +157,75 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Function to get CSRF token
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
+    // Reply button functionality
+    document.body.addEventListener('click', function(event) {
+        const replyButton = event.target.closest('.reply-button');
+        if (replyButton) {
+            event.preventDefault();
+            const commentId = replyButton.dataset.commentId;
+            const replyForm = document.querySelector(`.reply-form[data-comment-id="${commentId}"]`);
+            if (replyForm) {
+                replyForm.style.display = replyForm.style.display === 'none' ? 'block' : 'none';
+                if (replyForm.style.display === 'block') {
+                    replyForm.querySelector('.reply-textarea').focus();
                 }
             }
         }
-        return cookieValue;
-    }
+
+        const cancelReplyButton = event.target.closest('.cancel-reply-button');
+        if (cancelReplyButton) {
+            event.preventDefault();
+            const replyForm = cancelReplyButton.closest('.reply-form');
+            if (replyForm) {
+                replyForm.style.display = 'none';
+                replyForm.querySelector('.reply-textarea').value = ''; // Clear textarea on cancel
+            }
+        }
+
+        const postReplyButton = event.target.closest('.post-reply-button');
+        if (postReplyButton) {
+            event.preventDefault();
+            const replyForm = postReplyButton.closest('.reply-form');
+            const replyTextarea = replyForm.querySelector('.reply-textarea');
+            const replyContent = replyTextarea.value.trim();
+            const parentCommentId = replyForm.dataset.commentId;
+            const ticketId = document.getElementById('addCommentTextarea').dataset.ticketId; // Get ticket ID from main comment textarea
+
+            if (!replyContent) {
+                showToast('Reply content cannot be empty.', 'danger');
+                return;
+            }
+
+            fetch('/admin/tickets/add-comment/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    ticket_id: ticketId,
+                    content: replyContent,
+                    parent_comment_id: parentCommentId,
+                    is_public: true // Replies are typically public
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Reply posted successfully!', 'success');
+                    replyTextarea.value = ''; // Clear the textarea
+                    replyForm.style.display = 'none'; // Hide the form
+                    location.reload(); // Reload to show new reply
+                } else {
+                    showToast(data.message || 'Failed to post reply.', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error posting reply:', error);
+                showToast('An error occurred while posting reply. Please try again.', 'danger');
+            });
+        }
+    });
 
     // Select All Checkbox functionality (Conditional execution)
     const selectedCommentsCountSpan = document.getElementById('selected-comments-count');
@@ -274,30 +389,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 currentUrl.searchParams.set('page', 1);
                 window.location.href = currentUrl.toString();
             });
-        }
-
-        // Function to show toast messages
-        function showToast(message, type) {
-            const toastContainer = document.getElementById('toast-container-fixed');
-            if (toastContainer) {
-                const toastHtml = `
-                    <div class="toast align-items-center text-white bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
-                        <div class="d-flex">
-                            <div class="toast-body">
-                                ${message}
-                            </div>
-                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-                        </div>
-                    </div>
-                `;
-                const toastElement = document.createElement('div');
-                toastElement.innerHTML = toastHtml;
-                toastContainer.appendChild(toastElement.firstElementChild);
-                const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
-                toast.show();
-            } else {
-                console.error('Toast container #toast-container-fixed not found!');
-            }
         }
 
         // Check for bulk delete success message in sessionStorage after page load
@@ -556,13 +647,49 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Debounce function to limit API calls
-    function debounce(func, delay) {
-        let timeout;
-        return function(...args) {
-            const context = this;
-            clearTimeout(timeout);
-            timeout = setTimeout(() => func.apply(context, args), delay);
-        };
+    // Add Comment functionality
+    const addCommentButton = document.querySelector('.add-comment-button');
+    if (addCommentButton) {
+        addCommentButton.addEventListener('click', function(event) {
+            event.preventDefault(); // Prevent default form submission
+
+            const addCommentTextarea = document.getElementById('addCommentTextarea');
+            const commentContent = addCommentTextarea.value.trim();
+            const ticketId = addCommentTextarea.dataset.ticketId;
+            const isPublic = document.getElementById('commentVisibilityToggle').checked;
+
+            if (!commentContent) {
+                showToast('Comment content cannot be empty.', 'danger');
+                return;
+            }
+
+            fetch('/admin/tickets/add-comment/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    ticket_id: ticketId,
+                    content: commentContent,
+                    is_public: isPublic
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Comment added successfully!', 'success');
+                    addCommentTextarea.value = ''; // Clear the textarea
+                    // Optionally, reload comments or append new comment to the list
+                    location.reload(); // Simple reload to show new comment
+                } else {
+                    showToast(data.message || 'Failed to add comment.', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error adding comment:', error);
+                showToast('An error occurred while adding comment. Please try again.', 'danger');
+            });
+        });
     }
 });

@@ -246,14 +246,13 @@ class TicketConfigurationProfile(models.Model):
     created_at = models.DateTimeField(auto_now_add=True) # New field for creation timestamp
 
     def clean(self):
-        from django.core.exceptions import ValidationError
-        if self.is_active:
-            # If this profile is being set to active, ensure no other profile is active
-            if TicketConfigurationProfile.objects.filter(is_active=True).exclude(pk=self.pk).exists():
-                raise ValidationError("Only one Ticket Configuration Profile can be active at a time.")
-
+        # The logic for ensuring only one active profile is handled in the view (set_active_ticket_profile)
+        # to avoid conflicts with model-level validation during specific update scenarios.
+        pass 
     def save(self, *args, **kwargs):
-        self.full_clean() # Call clean method to enforce validation
+        update_fields = kwargs.get('update_fields', None)
+        if not update_fields or 'name' in update_fields:
+            self.full_clean() # Call clean method to enforce validation only if 'name' is being updated or no specific fields are provided
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -284,6 +283,9 @@ class SystemSetting(models.Model):
     mention_clients = models.BooleanField(default=True)
     mention_employees = models.BooleanField(default=True)
     mention_admins = models.BooleanField(default=True)
+    enable_comments_pin = models.BooleanField(default=True)
+    enable_comment_bookmarks = models.BooleanField(default=True)
+    enable_comment_likes = models.BooleanField(default=True)
 
     # Users & Authentication Settings
     password_min_length = models.IntegerField(default=8)

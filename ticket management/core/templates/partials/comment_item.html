@@ -15,7 +15,7 @@
                 {% if comment.user %}{{ comment.user.username }}{% elif comment.client %}{{ comment.client.name }}{% else %}Anonymous{% endif %}
             </span>
             <span class="comment-meta">· {{ comment.created_at|timesince }} ago</span>
-            {% if request.user.is_authenticated and request.user.role == 'admin' %}
+            {% if request.user.is_authenticated and request.user.role == 'admin' and system_settings.enable_comment_pin %}
                 <span class="comment-action pin-comment-button ms-2" data-comment-id="{{ comment.id }}" data-is-pinned="{{ comment.is_pinned|lower }}">
                     {% if comment.is_pinned %}
                         <i class="bi bi-pin-fill text-primary"></i>
@@ -31,26 +31,33 @@
         <p>{{ comment.content }}</p>
     </div>
     
-    <div class="comment-actions d-flex align-items-center mt-2">
+    <div class="comment-actions d-flex align-items-center mt-2"
+        data-enable-comment-pin="{{ system_settings.enable_comment_pin|yesno:'true,false' }}"
+        data-enable-comment-bookmarks="{{ system_settings.enable_comment_bookmarks|yesno:'true,false' }}"
+        data-enable-comment-likes="{{ system_settings.enable_comment_likes|yesno:'true,false' }}">
         <div class="comment-action reply-button me-3" data-comment-id="{{ comment.id }}">
             <i class="bi bi-reply"></i> Reply
         </div>
-        <div class="comment-action like-button me-3" data-comment-id="{{ comment.id }}">
-            {% if request.user in comment.likes.all %}
-                <i class="bi bi-hand-thumbs-up-fill text-primary"></i>
-            {% else %}
-                <i class="bi bi-hand-thumbs-up"></i>
-            {% endif %}
-            Like (<span class="like-count">{{ comment.likes.count }}</span>)
-        </div>
-        <div class="comment-action bookmark-button" data-comment-id="{{ comment.id }}">
-            {% if request.user in comment.bookmarked_by.all %}
-                <i class="bi bi-bookmark-fill text-primary"></i>
-            {% else %}
-                <i class="bi bi-bookmark"></i>
-            {% endif %}
-            Bookmark
-        </div>
+        {% if system_settings.enable_comment_likes %}
+            <div class="comment-action like-button me-3" data-comment-id="{{ comment.id }}">
+                {% if request.user in comment.likes.all %}
+                    <i class="bi bi-hand-thumbs-up-fill text-primary"></i>
+                {% else %}
+                    <i class="bi bi-hand-thumbs-up"></i>
+                {% endif %}
+                Like (<span class="like-count">{{ comment.likes.count }}</span>)
+            </div>
+        {% endif %}
+        {% if system_settings.enable_comment_bookmarks %}
+            <div class="comment-action bookmark-button" data-comment-id="{{ comment.id }}">
+                {% if request.user in comment.bookmarked_by.all %}
+                    <i class="bi bi-bookmark-fill text-primary"></i>
+                {% else %}
+                    <i class="bi bi-bookmark"></i>
+                {% endif %}
+                Bookmark
+            </div>
+        {% endif %}
     </div>
     
     <!-- Reply Form -->

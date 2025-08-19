@@ -14,7 +14,7 @@
         <!-- Comments List -->
         <div class="comments-list mt-3">
             {% for comment in comments %}
-                {% include 'partials/comment_item.html' with comment=comment %}
+                {% include 'partials/comment_item.html' with comment=comment system_settings=system_settings %}
             {% empty %}
                 <p class="text-muted">No comments yet.</p>
             {% endfor %}

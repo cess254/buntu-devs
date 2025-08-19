@@ -40,6 +40,7 @@ urlpatterns = [
     path('profile-settings/', views.profile_settings, name='profile_settings'),
     path('settings/', views.settings_view, name='settings'),
     path('settings/ticket-config/set-active/<int:profile_id>/', views.set_active_ticket_profile, name='set_active_ticket_profile'),
+    path('settings/ticket-config/delete/<int:profile_id>/', views.delete_ticket_profile, name='delete_ticket_profile'),
     path('settings/test-smtp-connection/', views.test_smtp_connection, name='test_smtp_connection'),
     
     path('search/', views.global_search, name='global_search'),

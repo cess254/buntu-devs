@@ -1072,7 +1072,6 @@ def settings_view(request):
             if form.is_valid():
                 form.save()
                 messages.success(request, "System Settings updated successfully!")
-                # No redirect, fall through to re-render with updated data
             else:
                 messages.error(request, "Error updating System Settings. Please check the form.")
                 system_settings_form = form # Pass the invalid form back to context
@@ -1092,19 +1091,21 @@ def settings_view(request):
                     TicketConfigurationProfile.objects.exclude(id=new_profile.id).update(is_active=False)
                 new_profile.save()
                 messages.success(request, "Ticket Configuration Profile updated successfully!")
-                # Re-fetch ticket_profiles and active_ticket_profile after successful save to include the new one
-                ticket_profiles = TicketConfigurationProfile.objects.all().order_by('created_at')
-                active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
             else:
                 print("TicketConfigurationForm is NOT valid. Errors:", form.errors) # Debug print
-                messages.error(request, "Error updating Ticket Configuration Profile. Please check the form.")
-                ticket_config_form = form # Pass the invalid form back to context
+                # Check for the specific "name already exists" error on new profile creation
+                if not profile_id and 'name' in form.errors and 'Ticket configuration profile with this Name already exists.' in form.errors['name']:
+                    # This is likely an unintended re-submission of a new profile form
+                    # with an existing name. Just show a warning message.
+                    messages.warning(request, "Attempted to create a profile with an existing name. This might be an unintended form re-submission.")
+                else:
+                    messages.error(request, "Error updating Ticket Configuration Profile. Please check the form.")
+                    ticket_config_form = form # Pass the invalid form back to context
         elif form_type == 'users_authentication':
             form = UsersAuthenticationForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
                 form.save()
                 messages.success(request, "Users & Authentication Settings updated successfully!")
-                # No redirect, fall through to re-render with updated data
             else:
                 messages.error(request, "Error updating Users & Authentication Settings. Please check the form.")
                 users_auth_form = form # Pass the invalid form back to context
@@ -1119,7 +1120,6 @@ def settings_view(request):
                 else:
                     form.save()
                     messages.success(request, "Notifications & Emails Settings updated successfully!")
-                    # No redirect, fall through to re-render with updated data
             else:
                 messages.error(request, "Error updating Notifications & Emails Settings. Please check the form.")
                 notifications_emails_form = form # Pass the invalid form back to context
@@ -1128,15 +1128,17 @@ def settings_view(request):
             if form.is_valid():
                 form.save() # Use form.save() directly to persist changes
                 messages.success(request, "Ticket Comments Settings updated successfully!")
-                # No redirect, fall through to re-render with updated data
             else:
                 messages.error(request, "Error updating Ticket Comments Settings. Please check the form.")
                 ticket_comments_form = form # Pass the invalid form back to context
         elif form_type == 'integrations':
             messages.error(request, "Integrations Settings are not available.")
-            # No redirect, fall through to re-render
         else:
-            messages.error(request, "Invalid form submission.")
+                messages.error(request, "Invalid form submission.")
+    
+    # Re-fetch active_ticket_profile and ticket_profiles after any POST request to ensure UI reflects latest state
+    active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
+    ticket_profiles = TicketConfigurationProfile.objects.all().order_by('created_at') # Re-fetch all profiles
 
     # Initialize all forms for GET request or initial display (if not already set by POST)
     if 'system_settings_form' not in locals():
@@ -1173,17 +1175,33 @@ def settings_view(request):
 def set_active_ticket_profile(request, profile_id):
     if request.method == 'POST':
         try:
-            # Deactivate all other profiles
-            TicketConfigurationProfile.objects.update(is_active=False)
+            # Get the profile to be activated
+            profile_to_activate = get_object_or_404(TicketConfigurationProfile, id=profile_id)
+
+            # Deactivate all other profiles first
+            TicketConfigurationProfile.objects.exclude(id=profile_id).update(is_active=False)
             
-            # Set the selected profile as active
-            profile = get_object_or_404(TicketConfigurationProfile, id=profile_id)
-            profile.is_active = True
-            profile.save()
-            messages.success(request, f"Ticket configuration profile '{profile.name}' set as active.")
+            # Set the selected profile as active, bypassing full validation
+            profile_to_activate.is_active = True
+            profile_to_activate.save(update_fields=['is_active'])
+            
+            messages.success(request, f"Ticket configuration profile '{profile_to_activate.name}' set as active.")
         except Exception as e:
             messages.error(request, f"Error setting active profile: {e}")
-    return redirect('adminportal:settings')
+    return redirect('{}#ticket-configuration'.format(reverse('adminportal:settings')))
+
+@user_passes_test(is_admin)
+@require_POST
+def delete_ticket_profile(request, profile_id):
+    if request.method == 'POST':
+        try:
+            profile = get_object_or_404(TicketConfigurationProfile, id=profile_id)
+            profile_name = profile.name
+            profile.delete()
+            messages.success(request, f"Ticket configuration profile '{profile_name}' deleted successfully.")
+        except Exception as e:
+            messages.error(request, f"Error deleting profile: {e}")
+    return redirect('{}#ticket-configuration'.format(reverse('adminportal:settings')))
 
 @user_passes_test(is_admin)
 @require_POST

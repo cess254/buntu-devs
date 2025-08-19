@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+  console.log('settings.js script loaded and DOMContentLoaded event fired.');
   // Custom tab activation logic for settings page
   const settingsNavLinks = document.querySelectorAll('#settingsList .list-group-item-action[data-section]');
   const settingsSections = document.querySelectorAll('.settings-section');
@@ -113,6 +114,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const profileForm = document.getElementById('profileForm');
   if (profileForm) {
     profileForm.classList.add('d-none');
+    // Ensure the form is reset and profileIdInput is empty on page load
+    const ticketConfigForm = document.getElementById('ticketConfigForm');
+    const profileIdInput = document.getElementById('profileIdInput');
+    if (ticketConfigForm) {
+        ticketConfigForm.reset();
+    }
+    if (profileIdInput) {
+        profileIdInput.value = '';
+    }
   }
 
   // Simplified event listeners
@@ -139,6 +149,28 @@ document.addEventListener('DOMContentLoaded', () => {
       });
   });
 
+  // Delete Profile button functionality
+  document.querySelectorAll('.delete-profile-btn').forEach(button => {
+      button.addEventListener('click', function() {
+          console.log('Delete profile button clicked. Profile ID:', this.dataset.profileId);
+          const profileId = this.dataset.profileId;
+          const profileUrl = this.dataset.profileUrl;
+          const deleteProfileForm = document.getElementById('deleteProfileForm');
+          
+          if (deleteProfileForm) {
+              deleteProfileForm.action = profileUrl;
+              const deleteProfileModalElement = document.getElementById('deleteProfileModal');
+              console.log('settings.js: deleteProfileModalElement found:', deleteProfileModalElement); // Debugging line
+              if (deleteProfileModalElement) {
+                  const deleteModal = new bootstrap.Modal(deleteProfileModalElement);
+                  deleteModal.show();
+              } else {
+                  console.error('settings.js: deleteProfileModal element not found!');
+              }
+          }
+      });
+  });
+
   // Toggle switch functionality for Notifications & Emails
   document.querySelectorAll('.form-check-input').forEach(switchEl => {
     switchEl.addEventListener('change', function() {
@@ -158,8 +190,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
 
-  // Generic Save button functionality for all settings forms
-  document.querySelectorAll('.btn-save').forEach(saveBtn => {
+  // Generic Save button functionality for all settings forms, excluding specific ones
+  document.querySelectorAll('.btn-save:not(#saveTicketProfileBtn)').forEach(saveBtn => {
     saveBtn.addEventListener('click', function(event) {
       event.preventDefault(); // Prevent default form submission for animation
       const form = this.closest('form');
@@ -173,6 +205,41 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 500); // Short delay before actual submission
     });
   });
+
+  // Specific Save button functionality for Ticket Configuration Profile form
+  const saveTicketProfileBtn = document.getElementById('saveTicketProfileBtn');
+  const ticketConfigForm = document.getElementById('ticketConfigForm');
+
+  if (ticketConfigForm) {
+      ticketConfigForm.addEventListener('submit', function(event) {
+          // Check if the submission was triggered by a "Set Active" button
+          const submitter = event.submitter;
+          const isSetActiveButton = submitter && submitter.classList.contains('btn-success') && submitter.textContent.includes('Set Active');
+
+          // Prevent default submission unless explicitly triggered by saveTicketProfileBtn OR a "Set Active" button
+          if (!this._isExplicitlySubmitted && !isSetActiveButton) {
+              event.preventDefault();
+              console.warn('Prevented unintended submission of ticketConfigForm.');
+          }
+          this._isExplicitlySubmitted = false; // Reset flag after potential submission
+      });
+  }
+
+  if (saveTicketProfileBtn) {
+      saveTicketProfileBtn.addEventListener('click', function(event) {
+          event.preventDefault(); // Prevent default form submission for animation
+          const form = this.closest('form');
+          form._isExplicitlySubmitted = true; // Set flag to allow submission
+          const originalText = this.innerHTML;
+          this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+          this.disabled = true;
+
+          // Submit the form after a short delay to show animation
+          setTimeout(() => {
+              form.submit();
+          }, 500); // Short delay before actual submission
+      });
+  }
 
   // Generic Cancel button functionality for all settings forms
   document.querySelectorAll('.cancel-button').forEach(cancelBtn => {
