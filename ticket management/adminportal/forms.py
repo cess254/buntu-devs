@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.forms import PasswordChangeForm
 from core.models import SystemSetting, User, TicketConfigurationProfile
 from django.forms import widgets
+import pytz # Import pytz
 
 class ChangePasswordForm(PasswordChangeForm):
     old_password = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}), label="Current Password")
@@ -22,13 +23,7 @@ class SystemSettingsForm(forms.ModelForm):
             'system_name': forms.TextInput(attrs={'class': 'form-control'}),
             'system_logo': forms.FileInput(attrs={'class': 'form-control-file'}),
             'default_theme': forms.Select(attrs={'class': 'form-control'}),
-            'timezone': forms.Select(attrs={'class': 'form-control'}, choices=[
-                ('UTC', 'UTC'),
-                ('America/New_York', 'America/New_York'),
-                ('Europe/London', 'Europe/London'),
-                ('Asia/Tokyo', 'Asia/Tokyo'),
-                ('Africa/Nairobi', 'Africa/Nairobi'),
-            ]),
+            'timezone': forms.Select(attrs={'class': 'form-control'}, choices=[(tz, tz) for tz in pytz.all_timezones]), # Use dynamic choices directly
             'date_format': forms.Select(attrs={'class': 'form-control'}, choices=SystemSetting.DATE_FORMAT_CHOICES),
             'maintenance_mode': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }

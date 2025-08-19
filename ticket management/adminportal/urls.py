@@ -20,6 +20,7 @@ urlpatterns = [
     
     path('tickets/', views.tickets_view, name='tickets'),
     path('tickets/review/<int:ticket_id>/', views.review_ticket, name='review_ticket'),
+    path('tickets/view/<int:ticket_id>/', views.view_ticket, name='view_ticket'),
     path('tickets/delete/', views.delete_ticket, name='delete_ticket'),
     path('tickets/create/', views.create_ticket, name='create_ticket'),
     path('tickets/approve/<int:ticket_id>/', views.approve_ticket, name='approve_ticket'),
@@ -48,9 +49,6 @@ urlpatterns = [
     path('search-results/', views.global_search_results_view, name='global_search_results'),
     path('notifications/', views.notifications_view, name='notifications'),
     path('messages/', views.messages_view, name='messages'),
-    path('emails/', views.emails_view, name='emails'),
-    path('emails/compose/', views.compose_email_view, name='compose_email'),
-    path('emails/reply/<str:message_id>/', views.reply_email_view, name='reply_email'),
     path('mark_all_notifications_read/', views.mark_all_notifications_read, name='mark_all_notifications_read'),
     path('mark_all_messages_read/', views.mark_all_messages_read, name='mark_all_messages_read'),
     path('delete_all_notifications/', views.delete_all_notifications, name='delete_all_notifications'),

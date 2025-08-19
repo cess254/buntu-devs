@@ -189,22 +189,7 @@
       <tr class="clickable-row">
         <td><input type="checkbox" class="ticket-checkbox" value="{{ ticket.id }}"></td>
         <td>
-          <a href="#" class="ticket-id-text view-ticket text-decoration-none fw-bold"
-            data-bs-toggle="modal"
-            data-bs-target="#viewTicketModal"
-            data-id="{{ ticket.id }}"
-            data-title="{{ ticket.title }}"
-            data-description="{{ ticket.description }}"
-            data-creator="{{ ticket.creator.username }}"
-            data-client="{{ ticket.client.name }}"
-            data-technician="{{ ticket.technician.username|default:'Unassigned' }}"
-            data-priority="{{ ticket.priority }}"
-            data-deadline="{{ ticket.deadline|date:'Y-m-d H:i' }}"
-            data-status="{{ ticket.status }}"
-            data-created="{{ ticket.created_at|date:'Y-m-d H:i' }}"
-            data-issue-description="{{ ticket.issue_description|default:'' }}"
-            data-solution="{{ ticket.solution|default:'' }}"
-            data-signoff-attachment="{{ ticket.signoff_attachment|default:'' }}">
+          <a href="{% url 'adminportal:view_ticket' ticket.id %}" class="ticket-id-text text-decoration-none fw-bold">
             {{ ticket.id }}
           </a>
         </td>
@@ -583,93 +568,6 @@
 
 
 
-<!-- View Ticket Modal -->
-<div class="modal fade" id="viewTicketModal" tabindex="-1" aria-labelledby="viewTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Ticket Details</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <!-- Basic Information -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Basic Information</h6>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Title</label>
-                <div id="view-title" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Status</label>
-                <div id="view-status" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- People -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">People</h6>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Client</label>
-                <div id="view-client" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="mb-1">
-                <label class="form-label text-muted">Creator</label>
-                <div id="view-creator" class="fw-medium text-dark"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Time Information -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Time Information</h6>
-          <div class="mb-1">
-            <label class="form-label text-muted">Deadline</label>
-            <div id="view-deadline" class="fw-medium text-dark"></div>
-          </div>
-        </div>
-
-        <!-- Description -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Description</h6>
-          <div id="view-description" class="fw-medium text-dark"></div>
-        </div>
-
-        <!-- Employee Submission Details -->
-        <div class="mb-4">
-          <h6 class="mb-3 text-primary">Employee Submission Details</h6>
-          <div class="row g-3">
-            <div class="col-md-12">
-              <label class="form-label text-muted">Issue Description</label>
-              <div id="view-issue-description" class="fw-medium text-dark"></div>
-            </div>
-            <div class="col-md-12">
-              <label class="form-label text-muted">Solution</label>
-              <div id="view-solution" class="fw-medium text-dark"></div>
-            </div>
-            <div class="col-md-12">
-              <label class="form-label text-muted">Sign-off Attachment</label>
-              <div id="view-signoff-attachment" class="fw-medium text-dark"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-      </div>
-    </div>
-  </div>
-</div>
 
 
 

@@ -21,16 +21,6 @@ from django.utils.http import urlsafe_base64_encode # For encoding user ID
 from django.urls import reverse # For generating URLs
 from django.conf import settings # For accessing SITE_URL or similar setting
 
-# Gmail API imports
-import os
-import base64
-from email.mime.text import MIMEText
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import Flow
-from google.auth.transport.requests import Request
-from googleapiclient.discovery import build
-from googleapiclient.errors import HttpError
-from allauth.socialaccount.models import SocialAccount, SocialToken
 from django.urls import reverse_lazy
 
 
@@ -627,6 +617,24 @@ def review_ticket(request, ticket_id):
     }
     return render(request, 'adminportal/review_ticket.html', context)
 
+@user_passes_test(is_admin)
+def view_ticket(request, ticket_id):
+    ticket = get_object_or_404(Ticket, id=ticket_id)
+    users = User.objects.all()
+    system_settings = SystemSetting.objects.get_or_create(pk=1)[0]
+    
+    comments = ticket.comments.all().order_by('-is_pinned', '-created_at')
+
+    context = {
+        'ticket': ticket,
+        'comments': comments,
+        'users': users,
+        'system_settings': system_settings,
+        'current_user_role': request.user.role,
+        'show_approval_buttons': False, # Explicitly set to False for this view
+    }
+    return render(request, 'adminportal/view_ticket.html', context)
+
 @require_POST
 def approve_ticket(request, ticket_id):
     ticket = get_object_or_404(Ticket, id=ticket_id)
@@ -1069,7 +1077,9 @@ def settings_view(request):
         if form_type == 'system_settings':
             form = SystemSettingsForm(request.POST, request.FILES, instance=system_settings_instance)
             if form.is_valid():
-                form.save()
+                system_setting = form.save()
+                # Activate the selected timezone immediately after saving
+                timezone.activate(system_setting.timezone)
                 messages.success(request, "System Settings updated successfully!")
             else:
                 messages.error(request, "Error updating System Settings. Please check the form.")
@@ -1263,215 +1273,6 @@ def messages_view(request):
         'received_messages': received_messages,
         'all_messages': all_messages,
     })
-
-SCOPES = [
-    'https://www.googleapis.com/auth/gmail.readonly',
-    'https://www.googleapis.com/auth/gmail.compose',
-    'https://www.googleapis.com/auth/userinfo.email',
-    'https://www.googleapis.com/auth/userinfo.profile',
-]
-
-def get_gmail_service(request):
-    social_account = SocialAccount.objects.filter(user=request.user, provider='google').first()
-    if not social_account:
-        messages.error(request, "Please connect your Google account to access Gmail.")
-        return None, "no_social_account"
-
-    social_token = SocialToken.objects.filter(account=social_account).first()
-    if not social_token:
-        messages.error(request, "No Google token found. Please reconnect your Google account.")
-        return None, "no_social_token"
-
-    creds = Credentials(
-        token=social_token.token,
-        refresh_token=social_token.token_secret, # allauth stores refresh token in token_secret
-        token_uri='https://oauth2.googleapis.com/token',
-        client_id=settings.SOCIALACCOUNT_PROVIDERS['google']['APP']['client_id'],
-        client_secret=settings.SOCIALACCOUNT_PROVIDERS['google']['APP']['secret'],
-        scopes=SCOPES
-    )
-
-    # Refresh token if expired
-    if not creds.valid:
-        if creds.refresh_token:
-            try:
-                creds.refresh(Request())
-                social_token.token = creds.token
-                social_token.token_secret = creds.refresh_token # Update refresh token if it changed
-                social_token.save()
-            except Exception as e:
-                messages.error(request, f"Failed to refresh Google token: {e}. Please reconnect your Google account.")
-                return None, "refresh_failed"
-        else:
-            messages.error(request, "Google token expired and no refresh token available. Please reconnect your Google account.")
-            return None, "no_refresh_token"
-
-    try:
-        service = build('gmail', 'v1', credentials=creds)
-        return service, "success"
-    except Exception as e:
-        messages.error(request, f"Failed to build Gmail service: {e}")
-        return None, "service_build_failed"
-
-@user_passes_test(is_admin)
-@login_required
-def emails_view(request):
-    service, status = get_gmail_service(request)
-
-    if status != "success":
-        # Redirect to Google social login if not connected or token issues
-        # The 'process=connect' parameter is important for allauth to link existing accounts
-        return redirect(reverse_lazy('google_login') + '?process=connect')
-
-    try:
-        # Fetch latest 10 messages from inbox
-        results = service.users().messages().list(userId='me', labelIds=['INBOX'], maxResults=10).execute()
-        messages_data = results.get('messages', [])
-        
-        emails = []
-        for msg in messages_data:
-            msg_detail = service.users().messages().get(userId='me', id=msg['id'], format='full').execute()
-            headers = msg_detail['payload']['headers']
-            
-            subject = next((h['value'] for h in headers if h['name'] == 'Subject'), 'No Subject')
-            sender = next((h['value'] for h in headers if h['name'] == 'From'), 'Unknown Sender')
-            date = next((h['value'] for h in headers if h['name'] == 'Date'), 'No Date')
-
-            # Try to get snippet or body
-            snippet = msg_detail.get('snippet', '')
-            
-            emails.append({
-                'id': msg['id'],
-                'subject': subject,
-                'sender': sender,
-                'timestamp': date,
-                'snippet': snippet,
-            })
-        
-        return render(request, 'adminportal/emails.html', {'emails': emails})
-
-    except HttpError as error:
-        messages.error(request, f"An error occurred while fetching emails: {error}")
-        # If it's an authorization error, prompt to reconnect
-        if error.resp.status == 401:
-            messages.error(request, "Authorization error. Please reconnect your Google account.")
-            return redirect(reverse_lazy('google_login') + '?process=connect')
-        return render(request, 'adminportal/emails.html', {'emails': [], 'error': str(error)})
-    except Exception as e:
-        messages.error(request, f"An unexpected error occurred: {e}")
-        return render(request, 'adminportal/emails.html', {'emails': [], 'error': str(e)})
-
-@user_passes_test(is_admin)
-@login_required
-def compose_email_view(request):
-    if request.method == 'POST':
-        to = request.POST.get('to')
-        subject = request.POST.get('subject')
-        body = request.POST.get('body')
-
-        if not all([to, subject, body]):
-            messages.error(request, "All fields (To, Subject, Body) are required.")
-            return redirect('adminportal:emails') # Or render compose form with errors
-
-        service, status = get_gmail_service(request)
-        if status != "success":
-            return redirect(reverse_lazy('google_login') + '?process=connect')
-
-        try:
-            message = MIMEText(body)
-            message['to'] = to
-            message['from'] = request.user.email # Or the Gmail account's email
-            message['subject'] = subject
-            
-            raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode()
-            
-            send_message = service.users().messages().send(
-                userId='me', 
-                body={'raw': raw_message}
-            ).execute()
-            
-            messages.success(request, "Email sent successfully!")
-            return redirect('adminportal:emails')
-        except HttpError as error:
-            messages.error(request, f"An error occurred while sending email: {error}")
-            if error.resp.status == 401:
-                messages.error(request, "Authorization error. Please reconnect your Google account.")
-                return redirect(reverse_lazy('google_login') + '?process=connect')
-            return redirect('adminportal:emails')
-        except Exception as e:
-            messages.error(request, f"An unexpected error occurred while composing email: {e}")
-            return redirect('adminportal:emails')
-    
-    # For GET request, render the compose form
-    return render(request, 'adminportal/compose_email.html')
-
-@user_passes_test(is_admin)
-@login_required
-def reply_email_view(request, message_id):
-    service, status = get_gmail_service(request)
-    if status != "success":
-        return redirect(reverse_lazy('google_login') + '?process=connect')
-
-    original_message = None
-    try:
-        original_message = service.users().messages().get(userId='me', id=message_id, format='full').execute()
-    except HttpError as error:
-        messages.error(request, f"Error fetching original message: {error}")
-        return redirect('adminportal:emails')
-
-    if request.method == 'POST':
-        body = request.POST.get('body')
-        if not body:
-            messages.error(request, "Reply body cannot be empty.")
-            return redirect('adminportal:emails') # Or render reply form with errors
-
-        try:
-            headers = original_message['payload']['headers']
-            
-            # Extract necessary headers for reply
-            to_email = next((h['value'] for h in headers if h['name'] == 'From'), '')
-            subject = next((h['value'] for h in headers if h['name'] == 'Subject'), 'No Subject')
-            message_id_header = next((h['value'] for h in headers if h['name'] == 'Message-ID'), '')
-            references_header = next((h['value'] for h in headers if h['name'] == 'References'), '')
-
-            # Prepend 'Re:' to subject if not already present
-            if not subject.lower().startswith('re:'):
-                subject = 'Re: ' + subject
-
-            message = MIMEText(body)
-            message['to'] = to_email
-            message['from'] = request.user.email # Or the Gmail account's email
-            message['subject'] = subject
-            message['In-Reply-To'] = message_id_header
-            message['References'] = f"{references_header} {message_id_header}".strip()
-            
-            raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode()
-            
-            send_message = service.users().messages().send(
-                userId='me', 
-                body={'raw': raw_message}
-            ).execute()
-            
-            messages.success(request, "Reply sent successfully!")
-            return redirect('adminportal:emails')
-        except HttpError as error:
-            messages.error(request, f"An error occurred while sending reply: {error}")
-            if error.resp.status == 401:
-                messages.error(request, "Authorization error. Please reconnect your Google account.")
-                return redirect(reverse_lazy('google_login') + '?process=connect')
-            return redirect('adminportal:emails')
-        except Exception as e:
-            messages.error(request, f"An unexpected error occurred while replying: {e}")
-            return redirect('adminportal:emails')
-    
-    # For GET request, render the reply form with original message details
-    context = {
-        'message_id': message_id,
-        'original_message': original_message,
-        'original_subject': next((h['value'] for h in original_message['payload']['headers'] if h['name'] == 'Subject'), 'No Subject'),
-        'original_sender': next((h['value'] for h in original_message['payload']['headers'] if h['name'] == 'From'), 'Unknown Sender'),
-    }
-    return render(request, 'adminportal/reply_email.html', context)
 
 @user_passes_test(is_admin)
 @require_POST
@@ -1753,7 +1554,610 @@ def add_comment_ajax(request):
                 Notification.objects.create(
                     user=mentioned_user,
                     content=f"You were mentioned in a comment on ticket #{ticket.id}: '{ticket.title}' by {request.user.username}.",
-                    url=reverse('adminportal:review_ticket', args=[ticket.id])
+                    url=reverse('adminportal:view_ticket', args=[ticket.id]) # Changed to view_ticket
+                )
+
+            messages.success(request, "Comment added successfully!")
+            return JsonResponse({'success': True})
+        except Exception as e:
+            messages.error(request, f"An error occurred: {str(e)}")
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+
+
+
+@user_passes_test(is_admin)
+@require_POST
+def toggle_pin_comment_ajax(request):
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        try:
+            data = json.loads(request.body)
+            comment_id = data.get('comment_id')
+            is_pinned = data.get('is_pinned') # This will be a boolean
+
+            comment = get_object_or_404(Comment, id=comment_id)
+            comment.is_pinned = is_pinned
+            comment.save()
+
+            # Re-fetch comments for the ticket with the correct ordering
+            ticket = comment.ticket
+            comments = ticket.comments.all().order_by('-is_pinned', '-created_at')
+            system_settings = SystemSetting.objects.get_or_create(pk=1)[0]
+
+            # Render the updated comments partial
+            updated_comments_html = render_to_string(
+                'partials/comments.html',
+                {
+                    'ticket_id': ticket.id,
+                    'comments': comments,
+                    'system_settings': system_settings,
+                    'request': request # Pass request to context for template logic (e.g., request.user)
+                },
+                request=request # Important for context processors and request-dependent template tags
+            )
+            
+            messages.success(request, f"Comment {'pinned' if is_pinned else 'unpinned'} successfully!")
+            return JsonResponse({'success': True, 'updated_comments_html': updated_comments_html})
+
+        except json.JSONDecodeError:
+            messages.error(request, "Invalid JSON format.")
+            return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+        except Comment.DoesNotExist:
+            messages.error(request, "Comment not found.")
+            return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
+        except Exception as e:
+            messages.error(request, f"An error occurred: {str(e)}")
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    messages.error(request, "Invalid request method or not an AJAX request.")
+    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
+
+@user_passes_test(is_admin)
+@require_POST
+def toggle_bookmark_comment(request, comment_id):
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        try:
+            comment = get_object_or_404(Comment, id=comment_id)
+            user = request.user
+
+            if user in comment.bookmarked_by.all():
+                comment.bookmarked_by.remove(user)
+                bookmarked = False
+            else:
+                comment.bookmarked_by.add(user)
+                bookmarked = True
+            
+            return JsonResponse({'success': True, 'bookmarked': bookmarked})
+
+        except Comment.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
+
+@user_passes_test(is_admin)
+@require_POST
+def toggle_like_comment(request, comment_id):
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        try:
+            comment = get_object_or_404(Comment, id=comment_id)
+            user = request.user
+
+            if user in comment.likes.all():
+                comment.likes.remove(user)
+                liked = False
+            else:
+                comment.likes.add(user)
+                liked = True
+            
+            return JsonResponse({'success': True, 'liked': liked, 'likes_count': comment.likes.count()})
+
+        except Comment.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_delete_comments(request):
+    """
+    Handle bulk deletion of selected comments.
+    Expects a list of comment IDs in the request body as JSON.
+    """
+    try:
+        data = json.loads(request.body)
+        comment_ids = data.get('comment_ids', [])
+
+        if not comment_ids:
+            return JsonResponse({'success': False, 'message': 'No comments selected for deletion.'}, status=400)
+        
+        valid_ids = []
+        for comment_id in comment_ids:
+            try:
+                valid_ids.append(int(comment_id))
+            except ValueError:
+                print(f"Warning: Invalid comment ID format encountered: {comment_id}")
+                continue
+        
+        if not valid_ids:
+            return JsonResponse({'success': False, 'message': 'Invalid comment IDs provided.'}, status=400)
+        
+        comments_to_delete = Comment.objects.filter(id__in=valid_ids)
+        deleted_count = comments_to_delete.count()
+        
+        if deleted_count == 0:
+            return JsonResponse({'success': False, 'message': 'No valid comments found to delete.'}, status=404)
+        else:
+            comments_to_delete.delete()
+            return JsonResponse({'success': True, 'message': f'Successfully deleted {deleted_count} comment(s).'})
+            
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'An error occurred while deleting comments: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_make_comments_visible(request):
+    """
+    Handle bulk making selected comments visible.
+    Expects a list of comment IDs in the request body as JSON.
+    """
+    try:
+        data = json.loads(request.body)
+        comment_ids = data.get('comment_ids', [])
+
+        if not comment_ids:
+            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
+        
+        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_public=True)
+        return JsonResponse({'success': True, 'message': f'Successfully made {updated_count} comment(s) visible.'})
+            
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_make_comments_hidden(request):
+    """
+    Handle bulk making selected comments hidden.
+    Expects a list of comment IDs in the request body as JSON.
+    """
+    try:
+        data = json.loads(request.body)
+        comment_ids = data.get('comment_ids', [])
+
+        if not comment_ids:
+            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
+        
+        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_public=False)
+        return JsonResponse({'success': True, 'message': f'Successfully made {updated_count} comment(s) hidden.'})
+            
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_pin_comments(request):
+    """
+    Handle bulk pinning of selected comments.
+    Expects a list of comment IDs in the request body as JSON.
+    """
+    try:
+        data = json.loads(request.body)
+        comment_ids = data.get('comment_ids', [])
+
+        if not comment_ids:
+            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
+        
+        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_pinned=True)
+        return JsonResponse({'success': True, 'message': f'Successfully pinned {updated_count} comment(s).'})
+            
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def bulk_unpin_comments(request):
+    """
+    Handle bulk unpinning of selected comments.
+    Expects a list of comment IDs in the request body as JSON.
+    """
+    try:
+        data = json.loads(request.body)
+        comment_ids = data.get('comment_ids', [])
+
+        if not comment_ids:
+            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
+        
+        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_pinned=False)
+        return JsonResponse({'success': True, 'message': f'Successfully unpinned {updated_count} comment(s).'})
+            
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+
+def get_users_json(request):
+    query = request.GET.get('q', '').strip()
+    users = User.objects.all()
+    if query:
+        users = users.filter(Q(username__icontains=query) | Q(email__icontains=query))
+    return JsonResponse(list(users.values('id', 'username', 'role')), safe=False)
+
+@login_required
+def get_mentionable_users_json(request):
+    query = request.GET.get('q', '').strip()
+    ticket_id = request.GET.get('ticket_id') # Optional: for client-specific mentions
+    
+    system_settings = SystemSetting.objects.get_or_create(pk=1)[0]
+    # Ensure the system settings are fresh from the database
+    system_settings.refresh_from_db() 
+    mentionable_users_queryset = User.objects.none() # Start with an empty queryset
+
+    current_user_role = request.user.role
+
+    if current_user_role == 'admin':
+        if system_settings.mention_clients:
+            # Admins can mention clients (who are also Users with role 'client')
+            mentionable_users_queryset |= User.objects.filter(role='client')
+        if system_settings.mention_employees:
+            mentionable_users_queryset |= User.objects.filter(role='employee')
+        if system_settings.mention_admins:
+            mentionable_users_queryset |= User.objects.filter(role='admin')
+    elif current_user_role == 'employee':
+        if system_settings.mention_employees:
+            # Employees can mention other employees
+            mentionable_users_queryset |= User.objects.filter(role='employee')
+        if system_settings.mention_admins:
+            # Employees can mention admins
+            mentionable_users_queryset |= User.objects.filter(role='admin')
+    elif current_user_role == 'client':
+        if system_settings.mention_employees and ticket_id:
+            try:
+                ticket = Ticket.objects.get(id=ticket_id)
+                if ticket.technician:
+                    # Clients can only mention the assigned technician for that ticket
+                    mentionable_users_queryset |= User.objects.filter(id=ticket.technician.id)
+            except Ticket.DoesNotExist:
+                pass # No technician to mention if ticket doesn't exist or no technician assigned
+
+    # Apply search query to the combined queryset
+    if query:
+        mentionable_users_queryset = mentionable_users_queryset.filter(
+            Q(username__icontains=query) | Q(email__icontains=query)
+        )
+    
+    # Ensure unique users and exclude the current user from suggestions
+    mentionable_users_queryset = mentionable_users_queryset.distinct().exclude(id=request.user.id)
+
+    # Format the results
+    results = list(mentionable_users_queryset.values('id', 'username', 'role'))
+    return JsonResponse(results, safe=False)
+
+@user_passes_test(is_admin)
+def comment_search_suggestions(request):
+    query = request.GET.get('q', '').strip()
+    suggestions = []
+    if query:
+        # Search for comments where content, ticket title, or user username contains the query
+        comments = Comment.objects.filter(
+            Q(content__istartswith=query) |
+            Q(ticket__title__istartswith=query) |
+            Q(user__username__istartswith=query)
+        ).values_list('content', flat=True).distinct()[:10] # Limit to 10 suggestions
+        
+        # Add ticket titles and usernames as suggestions if they match
+        ticket_titles = Ticket.objects.filter(title__istartswith=query).values_list('title', flat=True).distinct()[:5]
+        user_usernames = User.objects.filter(username__istartswith=query).values_list('username', flat=True).distinct()[:5]
+
+        suggestions = list(comments) + list(ticket_titles) + list(user_usernames)
+        suggestions = sorted(list(set(suggestions)), key=lambda x: x.lower()) # Remove duplicates and sort
+
+    return JsonResponse({'suggestions': suggestions})
+
+@user_passes_test(is_admin)
+@require_POST
+def share_comment(request, comment_id):
+    comment = get_object_or_404(Comment, id=comment_id)
+    share_with = request.POST.get('share_with')
+    # Here you would add the logic to handle the sharing of the comment
+    # For example, you could create a notification for the mentioned user
+    messages.success(request, f"Comment shared with {share_with}.")
+    return redirect('adminportal:review_ticket', ticket_id=comment.ticket.id)
+
+@user_passes_test(is_admin)
+@require_POST
+def mark_all_notifications_read(request):
+    Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+    return redirect('adminportal:notifications')
+
+@user_passes_test(is_admin)
+@require_POST
+def mark_all_messages_read(request):
+    from core.models import MessageThread, Message
+    threads = MessageThread.objects.filter(participants=request.user)
+    Message.objects.filter(thread__in=threads, is_read=False).update(is_read=True)
+    return redirect('adminportal:messages')
+
+@user_passes_test(is_admin)
+@require_POST
+def delete_all_notifications(request):
+    Notification.objects.filter(user=request.user).delete()
+    return redirect('adminportal:notifications')
+
+@user_passes_test(is_admin)
+@require_POST
+def delete_selected_messages(request):
+    from core.models import Message
+    ids = request.POST.getlist('selected_messages')
+    if ids:
+        Message.objects.filter(id__in=ids).delete()
+    return redirect('adminportal:messages')
+
+@user_passes_test(is_admin)
+def compose_message(request):
+    from core.models import MessageThread, Message
+    if request.method == 'POST':
+        recipient_id = request.POST.get('recipient')
+        content = request.POST.get('content')
+        if recipient_id and content:
+            from django.contrib.auth import get_user_model
+            User = get_user_model()
+            recipient = User.objects.get(id=recipient_id)
+            thread, created = MessageThread.objects.get_or_create()
+            thread.participants.add(request.user, recipient)
+            Message.objects.create(thread=thread, sender=request.user, content=content)
+            return redirect('adminportal:messages')
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    employees = User.objects.filter(role='employee').exclude(id=request.user.id)
+    return render(request, 'adminportal/compose_message.html', {'employees': employees})
+
+@user_passes_test(is_admin)
+def message_thread(request, thread_id):
+    from core.models import MessageThread, Message
+    thread = MessageThread.objects.get(id=thread_id)
+    messages = Message.objects.filter(thread=thread).order_by('created_at')
+    participants = thread.participants.exclude(id=request.user.id)
+    if request.method == 'POST':
+        content = request.POST.get('content')
+        if content:
+            Message.objects.create(thread=thread, sender=request.user, content=content)
+            return redirect('adminportal:message_thread', thread_id=thread.id)
+    if request.GET.get('modal') == '1':
+        from django.template.loader import render_to_string
+        html = render_to_string('adminportal/message_thread_modal.html', {
+            'thread': thread,
+            'messages': messages,
+            'participants': participants,
+            'request': request,
+        })
+        from django.http import HttpResponse
+        return HttpResponse(html)
+    return render(request, 'adminportal/message_thread.html', {
+        'thread': thread,
+        'messages': messages,
+        'participants': participants,
+    })
+
+@user_passes_test(is_admin)
+@require_POST
+def mark_notification_read(request, notification_id):
+    from core.models import Notification
+    notif = Notification.objects.get(id=notification_id, user=request.user)
+    notif.is_read = True
+    notif.save()
+    return redirect('adminportal:notifications')
+
+@user_passes_test(is_admin)
+@require_POST
+def delete_notification(request, notification_id):
+    from core.models import Notification
+    notif = Notification.objects.get(id=notification_id, user=request.user)
+    notif.delete()
+    return redirect('adminportal:notifications')
+
+
+from django.utils.dateparse import parse_date
+
+@user_passes_test(is_admin)
+def comments_view(request):
+    query = request.GET.get('q', '').strip()
+    per_page = request.GET.get('per_page', 10)
+    
+    # Get filter parameters
+    filter_author = request.GET.get('author', '').strip()
+    filter_ticket_id = request.GET.get('ticket_id', '').strip()
+    filter_start_date_str = request.GET.get('start_date', '').strip()
+    filter_end_date_str = request.GET.get('end_date', '').strip()
+    filter_status = request.GET.get('status', '').strip() # 'visible' or 'hidden'
+
+    all_comments_list = Comment.objects.select_related('ticket', 'user', 'parent_comment').annotate(
+        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
+        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
+    ).order_by('-created_at')
+    
+    # Apply search query
+    if query:
+        all_comments_list = all_comments_list.filter(
+            Q(content__icontains=query) |
+            Q(ticket__title__icontains=query) |
+            Q(user__username__icontains=query)
+        )
+    
+    # Apply new filters
+    if filter_author:
+        all_comments_list = all_comments_list.filter(user__username__icontains=filter_author)
+    
+    if filter_ticket_id:
+        try:
+            ticket_id_int = int(filter_ticket_id)
+            all_comments_list = all_comments_list.filter(ticket__id=ticket_id_int)
+        except ValueError:
+            # Handle invalid ticket ID gracefully, e.g., return empty queryset or show error
+            all_comments_list = all_comments_list.none() # No comments if ticket_id is invalid
+
+    if filter_start_date_str:
+        filter_start_date = parse_date(filter_start_date_str)
+        if filter_start_date:
+            all_comments_list = all_comments_list.filter(created_at__date__gte=filter_start_date)
+    
+    if filter_end_date_str:
+        filter_end_date = parse_date(filter_end_date_str)
+        if filter_end_date:
+            all_comments_list = all_comments_list.filter(created_at__date__lte=filter_end_date)
+
+    if filter_status:
+        if filter_status == 'visible':
+            all_comments_list = all_comments_list.filter(is_public=True)
+        elif filter_status == 'hidden':
+            all_comments_list = all_comments_list.filter(is_public=False)
+
+    # Re-fetch counts after applying all filters to all_comments_list
+    # Note: Bookmarked, Liked, Pinned counts should reflect the *filtered* all_comments_list
+    # if the intention is for filters to apply across all tabs.
+    # If they should be independent, then apply filters to each list separately.
+    # For now, assuming filters apply to the 'All Comments' tab, and other tabs are distinct.
+    # If the user wants filters to apply to all tabs, we'd need to apply the filters to each list.
+    
+    # For simplicity, let's assume the filters primarily affect the 'All Comments' tab,
+    # and the counts for other tabs remain based on their specific criteria.
+    # If the user wants filters to apply to all tabs, the logic below needs to be duplicated for each list.
+    
+    # For now, let's apply the search query to all lists, but the new filters only to all_comments_list
+    bookmarked_comments_list = Comment.objects.filter(bookmarked_by=request.user).select_related('ticket', 'user', 'parent_comment').annotate(
+        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
+        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
+    ).order_by('-created_at')
+    liked_comments_list = Comment.objects.filter(likes=request.user).select_related('ticket', 'user', 'parent_comment').annotate(
+        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
+        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
+    ).order_by('-created_at')
+    pinned_comments_list = Comment.objects.filter(is_pinned=True).select_related('ticket', 'user', 'parent_comment').annotate(
+        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
+        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
+    ).order_by('-created_at')
+
+    if query:
+        bookmarked_comments_list = bookmarked_comments_list.filter(
+            Q(content__icontains=query) | Q(ticket__title__icontains=query) | Q(user__username__icontains=query)
+        )
+        liked_comments_list = liked_comments_list.filter(
+            Q(content__icontains=query) | Q(ticket__title__icontains=query) | Q(user__username__icontains=query)
+        )
+        pinned_comments_list = pinned_comments_list.filter(
+            Q(content__icontains=query) | Q(ticket__title__icontains=query) | Q(user__username__icontains=query)
+        )
+
+    all_comments_paginator = Paginator(all_comments_list, per_page)
+    bookmarked_comments_paginator = Paginator(bookmarked_comments_list, per_page)
+    liked_comments_paginator = Paginator(liked_comments_list, per_page)
+    pinned_comments_paginator = Paginator(pinned_comments_list, per_page)
+
+    page = request.GET.get('page', 1)
+    tab = request.GET.get('tab', 'all-comments') # Get current tab to paginate correctly
+
+    try:
+        if tab == 'all-comments':
+            comments = all_comments_paginator.page(page)
+        elif tab == 'bookmarks':
+            comments = bookmarked_comments_paginator.page(page)
+        elif tab == 'liked':
+            comments = liked_comments_paginator.page(page)
+        elif tab == 'pinned':
+            comments = pinned_comments_paginator.page(page)
+        else:
+            comments = all_comments_paginator.page(page) # Default to all comments
+    except PageNotAnInteger:
+        comments = all_comments_paginator.page(1)
+    except EmptyPage:
+        comments = all_comments_paginator.page(all_comments_paginator.num_pages)
+
+    context = {
+        'comments': comments, # This will be the paginated object for the active tab
+        'all_comments_count': all_comments_list.count(),
+        'bookmarked_comments_count': bookmarked_comments_list.count(),
+        'liked_comments_count': liked_comments_list.count(),
+        'pinned_comments_count': pinned_comments_list.count(),
+        'search_query': query,
+        'per_page': int(per_page),
+        'current_tab': tab, # Pass current tab to template for active state
+        'filter_author': filter_author,
+        'filter_ticket_id': filter_ticket_id,
+        'filter_start_date': filter_start_date_str,
+        'filter_end_date': filter_end_date_str,
+        'filter_status': filter_status,
+    }
+    return render(request, 'adminportal/comments.html', context)
+
+@user_passes_test(is_admin)
+@require_POST
+def add_comment_ajax(request):
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        try:
+            data = json.loads(request.body)
+            ticket_id = data.get('ticket_id')
+            content = data.get('content')
+            parent_comment_id = data.get('parent_comment_id')
+            is_public = data.get('is_public', True) # Get is_public from frontend, default to True
+
+            if not all([ticket_id, content]):
+                return JsonResponse({'success': False, 'message': 'Missing ticket ID or comment content.'}, status=400)
+
+            ticket = get_object_or_404(Ticket, id=ticket_id)
+            parent_comment = None
+            if parent_comment_id:
+                parent_comment = get_object_or_404(Comment, id=parent_comment_id)
+
+            comment = Comment(
+                ticket=ticket,
+                content=content,
+                parent_comment=parent_comment,
+                user=request.user # Assign the current user as the comment creator
+            )
+            comment.save()
+
+            # Process mentions
+            mentioned_users = []
+            # Regex to find @[user_id:username] pattern
+            mention_pattern = r'@\[(\d+):([^\]]+)\]'
+            
+            # Find all mentions in the content
+            import re
+            for match in re.finditer(mention_pattern, content):
+                user_id = match.group(1)
+                username = match.group(2)
+                try:
+                    mentioned_user = User.objects.get(id=user_id, username=username)
+                    mentioned_users.append(mentioned_user)
+                    # Replace the @[user_id:username] with @username for display
+                    content = content.replace(match.group(0), f"@{username}")
+                except User.DoesNotExist:
+                    # If user not found, just keep the original text or log it
+                    pass
+            
+            # Update comment content with display-friendly mentions
+            comment.content = content
+            comment.save()
+
+            # Create notifications for mentioned users
+            for mentioned_user in mentioned_users:
+                Notification.objects.create(
+                    user=mentioned_user,
+                    content=f"You were mentioned in a comment on ticket #{ticket.id}: '{ticket.title}' by {request.user.username}.",
+                    url=reverse('adminportal:view_ticket', args=[ticket.id]) # Changed to view_ticket
                 )
 
             messages.success(request, "Comment added successfully!")

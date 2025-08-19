@@ -149,17 +149,23 @@ def toggle_pin(request, comment_id):
     comment.is_pinned = not comment.is_pinned
     comment.save()
 
-    # Get all comments for the ticket, which will now be ordered by the Comment model's Meta class
-    comments = Comment.objects.filter(ticket=comment.ticket, parent_comment__isnull=True)
+    # Get all comments for the ticket, ordered by the Comment model's Meta class
+    # The Comment model's Meta class should handle ordering (pinned first, then by creation date)
+    comments = Comment.objects.filter(ticket=comment.ticket).prefetch_related('bookmarked_by', 'likes')
+    
+    # Get system settings for rendering comment items
+    system_settings = SystemSetting.objects.first()
 
-    # Render the updated comments partial
-    updated_comments_html = render_to_string(
-        'partials/comments.html',
-        {'comments': comments, 'ticket': comment.ticket}, # Pass ticket for context if needed in template
-        request=request
-    )
+    # Render each comment item individually
+    updated_comment_items_html = []
+    for c in comments:
+        updated_comment_items_html.append(render_to_string(
+            'partials/comment_item.html',
+            {'comment': c, 'system_settings': system_settings, 'request': request},
+            request=request
+        ))
 
-    return JsonResponse({'is_pinned': comment.is_pinned, 'updated_comments_html': updated_comments_html})
+    return JsonResponse({'is_pinned': comment.is_pinned, 'updated_comment_items_html': updated_comment_items_html})
 
 
 @login_required
@@ -175,3 +181,28 @@ def toggle_like(request, comment_id):
         liked = True
 
     return JsonResponse({'liked': liked, 'likes_count': comment.likes.count()})
+
+
+@login_required
+def get_all_comments_for_ticket(request, comment_id): # comment_id is not strictly needed but kept for URL consistency
+    ticket_id = request.GET.get('ticket_id')
+    if not ticket_id:
+        return JsonResponse({'error': 'Ticket ID is required.'}, status=400)
+
+    try:
+        ticket = Ticket.objects.get(id=ticket_id)
+    except Ticket.DoesNotExist:
+        return JsonResponse({'error': 'Ticket not found.'}, status=404)
+
+    comments = Comment.objects.filter(ticket=ticket).prefetch_related('bookmarked_by', 'likes')
+    system_settings = SystemSetting.objects.first()
+
+    updated_comment_items_html = []
+    for c in comments:
+        updated_comment_items_html.append(render_to_string(
+            'partials/comment_item.html',
+            {'comment': c, 'system_settings': system_settings, 'request': request},
+            request=request
+        ))
+    
+    return JsonResponse({'updated_comment_items_html': updated_comment_items_html})

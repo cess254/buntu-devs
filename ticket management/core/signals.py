@@ -67,6 +67,15 @@ def ticket_post_save(sender, instance, created, **kwargs):
                     content=f"Your ticket '{instance.title}' has been rejected by an admin and returned to pending.",
                     url=f"/admin/tickets/{instance.id}/",
                     ticket=instance
+            )
+            # Notify admins when a ticket is completed by an employee and is pending approval
+            if instance.status == "pending_approval" and old_ticket.status != "pending_approval":
+                send_global_notification(
+                    recipient_users=admins,
+                    subject=f"Ticket Pending Approval: {instance.title}",
+                    content=f"Ticket '{instance.title}' has been completed by an employee and is pending your approval.",
+                    url=f"/admin/tickets/{instance.id}/review/", # Changed to review_ticket URL
+                    ticket=instance
                 )
         
         # Notify admins about approval/rejection (existing logic, moved for clarity)
@@ -116,8 +125,8 @@ def client_post_save(sender, instance, created, **kwargs):
             send_global_notification(
                 recipient_users=[admin_user],
                 subject=f"New Client Added: {instance.name}",
-                content=f"A new client '{instance.name}' has been added to the system.",
-                url=f"/admin/clients/{instance.id}/"
+                content=f"A new client '{instance.name}' (ID: {instance.id}) has been added to the system.",
+                url=f"/admin/clients/?highlight=client-{instance.id}" # Link to the clients listing page with highlight
             )
 
 @receiver(post_save, sender=User)
@@ -130,13 +139,13 @@ def user_post_save(sender, instance, created, **kwargs):
         send_global_notification(
             recipient_users=admins,
             subject=f"New Employee Created: {instance.username}",
-            content=f"A new employee '{instance.username}' has been created.",
-            url=f"/admin/employees/{instance.id}/"
+            content=f"A new employee '{instance.username}' (ID: {instance.id}) has been created.",
+            url=f"/admin/employees/?highlight=employee-{instance.id}" # Link to the employees listing page with highlight
         )
     elif not created and instance.status == "inactive":
         send_global_notification(
             recipient_users=[instance],
             subject=f"Employee Status Toggled Inactive: {instance.username}",
             content=f"Your account status has been toggled to inactive: {instance.username}.",
-            url=f"/admin/employees/{instance.id}/"
+            url=f"/admin/employees/?highlight=employee-{instance.id}" # Link to the employees listing page with highlight
         )

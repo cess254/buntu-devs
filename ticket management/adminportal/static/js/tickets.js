@@ -2,26 +2,8 @@
 
 // Handle View and Reassign buttons
 document.addEventListener('DOMContentLoaded', function () {
-  // View Ticket
-      document.querySelectorAll('.view-ticket').forEach(link => {
-        link.addEventListener('click', function () {
-          document.getElementById('view-title').textContent = this.dataset.title;
-          document.getElementById('view-status').textContent = this.dataset.status.replace(/_/g, ' ').split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-          document.getElementById('view-description').textContent = this.dataset.description;
-          document.getElementById('view-creator').textContent = this.dataset.creator;
-          document.getElementById('view-client').textContent = this.dataset.client;
-          document.getElementById('view-deadline').textContent = this.dataset.deadline || 'No deadline set';
-          document.getElementById('view-issue-description').textContent = this.dataset.issueDescription || 'N/A';
-          document.getElementById('view-solution').textContent = this.dataset.solution || 'N/A';
-          
-          const signoffAttachmentDiv = document.getElementById('view-signoff-attachment');
-          if (this.dataset.signoffAttachment) {
-            signoffAttachmentDiv.innerHTML = `<a href="${this.dataset.signoffAttachment}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-arrow-down me-1"></i>View Attachment</a>`;
-          } else {
-            signoffAttachmentDiv.innerHTML = '<span class="text-muted">No attachment</span>';
-          }
-        });
-      });
+  // The view-ticket modal functionality is removed as per the new requirement to open as a page.
+  // The anchor tag in tickets.html now directly links to the view_ticket URL.
 
   // Reassign Ticket (uses the same modal as Edit)
   document.querySelectorAll('.reassign-ticket').forEach(link => {

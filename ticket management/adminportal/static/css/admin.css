@@ -224,6 +224,11 @@
     }
 }
 
+.response-username {
+    color: var(--primary-color); /* Use the primary color for the username */
+    font-weight: 600; /* Make it bold for emphasis */
+}
+
 /* Styles moved from styles.css for admin portal layout */
 html {
   height: 100%; /* Ensure html takes full height */
@@ -1183,4 +1188,12 @@ body {
 input::placeholder, textarea::placeholder {
     color: #a0a0a0; /* A lighter grey color */
     opacity: 1; /* Ensure the color is not affected by default opacity */
+}
+
+/* Keyframe animation for blinking effect */
+/* Class to apply the highlight effect to a row */
+.highlight-row {
+  /* Ensure the background color is applied over other table styles */
+  background-color: rgba(255, 200, 0, 0.7) !important; /* More vibrant yellow, less transparent */
+  transition: background-color 0.5s ease-out; /* Smooth transition for removal */
 }

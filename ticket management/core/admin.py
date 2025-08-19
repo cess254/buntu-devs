@@ -65,7 +65,8 @@ class TicketAdmin(admin.ModelAdmin):
             # Create an in-app notification
             Notification.objects.create(
                 user=obj.technician,
-                content=f"You have been assigned to Ticket #{obj.id}: '{obj.title}'"
+                content=f"You have been assigned to Ticket #{obj.id}: '{obj.title}'",
+                url=f"/admin/tickets/view/{obj.id}/" # Add URL for direct access to the ticket
             )
 
             # ✅ Respect technician’s email settings

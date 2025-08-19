@@ -130,8 +130,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 // Update the comments list with the new HTML
                 const commentsListContainer = document.querySelector('.comments-list');
-                if (commentsListContainer && data.updated_comments_html) {
-                    commentsListContainer.innerHTML = data.updated_comments_html;
+                if (commentsListContainer && data.updated_comment_items_html) {
+                    commentsListContainer.innerHTML = ''; // Clear existing comments
+                    data.updated_comment_items_html.forEach(commentHtml => {
+                        const tempDiv = document.createElement('div');
+                        tempDiv.innerHTML = commentHtml;
+                        commentsListContainer.appendChild(tempDiv.firstElementChild);
+                    });
                 }
             })
             .catch(error => {
@@ -227,7 +232,24 @@ document.addEventListener('DOMContentLoaded', function() {
                     showToast('Reply posted successfully!', 'success');
                     replyTextarea.value = ''; // Clear the textarea
                     replyForm.style.display = 'none'; // Hide the form
-                    location.reload(); // Reload to show new reply
+                    
+                    // Re-fetch and update comments after a reply
+                    const commentsListContainer = document.querySelector('.comments-list');
+                    const ticketId = document.getElementById('addCommentTextarea').dataset.ticketId;
+                    fetch(`/comment/${data.comment_id}/get_all_for_ticket/?ticket_id=${ticketId}`) // Assuming a new endpoint to get all comments
+                        .then(response => response.json())
+                        .then(commentData => {
+                            if (commentsListContainer && commentData.updated_comment_items_html) {
+                                commentsListContainer.innerHTML = ''; // Clear existing comments
+                                commentData.updated_comment_items_html.forEach(commentHtml => {
+                                    const tempDiv = document.createElement('div');
+                                    tempDiv.innerHTML = commentHtml;
+                                    commentsListContainer.appendChild(tempDiv.firstElementChild);
+                                });
+                            }
+                        })
+                        .catch(error => console.error('Error fetching comments after reply:', error));
+
                 } else {
                     showToast(data.message || 'Failed to post reply.', 'danger');
                 }
@@ -692,8 +714,24 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (data.success) {
                     showToast('Comment added successfully!', 'success');
                     addCommentTextarea.value = ''; // Clear the textarea
-                    // Optionally, reload comments or append new comment to the list
-                    location.reload(); // Simple reload to show new comment
+                    
+                    // Re-fetch and update comments after adding a new comment
+                    const commentsListContainer = document.querySelector('.comments-list');
+                    const ticketId = addCommentTextarea.dataset.ticketId;
+                    fetch(`/comment/${data.comment_id}/get_all_for_ticket/?ticket_id=${ticketId}`) // Assuming a new endpoint to get all comments
+                        .then(response => response.json())
+                        .then(commentData => {
+                            if (commentsListContainer && commentData.updated_comment_items_html) {
+                                commentsListContainer.innerHTML = ''; // Clear existing comments
+                                commentData.updated_comment_items_html.forEach(commentHtml => {
+                                    const tempDiv = document.createElement('div');
+                                    tempDiv.innerHTML = commentHtml;
+                                    commentsListContainer.appendChild(tempDiv.firstElementChild);
+                                });
+                            }
+                        })
+                        .catch(error => console.error('Error fetching comments after adding comment:', error));
+
                 } else {
                     showToast(data.message || 'Failed to add comment.', 'danger');
                 }

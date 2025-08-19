@@ -84,11 +84,6 @@
         </a>
       </li>
       <li class="nav-item mb-1">
-        <a href="{% url 'adminportal:emails' %}" class="nav-link py-1 {% if request.path == '/admin/emails/' %}active{% endif %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Emails">
-          <i class="bi bi-envelope fs-5 me-2"></i> <span class="sidebar-text">Emails</span>
-        </a>
-      </li>
-      <li class="nav-item mb-1">
         <a href="{% url 'adminportal:settings' %}" class="nav-link py-1 {% if request.path == '/admin/settings/' %}active{% endif %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Settings">
           <i class="bi bi-gear fs-5 me-2"></i> <span class="sidebar-text">Settings</span>
         </a>
@@ -142,11 +137,6 @@
         <li class="nav-item mb-1">
           <a href="{% url 'adminportal:messages' %}" class="nav-link py-1 {% if request.path == '/admin/messages/' %}active{% endif %}">
             <i class="bi bi-chat-dots fs-5 me-2"></i> <span>Messages</span>
-          </a>
-        </li>
-        <li class="nav-item mb-1">
-          <a href="{% url 'adminportal:emails' %}" class="nav-link py-1 {% if request.path == '/admin/emails/' %}active{% endif %}">
-            <i class="bi bi-envelope fs-5 me-2"></i> <span>Emails</span>
           </a>
         </li>
         <li class="nav-item mb-1">
@@ -226,18 +216,6 @@
           </ul>
         </li>
 
-        <!-- Emails Dropdown -->
-        <li class="nav-item dropdown me-3">
-          <a class="nav-link position-relative" href="#" id="emailsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-envelope fs-5"></i>
-          </a>
-          <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="emailsDropdown" style="min-width: 320px;">
-            <li class="dropdown-header">Emails</li>
-            <li><span class="dropdown-item text-muted">No email preview available</span></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item text-primary" href="{% url 'adminportal:emails' %}">View all emails</a></li>
-          </ul>
-        </li>
 
         <!-- Profile Dropdown -->
         <li class="nav-item dropdown">

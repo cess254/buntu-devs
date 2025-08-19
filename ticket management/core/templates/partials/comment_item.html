@@ -11,7 +11,7 @@
         <div class="ms-3">
             {% if comment.parent_comment %}
                 <a href="#comment-{{ comment.parent_comment.id }}" class="text-decoration-none d-block mb-1">
-                    <i class="bi bi-arrow-90deg-up"></i> In response to {% if comment.parent_comment.user %}{{ comment.parent_comment.user.username }}{% elif comment.parent_comment.client %}{{ comment.parent_comment.client.name }}{% else %}Anonymous{% endif %}
+                    <i class="bi bi-arrow-90deg-up"></i> In response to <span class="response-username">@{% if comment.parent_comment.user %}{{ comment.parent_comment.user.username }}{% elif comment.parent_comment.client %}{{ comment.parent_comment.client.name }}{% else %}Anonymous{% endif %}</span>
                 </a>
             {% endif %}
             <span class="comment-user">

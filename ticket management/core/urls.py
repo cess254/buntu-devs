@@ -10,6 +10,7 @@ urlpatterns = [
     path('comment/<int:comment_id>/bookmark/', views.toggle_bookmark, name='toggle_bookmark'),
     path('comment/<int:comment_id>/pin/', views.toggle_pin, name='toggle_pin'),
     path('comment/<int:comment_id>/like/', views.toggle_like, name='toggle_like'),
+    path('comment/<int:comment_id>/get_all_for_ticket/', views.get_all_comments_for_ticket, name='get_all_comments_for_ticket'), # New URL for fetching all comments
 
     # Password reset URLs
     path('password_reset/', auth_views.PasswordResetView.as_view(template_name='registration/password_reset_form.html'), name='password_reset'),
