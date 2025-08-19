@@ -3,7 +3,8 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone # Import timezone
-from .models import SystemSetting, User # Import SystemSetting and User model
+from django.template.loader import render_to_string # Import render_to_string
+from .models import SystemSetting, User, Ticket, Comment # Import SystemSetting, User, Ticket, and Comment model
 
 
 def user_login(request):
@@ -148,7 +149,17 @@ def toggle_pin(request, comment_id):
     comment.is_pinned = not comment.is_pinned
     comment.save()
 
-    return JsonResponse({'is_pinned': comment.is_pinned})
+    # Get all comments for the ticket, which will now be ordered by the Comment model's Meta class
+    comments = Comment.objects.filter(ticket=comment.ticket, parent_comment__isnull=True)
+
+    # Render the updated comments partial
+    updated_comments_html = render_to_string(
+        'partials/comments.html',
+        {'comments': comments, 'ticket': comment.ticket}, # Pass ticket for context if needed in template
+        request=request
+    )
+
+    return JsonResponse({'is_pinned': comment.is_pinned, 'updated_comments_html': updated_comments_html})
 
 
 @login_required

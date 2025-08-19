@@ -344,3 +344,6 @@ class Comment(models.Model):
         for reply in self.replies.all():
             count += reply.get_descendant_count()
         return count
+
+    class Meta:
+        ordering = ['-is_pinned', '-created_at']

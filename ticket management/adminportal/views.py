@@ -615,9 +615,8 @@ def review_ticket(request, ticket_id):
     # Order by created_at for main comments, and then by parent_comment's created_at for replies
     # This ensures replies appear after their parent, and are themselves ordered.
     # Use the related manager directly, and then order it
-    # Fetch comments, ordering pinned comments first, then by creation date
-    # Pinned comments will appear at the top, followed by unpinned comments in chronological order
-    comments = ticket.comments.all().order_by('created_at')
+    # Fetch comments, ordering pinned comments first (most recent pinned first), then by creation date (most recent unpinned first)
+    comments = ticket.comments.all().order_by('-is_pinned', '-created_at')
 
     context = {
         'ticket': ticket,
@@ -1777,8 +1776,26 @@ def toggle_pin_comment_ajax(request):
             comment = get_object_or_404(Comment, id=comment_id)
             comment.is_pinned = is_pinned
             comment.save()
+
+            # Re-fetch comments for the ticket with the correct ordering
+            ticket = comment.ticket
+            comments = ticket.comments.all().order_by('-is_pinned', '-created_at')
+            system_settings = SystemSetting.objects.get_or_create(pk=1)[0]
+
+            # Render the updated comments partial
+            updated_comments_html = render_to_string(
+                'partials/comments.html',
+                {
+                    'ticket_id': ticket.id,
+                    'comments': comments,
+                    'system_settings': system_settings,
+                    'request': request # Pass request to context for template logic (e.g., request.user)
+                },
+                request=request # Important for context processors and request-dependent template tags
+            )
+            
             messages.success(request, f"Comment {'pinned' if is_pinned else 'unpinned'} successfully!")
-            return JsonResponse({'success': True})
+            return JsonResponse({'success': True, 'updated_comments_html': updated_comments_html})
 
         except json.JSONDecodeError:
             messages.error(request, "Invalid JSON format.")

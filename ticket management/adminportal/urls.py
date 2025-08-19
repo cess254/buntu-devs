@@ -29,6 +29,7 @@ urlpatterns = [
     path('tickets/assign/', views.assign_ticket, name='assign_ticket'),
     path('tickets/add-comment/', views.add_comment_ajax, name='add_comment_ajax'), # New URL for adding comments/replies via AJAX
     path('tickets/toggle-pin-comment/', views.toggle_pin_comment_ajax, name='toggle_pin_comment_ajax'), # New URL for pinning/unpinning comments via AJAX
+    path('comment/<int:comment_id>/pin/', views.toggle_pin_comment_ajax, name='toggle_pin_comment_ajax'),
     path('comment/<int:comment_id>/bookmark/', views.toggle_bookmark_comment, name='toggle_bookmark_comment'),
     path('comment/<int:comment_id>/like/', views.toggle_like_comment, name='toggle_like_comment'),
     

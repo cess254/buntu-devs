@@ -57,4 +57,5 @@ def header_data(request):
         'closed_tickets': closed_tickets,
         'overdue_tickets': overdue_tickets,
         'active_ticket_profile': active_ticket_profile,
+        'system_settings': system_settings, # Add system_settings to context
     }

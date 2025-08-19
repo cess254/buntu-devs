@@ -49,18 +49,18 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Get settings from the comment-actions div in comment_item.html
+    // Get settings from the comment div in comment_item.html
     // This needs to be done dynamically as comment_item.html is included multiple times
     function getCommentActionSettings(targetElement) {
-        const commentActionsDiv = targetElement.closest('.comment-actions');
-        if (commentActionsDiv) {
+        const commentDiv = targetElement.closest('.comment');
+        if (commentDiv) {
             return {
-                enableCommentPin: commentActionsDiv.dataset.enableCommentPin === 'true',
-                enableCommentBookmarks: commentActionsDiv.dataset.enableCommentBookmarks === 'true',
-                enableCommentLikes: commentActionsDiv.dataset.enableCommentLikes === 'true'
+                enableCommentsPin: commentDiv.dataset.enableCommentsPin === 'true', // Correctly read plural
+                enableCommentBookmarks: commentDiv.dataset.enableCommentBookmarks === 'true',
+                enableCommentLikes: commentDiv.dataset.enableCommentLikes === 'true'
             };
         }
-        return { enableCommentPin: false, enableCommentBookmarks: false, enableCommentLikes: false };
+        return { enableCommentsPin: false, enableCommentBookmarks: false, enableCommentLikes: false }; // Correctly return plural
     }
 
     // Use event delegation for dynamically loaded comments
@@ -69,12 +69,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
         let bookmarkButton = event.target.closest('.bookmark-button');
         if (bookmarkButton && settings.enableCommentBookmarks) {
-            console.log("Bookmark button clicked");
             const commentId = bookmarkButton.dataset.commentId;
             const url = `/comment/${commentId}/bookmark/`;
             const icon = bookmarkButton.querySelector('i');
-
-            console.log("Fetching URL:", url);
 
             fetch(url, {
                 method: 'POST',
@@ -85,7 +82,6 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .then(response => response.json())
             .then(data => {
-                console.log("Response data:", data);
                 if (data.bookmarked) {
                     icon.classList.remove('bi-bookmark');
                     icon.classList.add('bi-bookmark-fill', 'text-primary');
@@ -97,7 +93,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const pinButton = event.target.closest('.pin-comment-button');
-        if (pinButton && settings.enableCommentPin) {
+        if (pinButton && settings.enableCommentsPin) {
             event.preventDefault();
             const commentId = pinButton.dataset.commentId;
             const isPinned = pinButton.dataset.isPinned === 'true';
@@ -114,17 +110,33 @@ document.addEventListener('DOMContentLoaded', function() {
                     'is_pinned': !isPinned
                 })
             })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    return response.text().then(text => { throw new Error(text); });
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.is_pinned) {
                     icon.classList.remove('bi-pin');
                     icon.classList.add('bi-pin-fill', 'text-primary');
                     pinButton.dataset.isPinned = 'true';
+                    showToast('Comment pinned successfully!', 'success');
                 } else {
                     icon.classList.remove('bi-pin-fill', 'text-primary');
                     icon.classList.add('bi-pin');
                     pinButton.dataset.isPinned = 'false';
+                    showToast('Comment unpinned successfully!', 'success');
                 }
+                // Update the comments list with the new HTML
+                const commentsListContainer = document.querySelector('.comments-list');
+                if (commentsListContainer && data.updated_comments_html) {
+                    commentsListContainer.innerHTML = data.updated_comments_html;
+                }
+            })
+            .catch(error => {
+                console.error('Error pinning/unpinning comment:', error);
+                showToast('An error occurred while pinning/unpinning comment. Please try again.', 'danger');
             });
         }
 

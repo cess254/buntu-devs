@@ -674,6 +674,12 @@ body.modal-open {
     text-decoration: none;
 }
 
+/* New style for pinned comments */
+.pinned-comment-border {
+    border: 2px solid #8B4513 !important; /* Brown color */
+    box-shadow: 0 4px 15px rgba(139, 69, 19, 0.2); /* Subtle brown shadow */
+}
+
 .ticket-link {
     text-decoration: none;
 }

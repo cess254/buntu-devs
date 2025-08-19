@@ -1,6 +1,9 @@
 {% load comment_filters %}
 
-<div class="comment {% if comment.parent_comment %}reply{% endif %}" id="comment-{{ comment.id }}">
+<div class="comment {% if comment.parent_comment %}reply{% endif %} {% if comment.is_pinned %}pinned-comment-border{% endif %}" id="comment-{{ comment.id }}"
+    data-enable-comments-pin="{{ system_settings.enable_comments_pin|yesno:'true,false' }}"
+    data-enable-comment-bookmarks="{{ system_settings.enable_comment_bookmarks|yesno:'true,false' }}"
+    data-enable-comment-likes="{{ system_settings.enable_comment_likes|yesno:'true,false' }}">
     <div class="comment-header">
         <div class="user-avatar {% if comment.parent_comment %}bg-secondary{% else %}bg-primary{% endif %}">
             {% if comment.user %}{{ comment.user.username|slice:":1"|upper }}{% elif comment.client %}{{ comment.client.name|slice:":1"|upper }}{% else %}?{% endif %}
@@ -15,7 +18,7 @@
                 {% if comment.user %}{{ comment.user.username }}{% elif comment.client %}{{ comment.client.name }}{% else %}Anonymous{% endif %}
             </span>
             <span class="comment-meta">· {{ comment.created_at|timesince }} ago</span>
-            {% if request.user.is_authenticated and request.user.role == 'admin' and system_settings.enable_comment_pin %}
+            {% if request.user.is_authenticated and request.user.role == 'admin' and system_settings.enable_comments_pin %}
                 <span class="comment-action pin-comment-button ms-2" data-comment-id="{{ comment.id }}" data-is-pinned="{{ comment.is_pinned|lower }}">
                     {% if comment.is_pinned %}
                         <i class="bi bi-pin-fill text-primary"></i>
@@ -31,10 +34,7 @@
         <p>{{ comment.content }}</p>
     </div>
     
-    <div class="comment-actions d-flex align-items-center mt-2"
-        data-enable-comment-pin="{{ system_settings.enable_comment_pin|yesno:'true,false' }}"
-        data-enable-comment-bookmarks="{{ system_settings.enable_comment_bookmarks|yesno:'true,false' }}"
-        data-enable-comment-likes="{{ system_settings.enable_comment_likes|yesno:'true,false' }}">
+    <div class="comment-actions d-flex align-items-center mt-2">
         <div class="comment-action reply-button me-3" data-comment-id="{{ comment.id }}">
             <i class="bi bi-reply"></i> Reply
         </div>
