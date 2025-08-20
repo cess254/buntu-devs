@@ -30,6 +30,9 @@ def is_admin(user):
 @user_passes_test(is_admin)
 @login_required
 def admin_dashboard(request):
+    system_settings = SystemSetting.objects.first()
+    active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
+
     total_tickets = Ticket.objects.count()
     completed_tickets = Ticket.objects.filter(status='completed').count()
     pending_tickets = Ticket.objects.filter(status='pending').count()
@@ -51,6 +54,8 @@ def admin_dashboard(request):
         'top_clients': top_clients,
         'technician_workload': technician_workload,
         'recent_activity': recent_activity,
+        'system_settings': system_settings, # Pass system settings
+        'active_ticket_profile': active_ticket_profile, # Pass active ticket profile
     }
     return render(request, 'adminportal/dashboard.html', context)
 
@@ -485,6 +490,9 @@ def toggle_employee_status(request, employee_id):
     return redirect('adminportal:employees')
 
 def tickets_view(request):
+    system_settings = SystemSetting.objects.first()
+    if system_settings:
+        system_settings.refresh_from_db() # Ensure latest data
     tickets = Ticket.objects.select_related('creator', 'technician', 'client')
 
     # Global Search
@@ -554,7 +562,7 @@ def delete_ticket(request):
     return redirect('adminportal:tickets')
 
 def create_ticket(request):
-    active_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
+    system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
     
     if request.method == 'POST':
         title = request.POST.get('title')
@@ -564,15 +572,15 @@ def create_ticket(request):
         client_id = request.POST.get('client')
         technician_id = request.POST.get('technician')
 
-        # Use default priority and status from active profile if available, otherwise fallback
-        default_priority = active_profile.default_priority if active_profile else 'medium'
-        default_status = active_profile.default_status if active_profile else 'pending'
+        # Use default priority and status from SystemSetting
+        default_priority = system_settings.default_ticket_priority
+        default_status = system_settings.default_ticket_status
 
         ticket = Ticket(
             title=title,
             description=description,
             priority=priority if priority else default_priority, # Use form value or default
-            status=default_status, # Always use default status from profile for new tickets
+            status=default_status, # Always use default status from system settings for new tickets
             deadline=deadline if deadline else None,
             client=get_object_or_404(Client, id=client_id),
             creator=request.user
@@ -1068,7 +1076,9 @@ def global_search_results_view(request):
 @user_passes_test(is_admin)
 @login_required
 def settings_view(request):
-    system_settings_instance, created = SystemSetting.objects.get_or_create(pk=1) # Assuming a single SystemSetting instance
+    system_settings_instance, created = SystemSetting.objects.get_or_create(pk=1)
+    if system_settings_instance:
+        system_settings_instance.refresh_from_db() # Ensure latest data
     ticket_profiles = TicketConfigurationProfile.objects.all().order_by('created_at') # Order by creation date for new profiles to appear at the bottom
     active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
     if request.method == 'POST':
@@ -1193,8 +1203,21 @@ def set_active_ticket_profile(request, profile_id):
             # Set the selected profile as active, bypassing full validation
             profile_to_activate.is_active = True
             profile_to_activate.save(update_fields=['is_active'])
+
+            # Update SystemSetting with values from the activated profile
+            system_settings_instance, created = SystemSetting.objects.get_or_create(pk=1)
+            system_settings_instance.default_ticket_priority = profile_to_activate.default_priority
+            system_settings_instance.default_ticket_status = profile_to_activate.default_status
+            system_settings_instance.pending_color = profile_to_activate.pending_color
+            system_settings_instance.pending_approval_color = profile_to_activate.pending_approval_color
+            system_settings_instance.completed_color = profile_to_activate.completed_color
+            system_settings_instance.rejected_color = profile_to_activate.rejected_color
+            system_settings_instance.high_priority_color = profile_to_activate.high_priority_color
+            system_settings_instance.medium_priority_color = profile_to_activate.medium_priority_color
+            system_settings_instance.low_priority_color = profile_to_activate.low_priority_color
+            system_settings_instance.save()
             
-            messages.success(request, f"Ticket configuration profile '{profile_to_activate.name}' set as active.")
+            messages.success(request, f"Ticket configuration profile '{profile_to_activate.name}' set as active and applied system-wide.")
         except Exception as e:
             messages.error(request, f"Error setting active profile: {e}")
     return redirect('{}#ticket-configuration'.format(reverse('adminportal:settings')))
@@ -1562,6 +1585,8 @@ def add_comment_ajax(request):
         except Exception as e:
             messages.error(request, f"An error occurred: {str(e)}")
             return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
+    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
 
 
 

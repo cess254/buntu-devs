@@ -1,5 +1,5 @@
 {% extends 'employeeportal/base.html' %}
-{% load static %}
+{% load static status_styling %}
 
 {% block head %}
   <link rel="stylesheet" href="{% static 'css/admin.css' %}">
@@ -73,9 +73,9 @@
           <ul class="list-unstyled">
             <li class="mb-3"><span class="text-muted">Ticket</span><br><strong>{{ ticket.title }}</strong></li>
             <li class="mb-3"><span class="text-muted">Technician</span><br><strong class="text-primary">{{ ticket.technician.username|default:'Unassigned' }}</strong></li>
-            <li class="mb-3"><span class="text-muted">Priority</span><br><span class="badge bg-warning text-dark">{{ ticket.priority|capfirst }}</span></li>
+            <li class="mb-3"><span class="text-muted">Priority</span><br><span class="badge bg-{{ ticket.priority|get_priority_color }}">{{ ticket.priority|capfirst }}</span></li>
             <li class="mb-3"><span class="text-muted">Client</span><br><strong>{{ ticket.client.name }}</strong></li>
-            <li class="mb-3"><span class="text-muted">Status</span><br><span class="badge bg-info text-dark">{{ ticket.status|capfirst }}</span></li>
+            <li class="mb-3"><span class="text-muted">Status</span><br><span class="badge bg-{{ ticket.status|get_status_color }}">{{ ticket.status|capfirst }}</span></li>
             <li class="mb-3"><span class="text-muted">Deadline</span><br>
               {% if ticket.is_late %}
                 <span class="text-danger">submitted {{ ticket.late_hours }}hrs late</span>

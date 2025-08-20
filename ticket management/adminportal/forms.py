@@ -41,7 +41,6 @@ class TicketConfigurationForm(forms.ModelForm):
         model = TicketConfigurationProfile
         fields = [
             'name', 'default_priority', 'default_status',
-            'auto_assignment_rules', 'automatic_reassignment_settings',
             'pending_color', 'pending_approval_color', 'completed_color', 'rejected_color',
             'high_priority_color', 'medium_priority_color', 'low_priority_color'
         ]
@@ -49,8 +48,6 @@ class TicketConfigurationForm(forms.ModelForm):
             'name': forms.TextInput(attrs={'class': 'form-control'}),
             'default_priority': forms.Select(attrs={'class': 'form-control'}),
             'default_status': forms.Select(attrs={'class': 'form-control'}),
-            'auto_assignment_rules': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'automatic_reassignment_settings': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'pending_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
             'pending_approval_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
             'completed_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
@@ -63,8 +60,6 @@ class TicketConfigurationForm(forms.ModelForm):
             'name': 'Configuration Profile Name',
             'default_priority': 'Default Priority for New Tickets',
             'default_status': 'Default Status for New Tickets',
-            'auto_assignment_rules': 'Ticket Auto-Assignment Rules',
-            'automatic_reassignment_settings': 'Automatic Reassignment Settings',
             'pending_color': 'Pending Status Color',
             'pending_approval_color': 'Pending Approval Status Color',
             'completed_color': 'Completed Status Color',

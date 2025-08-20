@@ -1,6 +1,6 @@
 {% extends 'employeeportal/base.html' %}
 
-{% load static %}
+{% load static status_styling %}
 
 
 
@@ -75,17 +75,7 @@
         <tr>
           <td>{{ ticket.id }}</td>
           <td>
-            {% if ticket.status == 'pending' %}
-              <span class="badge bg-warning text-dark">{{ ticket.status|capfirst }}</span>
-            {% elif ticket.status == 'in_progress' %}
-              <span class="badge bg-info text-dark">{{ ticket.status|capfirst }}</span>
-            {% elif ticket.status == 'completed' %}
-              <span class="badge bg-success">{{ ticket.status|capfirst }}</span>
-            {% elif ticket.status == 'pending_approval' %}
-              <span class="badge bg-primary">{{ ticket.status|capfirst }}</span>
-            {% else %}
-              <span class="badge bg-secondary">{{ ticket.status|capfirst }}</span>
-            {% endif %}
+            <span class="badge bg-{{ ticket.status|get_status_color }}">{{ ticket.status|capfirst }}</span>
           </td>
           <td>{{ ticket.title }}</td>
           <td>{{ ticket.client.name }}</td>

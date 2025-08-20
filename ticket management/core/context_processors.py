@@ -2,7 +2,9 @@ from .models import Notification, Message, MessageThread, Ticket, SystemSetting,
 
 def header_data(request):
     active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
-    system_settings = SystemSetting.objects.first() # Get the first (and likely only) instance
+    system_settings = SystemSetting.objects.first()
+    if system_settings:
+        system_settings.refresh_from_db() # Ensure the latest data is loaded
     system_name = system_settings.system_name if system_settings else "Ticket Management System"
     system_logo_url = system_settings.system_logo.url if system_settings and system_settings.system_logo else None
     date_format = system_settings.date_format if system_settings else "d/m/Y" # Default date format

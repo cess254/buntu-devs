@@ -44,11 +44,10 @@
             <li class="mb-3"><span class="text-muted">Ticket ID</span><br><strong>{{ ticket.id }}</strong></li>
             <li class="mb-3"><span class="text-muted">Title</span><br><strong>{{ ticket.title }}</strong></li>
             <li class="mb-3"><span class="text-muted">Technician</span><br><strong class="text-primary">{{ ticket.technician.username|default:'Unassigned' }}</strong></li>
-            <li class="mb-3"><span class="text-muted">Priority</span><br><span class="badge rounded-pill bg-{{ ticket.priority|priority_color }} fw-bold text-uppercase">{{ ticket.priority|capfirst }}</span></li>
+            <li class="mb-3"><span class="text-muted">Priority</span><br><span class="badge rounded-pill fw-bold" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.priority|capfirst }}</span></li>
             <li class="mb-3"><span class="text-muted">Client</span><br><strong>{{ ticket.client.name }}</strong></li>
             <li class="mb-3"><span class="text-muted">Status</span><br>
-              {% get_status_color ticket.status as status_color %}
-              <span class="badge rounded-pill fw-bold text-uppercase" style="background-color: {{ status_color }};">
+              <span class="badge rounded-pill fw-bold" style="background-color: {{ ticket.status|get_status_color }};">
                 {{ ticket.status|capfirst }}
               </span>
             </li>

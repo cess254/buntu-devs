@@ -244,7 +244,7 @@ class TicketConfigurationProfile(models.Model):
     medium_priority_color = models.CharField(max_length=7, default="#FFA500", help_text="Hex color for 'Medium Priority' tickets")
     low_priority_color = models.CharField(max_length=7, default="#ADD8E6", help_text="Hex color for 'Low Priority' tickets")
     created_at = models.DateTimeField(auto_now_add=True) # New field for creation timestamp
-
+   
     def clean(self):
         # The logic for ensuring only one active profile is handled in the view (set_active_ticket_profile)
         # to avoid conflicts with model-level validation during specific update scenarios.
@@ -276,6 +276,7 @@ class SystemSetting(models.Model):
     date_format = models.CharField(max_length=20, choices=DATE_FORMAT_CHOICES, default="Y-m-d")
     language = models.CharField(max_length=10, default="en")
     maintenance_mode = models.BooleanField(default=False)
+
 
     # Ticket Comment Settings
     enable_ticket_comments = models.BooleanField(default=True)

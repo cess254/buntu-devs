@@ -195,12 +195,11 @@
         </td>
         <td>{{ ticket.title }}</td>
         <td>
-          {% get_status_color ticket.status as status_color %}
-          <span class="badge rounded-pill fw-bold text-uppercase" style="background-color: {{ status_color }};">
+          <span class="badge rounded-pill fw-bold" style="background-color: {{ ticket.status|get_status_color }};">
             {{ ticket.status|capfirst }}
           </span>
         </td>
-        <td><span class="badge rounded-pill bg-{{ ticket.priority|priority_color }} fw-bold text-uppercase">{{ ticket.priority }}</span></td>
+        <td><span class="badge rounded-pill fw-bold" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.priority|capfirst }}</span></td>
         <td>{{ ticket.technician.username|default:'Unassigned' }}</td>
         <td>{{ ticket.client.name }}</td>
         <td>{{ ticket.created_at|date:date_format }}</td>
@@ -220,9 +219,9 @@
             {% if ticket.technician %} {# Check if a technician is assigned #}
               {% comment %} Button for reassigning if already assigned {% endcomment %}
               {% if ticket.status == 'pending_approval' or ticket.status == 'completed' %}
-                <button class="btn btn-sm btn-secondary" disabled>Reassign</button>
+                <button class="btn btn-sm btn-outline-primary" disabled>Reassign</button>
               {% else %}
-                <button class="btn btn-sm btn-warning reassign-ticket" 
+                <button class="btn btn-sm btn-outline-primary reassign-ticket" 
                         data-id="{{ ticket.id }}" 
                         data-title="{{ ticket.title }}"
                         data-technician="{{ ticket.technician.id }}"
@@ -235,9 +234,9 @@
             {% else %}
               {% comment %} Button for assigning if unassigned {% endcomment %}
               {% if ticket.status == 'pending_approval' or ticket.status == 'completed' %}
-                <button class="btn btn-sm btn-secondary" disabled>Assign</button>
+                <button class="btn btn-sm btn-outline-primary" disabled>Assign</button>
               {% else %}
-                <button class="btn btn-sm btn-success assign-ticket-btn" 
+                <button class="btn btn-sm btn-outline-primary assign-ticket-btn" 
                         data-id="{{ ticket.id }}"
                         data-title="{{ ticket.title }}" 
                         data-bs-toggle="modal" 

@@ -377,20 +377,6 @@
                                             {% endif %}
                                         </div>
                                     </div>
-                                    <div class="mb-3">
-                                        <label for="id_auto_assignment_rules" class="form-label">Auto-Assignment Rules (JSON/Text)</label>
-                                        {{ ticket_config_form.auto_assignment_rules }}
-                                        {% if ticket_config_form.auto_assignment_rules.errors %}
-                                            <div class="text-danger">{{ ticket_config_form.auto_assignment_rules.errors }}</div>
-                                        {% endif %}
-                                    </div>
-                                    <div class="mb-3">
-                                        <label for="id_automatic_reassignment_settings" class="form-label">Automatic Reassignment Settings (JSON/Text)</label>
-                                        {{ ticket_config_form.automatic_reassignment_settings }}
-                                        {% if ticket_config_form.automatic_reassignment_settings.errors %}
-                                            <div class="text-danger">{{ ticket_config_form.automatic_reassignment_settings.errors }}</div>
-                                        {% endif %}
-                                    </div>
                                     <h6 class="mt-4 mb-3">Status Colors:</h6>
                                     <div class="row">
                                         <div class="col-md-3 mb-3">
