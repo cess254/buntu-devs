@@ -2,7 +2,7 @@ from core.models import SystemSetting, Notification, Message, MessageThread, Use
 from core.utils.email_utils import send_notification_email
 from django.db.models import Q
 
-def send_global_notification(recipient_users, subject, content, url=None, ticket=None):
+def send_global_notification(recipient_users, subject, content, url=None, ticket=None, target_id=None, target_type=None):
     """
     Sends notifications based on the global_notification_method setting.
 
@@ -32,7 +32,9 @@ def send_global_notification(recipient_users, subject, content, url=None, ticket
             Notification.objects.create(
                 user=user,
                 content=content,
-                url=url if url else ""
+                url=url if url else "",
+                target_id=target_id,
+                target_type=target_type
             )
 
         if notification_method == 'messages' or notification_method == 'email_and_messages':

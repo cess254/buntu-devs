@@ -27,68 +27,76 @@
 
 <!-- Statistics Cards -->
 <div class="row g-4 mb-4">
-  <div class="col-md-6 col-lg-3">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body d-flex align-items-center">
-        <div class="icon-square bg-primary text-white rounded me-3">
-          <i class="bi bi-person-badge fs-4 icon-employee-total-employees"></i>
+<div class="col-md-6 col-lg-3">
+    <div class="stats-card admin-card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <h5 class="card-title mb-1">Total Employees</h5>
+                    <h3 class="mb-0">{{ total_employees }}</h3>
+                </div>
+                <div class="stats-icon employees">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+            </div>
         </div>
-        <div>
-          <h6 class="card-title text-muted text-uppercase mb-0">Total Employees</h6>
-          <h3 class="mb-0">{{ total_employees }}</h3>
-        </div>
-      </div>
     </div>
-  </div>
+</div>
   
-  <div class="col-md-6 col-lg-3">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body d-flex align-items-center">
-        <div class="icon-square bg-success text-white rounded me-3">
-          <i class="bi bi-ticket-detailed fs-4 icon-employee-total-tickets"></i>
+<div class="col-md-6 col-lg-3">
+    <div class="stats-card admin-card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <h5 class="card-title mb-1">Total Tickets</h5>
+                    <h3 class="mb-0">{{ total_tickets }}</h3>
+                </div>
+                <div class="stats-icon tickets">
+                    <i class="fa-solid fa-ticket"></i>
+                </div>
+            </div>
         </div>
-        <div>
-          <h6 class="card-title text-muted text-uppercase mb-0">Total Tickets</h6>
-          <h3 class="mb-0">{{ total_tickets }}</h3>
-        </div>
-      </div>
     </div>
-  </div>
+</div>
   
-  <div class="col-md-6 col-lg-3">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body d-flex align-items-center">
-        <div class="icon-square bg-info text-white rounded me-3">
-          <i class="bi bi-graph-up fs-4 icon-employee-avg-tickets"></i>
+<div class="col-md-6 col-lg-3">
+    <div class="stats-card admin-card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <h5 class="card-title mb-1">Avg Tickets/Employee</h5>
+                    <h3 class="mb-0">{{ avg_tickets_per_employee }}</h3>
+                </div>
+                <div class="stats-icon avg-tickets">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+            </div>
         </div>
-        <div>
-          <h6 class="card-title text-muted text-uppercase mb-0">Avg Tickets/Employee</h6>
-          <h3 class="mb-0">{{ avg_tickets_per_employee }}</h3>
-        </div>
-      </div>
     </div>
-  </div>
+</div>
   
-  <div class="col-md-6 col-lg-3">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body d-flex align-items-center">
-        <div class="icon-square bg-warning text-white rounded me-3">
-          <i class="bi bi-star fs-4 icon-employee-top-performer"></i>
+<div class="col-md-6 col-lg-3">
+    <div class="stats-card admin-card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <h5 class="card-title mb-1">Top Performer</h5>
+                    <h3 class="mb-0">{{ top_performer.ticket_count|default:"0" }}</h3>
+                    <small class="text-muted">
+                        {% if top_performer %}
+                            {{ top_performer.username }} - highest completion rate
+                        {% else %}
+                            No data available
+                        {% endif %}
+                    </small>
+                </div>
+                <div class="stats-icon top-performer">
+                    <i class="fa-solid fa-star"></i>
+                </div>
+            </div>
         </div>
-        <div>
-          <h6 class="card-title text-muted text-uppercase mb-0">Top Performer</h6>
-          <h3 class="mb-0">{{ top_performer.ticket_count|default:"0" }}</h3>
-          <small class="text-muted">
-            {% if top_performer %}
-              {{ top_performer.username }} - highest completion rate
-            {% else %}
-              No data available
-            {% endif %}
-          </small>
-        </div>
-      </div>
     </div>
-  </div>
+</div>
 </div>
 
 <div class="card shadow-sm border-0">
@@ -409,4 +417,23 @@ function filterEmployees(status) {
 }
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  const highlightId = urlParams.get('highlight_id');
+  const highlightType = urlParams.get('highlight_type');
+
+  if (highlightId && highlightType === 'employee') {
+    const employeeRow = document.getElementById(`employee-${highlightId}`);
+    if (employeeRow) {
+      employeeRow.classList.add('highlight-row');
+
+      // Remove highlight after 5 seconds
+      setTimeout(() => {
+        employeeRow.classList.remove('highlight-row');
+      }, 5000); // 5000 milliseconds = 5 seconds
+    }
+  }
+});
+</script>
 {% endblock %}

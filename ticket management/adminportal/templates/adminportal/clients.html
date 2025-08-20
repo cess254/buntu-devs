@@ -30,40 +30,46 @@
 <!-- Metric Cards -->
 <div class="row g-4 mb-4">
   <div class="col-md-4">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body d-flex align-items-center">
-        <div class="icon-square bg-primary text-white rounded me-3">
-          <i class="bi bi-people fs-4 icon-client-total-clients"></i>
-        </div>
-        <div>
-          <h6 class="card-title text-muted text-uppercase mb-0">Total Clients</h6>
-          <h3 class="mb-0">{{ total_clients }}</h3>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body d-flex align-items-center">
-        <div class="icon-square bg-info text-white rounded me-3">
-          <i class="bi bi-ticket-detailed fs-4 icon-client-total-tickets"></i>
-        </div>
-        <div>
-          <h6 class="card-title text-muted text-uppercase mb-0">Total Tickets</h6>
-          <h3 class="mb-0">{{ total_tickets }}</h3>
+    <div class="stats-card admin-card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <div>
+            <h5 class="card-title mb-1">Total Clients</h5>
+            <h3 class="mb-0">{{ total_clients }}</h3>
+          </div>
+          <div class="stats-icon total-clients">
+            <i class="fa-solid fa-users"></i>
+          </div>
         </div>
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body d-flex align-items-center">
-        <div class="icon-square bg-success text-white rounded me-3">
-          <i class="bi bi-graph-up fs-4 icon-client-avg-tickets"></i>
+    <div class="stats-card admin-card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <div>
+            <h5 class="card-title mb-1">Total Tickets</h5>
+            <h3 class="mb-0">{{ total_tickets }}</h3>
+          </div>
+          <div class="stats-icon client-tickets">
+            <i class="fa-solid fa-ticket"></i>
+          </div>
         </div>
-        <div>
-          <h6 class="card-title text-muted text-uppercase mb-0">Avg Tickets/Client</h6>
-          <h3 class="mb-0">{{ avg_tickets_per_client }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stats-card admin-card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <div>
+            <h5 class="card-title mb-1">Avg Tickets/Client</h5>
+            <h3 class="mb-0">{{ avg_tickets_per_client }}</h3>
+          </div>
+          <div class="stats-icon avg-client-tickets">
+            <i class="fa-solid fa-chart-line"></i>
+          </div>
         </div>
       </div>
     </div>
@@ -305,5 +311,35 @@
     </div>
   </div>
 </div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('clients.html: DOMContentLoaded fired.');
+  const urlParams = new URLSearchParams(window.location.search);
+  const highlightId = urlParams.get('highlight_id');
+  const highlightType = urlParams.get('highlight_type');
+
+  console.log('clients.html: highlightId =', highlightId, ', highlightType =', highlightType);
+
+  if (highlightId && highlightType === 'client') {
+    const clientRow = document.getElementById(`client-${highlightId}`);
+    if (clientRow) {
+      console.log('clients.html: Found client row, adding highlight-row class:', clientRow);
+      clientRow.classList.add('highlight-row');
+
+      // Remove highlight after 5 seconds
+      setTimeout(() => {
+        console.log('clients.html: Removing highlight-row from client element:', clientRow);
+        clientRow.classList.remove('highlight-row');
+      }, 5000); // 5000 milliseconds = 5 seconds
+    } else {
+      console.log('clients.html: No client row found for highlightId:', highlightId);
+    }
+  } else {
+    console.log('clients.html: No highlightId or highlightType is not "client".');
+  }
+});
+</script>
 
 {% endblock %}

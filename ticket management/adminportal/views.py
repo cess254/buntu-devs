@@ -62,9 +62,11 @@ def admin_dashboard(request):
 @user_passes_test(is_admin)
 def clients_view(request):
     query = request.GET.get('q', '')
-    per_page = request.GET.get('per_page', 10) # Get per_page from request, default to 10
-    
-    clients_list = Client.objects.annotate(ticket_count=Count('ticket')).order_by('-ticket_count')
+    per_page = int(request.GET.get('per_page', 10)) # Get per_page from request, default to 10
+    highlight_id = request.GET.get('highlight_id')
+    highlight_type = request.GET.get('highlight_type')
+
+    clients_list = Client.objects.annotate(ticket_count=Count('ticket')).order_by('-created_at')
 
     if query:
         clients_list = clients_list.filter(
@@ -72,9 +74,34 @@ def clients_view(request):
             Q(email__icontains=query)
         )
     
-    # Pagination
     paginator = Paginator(clients_list, per_page)
     page = request.GET.get('page', 1)
+
+    # If highlight_id is present, calculate the correct page
+    if highlight_id and highlight_type == 'client':
+        try:
+            target_client = Client.objects.get(id=highlight_id)
+            # Find the index of the target client in the filtered and ordered list
+            # This requires fetching all IDs, which can be inefficient for very large datasets
+            # A more efficient way would be to use database-specific window functions or
+            # estimate the page based on ordering. For now, this approach is simpler.
+            all_client_ids = list(clients_list.values_list('id', flat=True))
+            if target_client.id in all_client_ids:
+                target_index = all_client_ids.index(target_client.id)
+                target_page_number = (target_index // per_page) + 1
+                page = str(target_page_number)
+            else:
+                # If client not found in the current filtered list, clear highlight
+                highlight_id = None
+                highlight_type = None
+        except Client.DoesNotExist:
+            highlight_id = None
+            highlight_type = None
+        except Exception as e:
+            # Log the error for debugging
+            print(f"Error calculating page for highlight_id: {e}")
+            highlight_id = None
+            highlight_type = None
 
     try:
         clients = paginator.page(page)
@@ -88,12 +115,14 @@ def clients_view(request):
     avg_tickets_per_client = total_tickets / total_clients if total_clients > 0 else 0
 
     context = {
-        'clients': clients, # Pass the paginated object
+        'clients': clients,
         'total_clients': total_clients,
         'total_tickets': total_tickets,
         'avg_tickets_per_client': round(avg_tickets_per_client, 1),
         'search_query': query,
-        'per_page': int(per_page), # Pass the selected per_page back to the template
+        'per_page': per_page,
+        'highlight_id': highlight_id, # Pass highlight_id to template
+        'highlight_type': highlight_type, # Pass highlight_type to template
     }
     return render(request, 'adminportal/clients.html', context)
 
@@ -103,7 +132,7 @@ def toggle_client_status(request, client_id):
         system_settings = SystemSetting.objects.first()
         if not (system_settings and system_settings.user_status_management_enabled):
             messages.error(request, 'User status management is currently disabled in system settings.')
-            return redirect('adminportal:clients')
+        return redirect(client_url)
 
         client = get_object_or_404(Client, id=client_id)
         new_status = request.POST.get('status')
@@ -151,9 +180,21 @@ def add_client(request):
         )
         user.save()
 
-        # Create the Client object
-        Client.objects.create(name=name, email=email, phone=phone, status=initial_status) # Set initial status for client
+        # Create the Client object and link it to the User
+        client_obj = Client.objects.create(user=user, name=name, email=email, phone=phone, status=initial_status) # Set initial status for client
         
+        # Construct the URL for the client's page with a highlight parameter
+        client_url = reverse('adminportal:clients') + f'?highlight_id={client_obj.id}&highlight_type=client'
+
+        # Create a notification for the new client creation
+        Notification.objects.create(
+            user=request.user, # The admin who created the client
+            content=f"New Client Created: {name}",
+            url=client_url,
+            target_id=client_obj.id, # Use client_obj.id here
+            target_type='client'
+        )
+
         # Generate password reset link
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         token = default_token_generator.make_token(user)
@@ -303,7 +344,9 @@ def delete_client(request, client_id):
 @user_passes_test(is_admin)
 def employees_view(request):
     query = request.GET.get('q', '')
-    per_page = request.GET.get('per_page', 10) # Get per_page from request, default to 10
+    per_page = int(request.GET.get('per_page', 10)) # Get per_page from request, default to 10
+    highlight_id = request.GET.get('highlight_id')
+    highlight_type = request.GET.get('highlight_type')
 
     employees_list = User.objects.filter(role='employee')
     
@@ -313,9 +356,28 @@ def employees_view(request):
             Q(email__icontains=query)
         )
 
-    # Pagination
     paginator = Paginator(employees_list, per_page)
     page = request.GET.get('page', 1)
+
+    # If highlight_id is present, calculate the correct page
+    if highlight_id and highlight_type == 'employee':
+        try:
+            target_employee = User.objects.get(id=highlight_id, role='employee')
+            all_employee_ids = list(employees_list.values_list('id', flat=True))
+            if target_employee.id in all_employee_ids:
+                target_index = all_employee_ids.index(target_employee.id)
+                target_page_number = (target_index // per_page) + 1
+                page = str(target_page_number)
+            else:
+                highlight_id = None
+                highlight_type = None
+        except User.DoesNotExist:
+            highlight_id = None
+            highlight_type = None
+        except Exception as e:
+            print(f"Error calculating page for highlight_id: {e}")
+            highlight_id = None
+            highlight_type = None
 
     try:
         employees = paginator.page(page)
@@ -330,18 +392,20 @@ def employees_view(request):
     avg_tickets_per_employee = total_tickets / total_employees if total_employees > 0 else 0
     
     # Find top performer (employee with most assigned tickets)
-    top_performer = employees_list.annotate( # Use employees_list for top performer calculation
+    top_performer = employees_list.annotate(
         ticket_count=Count('assigned_tickets')
     ).order_by('-ticket_count').first()
     
     context = {
-        'employees': employees, # Pass the paginated object
+        'employees': employees,
         'total_employees': total_employees,
         'total_tickets': total_tickets,
         'avg_tickets_per_employee': round(avg_tickets_per_employee, 1),
         'top_performer': top_performer,
         'search_query': query,
-        'per_page': int(per_page), # Pass the selected per_page back to the template
+        'per_page': per_page,
+        'highlight_id': highlight_id, # Pass highlight_id to template
+        'highlight_type': highlight_type, # Pass highlight_type to template
     }
     
     return render(request, 'adminportal/employees.html', context)
@@ -369,18 +433,31 @@ def add_employee(request):
         initial_status = 'active'
         if system_settings and system_settings.user_status_management_enabled:
             # If status management is enabled, new users are active by default, but could be changed later.
+            # For now, we'll keep it active as there's no setting for default new user status other than role.
             pass
 
-        # Create the User object for the employee
-        user = User.objects.create_user(
-            username=name,
-            email=email,
-            role=role,
-            specialization=specialization,
-            password=default_password, # create_user handles hashing
-            status=initial_status, # Set initial status based on setting
-        )
-        # No need for user.save() here as create_user already saves
+            # Create the User object for the employee
+            user = User.objects.create_user(
+                username=name,
+                email=email,
+                role=role,
+                specialization=specialization,
+                password=default_password, # create_user handles hashing
+                status=initial_status, # Set initial status based on setting
+            )
+            # No need for user.save() here as create_user already saves
+
+            # Construct the URL for the employee's page with a highlight parameter
+            employee_url = reverse('adminportal:employees') + f'?highlight_id={user.id}'
+
+            # Create a notification for the new employee creation
+            Notification.objects.create(
+                user=request.user, # The admin who created the employee
+                content=f"New Employee Created: {name}",
+                url=employee_url,
+                target_id=user.id,
+                target_type='employee'
+            )
 
         # Generate password reset link
         uid = urlsafe_base64_encode(force_bytes(user.pk))
@@ -664,7 +741,10 @@ def reject_ticket(request, ticket_id):
         if ticket.technician:
             Notification.objects.create(
                 user=ticket.technician,
-                content=f"Ticket #{ticket.id} was rejected. Reason: {rejection_reason}"
+                content=f"Ticket #{ticket.id} was rejected. Reason: {rejection_reason}",
+                url=reverse('employeeportal:ticket_detail_page', args=[ticket.id]), # Link to employee portal ticket detail
+                target_id=ticket.id,
+                target_type='ticket'
             )
         messages.warning(request, "Ticket has been rejected and returned to the technician.")
     else:
@@ -722,6 +802,16 @@ def assign_ticket(request):
             employee = User.objects.get(pk=employee_id, role='employee')
             ticket.technician = employee
             ticket.save()
+
+            # Create notification for the assigned employee
+            Notification.objects.create(
+                user=employee,
+                content=f"You have been assigned a new ticket: {ticket.title}",
+                url=reverse('employeeportal:ticket_detail_page', args=[ticket.id]),
+                target_id=ticket.id,
+                target_type='ticket'
+            )
+
             messages.success(request, f"✅ Ticket {ticket.id} assigned to {employee.username} successfully.")
         except Ticket.DoesNotExist:
             messages.error(request, "⚠️ Ticket not found.")
@@ -870,6 +960,7 @@ def bulk_reassign_tickets(request):
             return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
     return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
 
+
 @user_passes_test(is_admin)
 @require_POST
 def validate_bulk_action(request):
@@ -951,7 +1042,8 @@ def test_smtp_connection(request):
                 connection_params['password'] = smtp_password
 
             connection = get_connection(**connection_params, fail_silently=False)
-            send_mail(
+
+            email_message = EmailMessage(
                 'SMTP Connection Test',
                 'This is a test email from your Django application to verify SMTP settings.',
                 default_from_email,
@@ -959,6 +1051,8 @@ def test_smtp_connection(request):
                 connection=connection,
                 fail_silently=False,
             )
+            email_message.content_subtype = "html" # Main content is now HTML
+            email_message.send()
             return JsonResponse({'success': True, 'message': 'SMTP connection successful! Test email sent.'})
         except Exception as e:
             # Log the full exception for debugging purposes
@@ -1262,7 +1356,6 @@ def bulk_delete_tickets(request):
         if not valid_ids:
             return JsonResponse({'success': False, 'message': 'Invalid ticket IDs provided.'}, status=400)
         
-        # Get tickets that exist and delete them
         tickets_to_delete = Ticket.objects.filter(id__in=valid_ids)
         deleted_count = tickets_to_delete.count()
         
@@ -1577,7 +1670,9 @@ def add_comment_ajax(request):
                 Notification.objects.create(
                     user=mentioned_user,
                     content=f"You were mentioned in a comment on ticket #{ticket.id}: '{ticket.title}' by {request.user.username}.",
-                    url=reverse('adminportal:view_ticket', args=[ticket.id]) # Changed to view_ticket
+                    url=reverse('employeeportal:ticket_detail_page', args=[ticket.id]),
+                    target_id=ticket.id,
+                    target_type='ticket'
                 )
 
             messages.success(request, "Comment added successfully!")
@@ -1586,610 +1681,6 @@ def add_comment_ajax(request):
             messages.error(request, f"An error occurred: {str(e)}")
             return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
     return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
-    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
-
-
-
-@user_passes_test(is_admin)
-@require_POST
-def toggle_pin_comment_ajax(request):
-    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-        try:
-            data = json.loads(request.body)
-            comment_id = data.get('comment_id')
-            is_pinned = data.get('is_pinned') # This will be a boolean
-
-            comment = get_object_or_404(Comment, id=comment_id)
-            comment.is_pinned = is_pinned
-            comment.save()
-
-            # Re-fetch comments for the ticket with the correct ordering
-            ticket = comment.ticket
-            comments = ticket.comments.all().order_by('-is_pinned', '-created_at')
-            system_settings = SystemSetting.objects.get_or_create(pk=1)[0]
-
-            # Render the updated comments partial
-            updated_comments_html = render_to_string(
-                'partials/comments.html',
-                {
-                    'ticket_id': ticket.id,
-                    'comments': comments,
-                    'system_settings': system_settings,
-                    'request': request # Pass request to context for template logic (e.g., request.user)
-                },
-                request=request # Important for context processors and request-dependent template tags
-            )
-            
-            messages.success(request, f"Comment {'pinned' if is_pinned else 'unpinned'} successfully!")
-            return JsonResponse({'success': True, 'updated_comments_html': updated_comments_html})
-
-        except json.JSONDecodeError:
-            messages.error(request, "Invalid JSON format.")
-            return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
-        except Comment.DoesNotExist:
-            messages.error(request, "Comment not found.")
-            return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
-        except Exception as e:
-            messages.error(request, f"An error occurred: {str(e)}")
-            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-    messages.error(request, "Invalid request method or not an AJAX request.")
-    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
-
-@user_passes_test(is_admin)
-@require_POST
-def toggle_bookmark_comment(request, comment_id):
-    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-        try:
-            comment = get_object_or_404(Comment, id=comment_id)
-            user = request.user
-
-            if user in comment.bookmarked_by.all():
-                comment.bookmarked_by.remove(user)
-                bookmarked = False
-            else:
-                comment.bookmarked_by.add(user)
-                bookmarked = True
-            
-            return JsonResponse({'success': True, 'bookmarked': bookmarked})
-
-        except Comment.DoesNotExist:
-            return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
-        except Exception as e:
-            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
-
-@user_passes_test(is_admin)
-@require_POST
-def toggle_like_comment(request, comment_id):
-    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-        try:
-            comment = get_object_or_404(Comment, id=comment_id)
-            user = request.user
-
-            if user in comment.likes.all():
-                comment.likes.remove(user)
-                liked = False
-            else:
-                comment.likes.add(user)
-                liked = True
-            
-            return JsonResponse({'success': True, 'liked': liked, 'likes_count': comment.likes.count()})
-
-        except Comment.DoesNotExist:
-            return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
-        except Exception as e:
-            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
-
-@user_passes_test(is_admin)
-@require_POST
-def bulk_delete_comments(request):
-    """
-    Handle bulk deletion of selected comments.
-    Expects a list of comment IDs in the request body as JSON.
-    """
-    try:
-        data = json.loads(request.body)
-        comment_ids = data.get('comment_ids', [])
-
-        if not comment_ids:
-            return JsonResponse({'success': False, 'message': 'No comments selected for deletion.'}, status=400)
-        
-        valid_ids = []
-        for comment_id in comment_ids:
-            try:
-                valid_ids.append(int(comment_id))
-            except ValueError:
-                print(f"Warning: Invalid comment ID format encountered: {comment_id}")
-                continue
-        
-        if not valid_ids:
-            return JsonResponse({'success': False, 'message': 'Invalid comment IDs provided.'}, status=400)
-        
-        comments_to_delete = Comment.objects.filter(id__in=valid_ids)
-        deleted_count = comments_to_delete.count()
-        
-        if deleted_count == 0:
-            return JsonResponse({'success': False, 'message': 'No valid comments found to delete.'}, status=404)
-        else:
-            comments_to_delete.delete()
-            return JsonResponse({'success': True, 'message': f'Successfully deleted {deleted_count} comment(s).'})
-            
-    except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
-    except Exception as e:
-        return JsonResponse({'success': False, 'message': f'An error occurred while deleting comments: {str(e)}'}, status=500)
-    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
-
-@user_passes_test(is_admin)
-@require_POST
-def bulk_make_comments_visible(request):
-    """
-    Handle bulk making selected comments visible.
-    Expects a list of comment IDs in the request body as JSON.
-    """
-    try:
-        data = json.loads(request.body)
-        comment_ids = data.get('comment_ids', [])
-
-        if not comment_ids:
-            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
-        
-        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_public=True)
-        return JsonResponse({'success': True, 'message': f'Successfully made {updated_count} comment(s) visible.'})
-            
-    except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
-    except Exception as e:
-        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
-
-@user_passes_test(is_admin)
-@require_POST
-def bulk_make_comments_hidden(request):
-    """
-    Handle bulk making selected comments hidden.
-    Expects a list of comment IDs in the request body as JSON.
-    """
-    try:
-        data = json.loads(request.body)
-        comment_ids = data.get('comment_ids', [])
-
-        if not comment_ids:
-            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
-        
-        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_public=False)
-        return JsonResponse({'success': True, 'message': f'Successfully made {updated_count} comment(s) hidden.'})
-            
-    except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
-    except Exception as e:
-        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
-
-@user_passes_test(is_admin)
-@require_POST
-def bulk_pin_comments(request):
-    """
-    Handle bulk pinning of selected comments.
-    Expects a list of comment IDs in the request body as JSON.
-    """
-    try:
-        data = json.loads(request.body)
-        comment_ids = data.get('comment_ids', [])
-
-        if not comment_ids:
-            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
-        
-        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_pinned=True)
-        return JsonResponse({'success': True, 'message': f'Successfully pinned {updated_count} comment(s).'})
-            
-    except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
-    except Exception as e:
-        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
-
-@user_passes_test(is_admin)
-@require_POST
-def bulk_unpin_comments(request):
-    """
-    Handle bulk unpinning of selected comments.
-    Expects a list of comment IDs in the request body as JSON.
-    """
-    try:
-        data = json.loads(request.body)
-        comment_ids = data.get('comment_ids', [])
-
-        if not comment_ids:
-            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
-        
-        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_pinned=False)
-        return JsonResponse({'success': True, 'message': f'Successfully unpinned {updated_count} comment(s).'})
-            
-    except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
-    except Exception as e:
-        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
-
-
-def get_users_json(request):
-    query = request.GET.get('q', '').strip()
-    users = User.objects.all()
-    if query:
-        users = users.filter(Q(username__icontains=query) | Q(email__icontains=query))
-    return JsonResponse(list(users.values('id', 'username', 'role')), safe=False)
-
-@login_required
-def get_mentionable_users_json(request):
-    query = request.GET.get('q', '').strip()
-    ticket_id = request.GET.get('ticket_id') # Optional: for client-specific mentions
-    
-    system_settings = SystemSetting.objects.get_or_create(pk=1)[0]
-    # Ensure the system settings are fresh from the database
-    system_settings.refresh_from_db() 
-    mentionable_users_queryset = User.objects.none() # Start with an empty queryset
-
-    current_user_role = request.user.role
-
-    if current_user_role == 'admin':
-        if system_settings.mention_clients:
-            # Admins can mention clients (who are also Users with role 'client')
-            mentionable_users_queryset |= User.objects.filter(role='client')
-        if system_settings.mention_employees:
-            mentionable_users_queryset |= User.objects.filter(role='employee')
-        if system_settings.mention_admins:
-            mentionable_users_queryset |= User.objects.filter(role='admin')
-    elif current_user_role == 'employee':
-        if system_settings.mention_employees:
-            # Employees can mention other employees
-            mentionable_users_queryset |= User.objects.filter(role='employee')
-        if system_settings.mention_admins:
-            # Employees can mention admins
-            mentionable_users_queryset |= User.objects.filter(role='admin')
-    elif current_user_role == 'client':
-        if system_settings.mention_employees and ticket_id:
-            try:
-                ticket = Ticket.objects.get(id=ticket_id)
-                if ticket.technician:
-                    # Clients can only mention the assigned technician for that ticket
-                    mentionable_users_queryset |= User.objects.filter(id=ticket.technician.id)
-            except Ticket.DoesNotExist:
-                pass # No technician to mention if ticket doesn't exist or no technician assigned
-
-    # Apply search query to the combined queryset
-    if query:
-        mentionable_users_queryset = mentionable_users_queryset.filter(
-            Q(username__icontains=query) | Q(email__icontains=query)
-        )
-    
-    # Ensure unique users and exclude the current user from suggestions
-    mentionable_users_queryset = mentionable_users_queryset.distinct().exclude(id=request.user.id)
-
-    # Format the results
-    results = list(mentionable_users_queryset.values('id', 'username', 'role'))
-    return JsonResponse(results, safe=False)
-
-@user_passes_test(is_admin)
-def comment_search_suggestions(request):
-    query = request.GET.get('q', '').strip()
-    suggestions = []
-    if query:
-        # Search for comments where content, ticket title, or user username contains the query
-        comments = Comment.objects.filter(
-            Q(content__istartswith=query) |
-            Q(ticket__title__istartswith=query) |
-            Q(user__username__istartswith=query)
-        ).values_list('content', flat=True).distinct()[:10] # Limit to 10 suggestions
-        
-        # Add ticket titles and usernames as suggestions if they match
-        ticket_titles = Ticket.objects.filter(title__istartswith=query).values_list('title', flat=True).distinct()[:5]
-        user_usernames = User.objects.filter(username__istartswith=query).values_list('username', flat=True).distinct()[:5]
-
-        suggestions = list(comments) + list(ticket_titles) + list(user_usernames)
-        suggestions = sorted(list(set(suggestions)), key=lambda x: x.lower()) # Remove duplicates and sort
-
-    return JsonResponse({'suggestions': suggestions})
-
-@user_passes_test(is_admin)
-@require_POST
-def share_comment(request, comment_id):
-    comment = get_object_or_404(Comment, id=comment_id)
-    share_with = request.POST.get('share_with')
-    # Here you would add the logic to handle the sharing of the comment
-    # For example, you could create a notification for the mentioned user
-    messages.success(request, f"Comment shared with {share_with}.")
-    return redirect('adminportal:review_ticket', ticket_id=comment.ticket.id)
-
-@user_passes_test(is_admin)
-@require_POST
-def mark_all_notifications_read(request):
-    Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
-    return redirect('adminportal:notifications')
-
-@user_passes_test(is_admin)
-@require_POST
-def mark_all_messages_read(request):
-    from core.models import MessageThread, Message
-    threads = MessageThread.objects.filter(participants=request.user)
-    Message.objects.filter(thread__in=threads, is_read=False).update(is_read=True)
-    return redirect('adminportal:messages')
-
-@user_passes_test(is_admin)
-@require_POST
-def delete_all_notifications(request):
-    Notification.objects.filter(user=request.user).delete()
-    return redirect('adminportal:notifications')
-
-@user_passes_test(is_admin)
-@require_POST
-def delete_selected_messages(request):
-    from core.models import Message
-    ids = request.POST.getlist('selected_messages')
-    if ids:
-        Message.objects.filter(id__in=ids).delete()
-    return redirect('adminportal:messages')
-
-@user_passes_test(is_admin)
-def compose_message(request):
-    from core.models import MessageThread, Message
-    if request.method == 'POST':
-        recipient_id = request.POST.get('recipient')
-        content = request.POST.get('content')
-        if recipient_id and content:
-            from django.contrib.auth import get_user_model
-            User = get_user_model()
-            recipient = User.objects.get(id=recipient_id)
-            thread, created = MessageThread.objects.get_or_create()
-            thread.participants.add(request.user, recipient)
-            Message.objects.create(thread=thread, sender=request.user, content=content)
-            return redirect('adminportal:messages')
-    from django.contrib.auth import get_user_model
-    User = get_user_model()
-    employees = User.objects.filter(role='employee').exclude(id=request.user.id)
-    return render(request, 'adminportal/compose_message.html', {'employees': employees})
-
-@user_passes_test(is_admin)
-def message_thread(request, thread_id):
-    from core.models import MessageThread, Message
-    thread = MessageThread.objects.get(id=thread_id)
-    messages = Message.objects.filter(thread=thread).order_by('created_at')
-    participants = thread.participants.exclude(id=request.user.id)
-    if request.method == 'POST':
-        content = request.POST.get('content')
-        if content:
-            Message.objects.create(thread=thread, sender=request.user, content=content)
-            return redirect('adminportal:message_thread', thread_id=thread.id)
-    if request.GET.get('modal') == '1':
-        from django.template.loader import render_to_string
-        html = render_to_string('adminportal/message_thread_modal.html', {
-            'thread': thread,
-            'messages': messages,
-            'participants': participants,
-            'request': request,
-        })
-        from django.http import HttpResponse
-        return HttpResponse(html)
-    return render(request, 'adminportal/message_thread.html', {
-        'thread': thread,
-        'messages': messages,
-        'participants': participants,
-    })
-
-@user_passes_test(is_admin)
-@require_POST
-def mark_notification_read(request, notification_id):
-    from core.models import Notification
-    notif = Notification.objects.get(id=notification_id, user=request.user)
-    notif.is_read = True
-    notif.save()
-    return redirect('adminportal:notifications')
-
-@user_passes_test(is_admin)
-@require_POST
-def delete_notification(request, notification_id):
-    from core.models import Notification
-    notif = Notification.objects.get(id=notification_id, user=request.user)
-    notif.delete()
-    return redirect('adminportal:notifications')
-
-
-from django.utils.dateparse import parse_date
-
-@user_passes_test(is_admin)
-def comments_view(request):
-    query = request.GET.get('q', '').strip()
-    per_page = request.GET.get('per_page', 10)
-    
-    # Get filter parameters
-    filter_author = request.GET.get('author', '').strip()
-    filter_ticket_id = request.GET.get('ticket_id', '').strip()
-    filter_start_date_str = request.GET.get('start_date', '').strip()
-    filter_end_date_str = request.GET.get('end_date', '').strip()
-    filter_status = request.GET.get('status', '').strip() # 'visible' or 'hidden'
-
-    all_comments_list = Comment.objects.select_related('ticket', 'user', 'parent_comment').annotate(
-        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
-        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
-    ).order_by('-created_at')
-    
-    # Apply search query
-    if query:
-        all_comments_list = all_comments_list.filter(
-            Q(content__icontains=query) |
-            Q(ticket__title__icontains=query) |
-            Q(user__username__icontains=query)
-        )
-    
-    # Apply new filters
-    if filter_author:
-        all_comments_list = all_comments_list.filter(user__username__icontains=filter_author)
-    
-    if filter_ticket_id:
-        try:
-            ticket_id_int = int(filter_ticket_id)
-            all_comments_list = all_comments_list.filter(ticket__id=ticket_id_int)
-        except ValueError:
-            # Handle invalid ticket ID gracefully, e.g., return empty queryset or show error
-            all_comments_list = all_comments_list.none() # No comments if ticket_id is invalid
-
-    if filter_start_date_str:
-        filter_start_date = parse_date(filter_start_date_str)
-        if filter_start_date:
-            all_comments_list = all_comments_list.filter(created_at__date__gte=filter_start_date)
-    
-    if filter_end_date_str:
-        filter_end_date = parse_date(filter_end_date_str)
-        if filter_end_date:
-            all_comments_list = all_comments_list.filter(created_at__date__lte=filter_end_date)
-
-    if filter_status:
-        if filter_status == 'visible':
-            all_comments_list = all_comments_list.filter(is_public=True)
-        elif filter_status == 'hidden':
-            all_comments_list = all_comments_list.filter(is_public=False)
-
-    # Re-fetch counts after applying all filters to all_comments_list
-    # Note: Bookmarked, Liked, Pinned counts should reflect the *filtered* all_comments_list
-    # if the intention is for filters to apply across all tabs.
-    # If they should be independent, then apply filters to each list separately.
-    # For now, assuming filters apply to the 'All Comments' tab, and other tabs are distinct.
-    # If the user wants filters to apply to all tabs, we'd need to apply the filters to each list.
-    
-    # For simplicity, let's assume the filters primarily affect the 'All Comments' tab,
-    # and the counts for other tabs remain based on their specific criteria.
-    # If the user wants filters to apply to all tabs, the logic below needs to be duplicated for each list.
-    
-    # For now, let's apply the search query to all lists, but the new filters only to all_comments_list
-    bookmarked_comments_list = Comment.objects.filter(bookmarked_by=request.user).select_related('ticket', 'user', 'parent_comment').annotate(
-        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
-        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
-    ).order_by('-created_at')
-    liked_comments_list = Comment.objects.filter(likes=request.user).select_related('ticket', 'user', 'parent_comment').annotate(
-        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
-        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
-    ).order_by('-created_at')
-    pinned_comments_list = Comment.objects.filter(is_pinned=True).select_related('ticket', 'user', 'parent_comment').annotate(
-        is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
-        is_liked_by_user=Count(Case(When(likes=request.user, then=1), output_field=IntegerField()))
-    ).order_by('-created_at')
-
-    if query:
-        bookmarked_comments_list = bookmarked_comments_list.filter(
-            Q(content__icontains=query) | Q(ticket__title__icontains=query) | Q(user__username__icontains=query)
-        )
-        liked_comments_list = liked_comments_list.filter(
-            Q(content__icontains=query) | Q(ticket__title__icontains=query) | Q(user__username__icontains=query)
-        )
-        pinned_comments_list = pinned_comments_list.filter(
-            Q(content__icontains=query) | Q(ticket__title__icontains=query) | Q(user__username__icontains=query)
-        )
-
-    all_comments_paginator = Paginator(all_comments_list, per_page)
-    bookmarked_comments_paginator = Paginator(bookmarked_comments_list, per_page)
-    liked_comments_paginator = Paginator(liked_comments_list, per_page)
-    pinned_comments_paginator = Paginator(pinned_comments_list, per_page)
-
-    page = request.GET.get('page', 1)
-    tab = request.GET.get('tab', 'all-comments') # Get current tab to paginate correctly
-
-    try:
-        if tab == 'all-comments':
-            comments = all_comments_paginator.page(page)
-        elif tab == 'bookmarks':
-            comments = bookmarked_comments_paginator.page(page)
-        elif tab == 'liked':
-            comments = liked_comments_paginator.page(page)
-        elif tab == 'pinned':
-            comments = pinned_comments_paginator.page(page)
-        else:
-            comments = all_comments_paginator.page(page) # Default to all comments
-    except PageNotAnInteger:
-        comments = all_comments_paginator.page(1)
-    except EmptyPage:
-        comments = all_comments_paginator.page(all_comments_paginator.num_pages)
-
-    context = {
-        'comments': comments, # This will be the paginated object for the active tab
-        'all_comments_count': all_comments_list.count(),
-        'bookmarked_comments_count': bookmarked_comments_list.count(),
-        'liked_comments_count': liked_comments_list.count(),
-        'pinned_comments_count': pinned_comments_list.count(),
-        'search_query': query,
-        'per_page': int(per_page),
-        'current_tab': tab, # Pass current tab to template for active state
-        'filter_author': filter_author,
-        'filter_ticket_id': filter_ticket_id,
-        'filter_start_date': filter_start_date_str,
-        'filter_end_date': filter_end_date_str,
-        'filter_status': filter_status,
-    }
-    return render(request, 'adminportal/comments.html', context)
-
-@user_passes_test(is_admin)
-@require_POST
-def add_comment_ajax(request):
-    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-        try:
-            data = json.loads(request.body)
-            ticket_id = data.get('ticket_id')
-            content = data.get('content')
-            parent_comment_id = data.get('parent_comment_id')
-            is_public = data.get('is_public', True) # Get is_public from frontend, default to True
-
-            if not all([ticket_id, content]):
-                return JsonResponse({'success': False, 'message': 'Missing ticket ID or comment content.'}, status=400)
-
-            ticket = get_object_or_404(Ticket, id=ticket_id)
-            parent_comment = None
-            if parent_comment_id:
-                parent_comment = get_object_or_404(Comment, id=parent_comment_id)
-
-            comment = Comment(
-                ticket=ticket,
-                content=content,
-                parent_comment=parent_comment,
-                user=request.user # Assign the current user as the comment creator
-            )
-            comment.save()
-
-            # Process mentions
-            mentioned_users = []
-            # Regex to find @[user_id:username] pattern
-            mention_pattern = r'@\[(\d+):([^\]]+)\]'
-            
-            # Find all mentions in the content
-            import re
-            for match in re.finditer(mention_pattern, content):
-                user_id = match.group(1)
-                username = match.group(2)
-                try:
-                    mentioned_user = User.objects.get(id=user_id, username=username)
-                    mentioned_users.append(mentioned_user)
-                    # Replace the @[user_id:username] with @username for display
-                    content = content.replace(match.group(0), f"@{username}")
-                except User.DoesNotExist:
-                    # If user not found, just keep the original text or log it
-                    pass
-            
-            # Update comment content with display-friendly mentions
-            comment.content = content
-            comment.save()
-
-            # Create notifications for mentioned users
-            for mentioned_user in mentioned_users:
-                Notification.objects.create(
-                    user=mentioned_user,
-                    content=f"You were mentioned in a comment on ticket #{ticket.id}: '{ticket.title}' by {request.user.username}.",
-                    url=reverse('adminportal:view_ticket', args=[ticket.id]) # Changed to view_ticket
-                )
-
-            messages.success(request, "Comment added successfully!")
-            return JsonResponse({'success': True})
-        except Exception as e:
-            messages.error(request, f"An error occurred: {str(e)}")
-            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
 
 
 

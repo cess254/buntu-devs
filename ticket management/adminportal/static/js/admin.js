@@ -934,22 +934,4 @@ document.addEventListener('DOMContentLoaded', () => {
       });
   }
 
-  // Highlight row functionality for clients and employees pages
-  const urlParams = new URLSearchParams(window.location.search);
-  const highlightId = urlParams.get('highlight');
-  if (highlightId) {
-    let row = null;
-    // Directly use the highlightId which now includes the prefix (e.g., 'client-7', 'employee-7', 'ticket-123')
-    row = document.getElementById(highlightId);
-
-    if (row) {
-      row.classList.add('highlight-row');
-      // Scroll to the row
-      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      // Remove highlight after a few seconds
-      setTimeout(() => {
-        row.classList.remove('highlight-row');
-      }, 5000); // 5 seconds
-    }
-  }
 });

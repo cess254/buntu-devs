@@ -1,7 +1,7 @@
 /* Variables for a modern color palette */
 :root {
-  --primary-color: #4A90E2; /* A vibrant, friendly blue */
-  --primary-dark: #357ABD;
+  --primary-color: #4361ee; /* Set to admin portal primary color */
+  --primary-dark: #3a0ca3; /* Set to admin portal primary dark color */
   --secondary-color: #6B7280; /* A muted grey for secondary elements */
   --background-light: #F8F9FA; /* Very light grey for backgrounds */
   --background-medium: #E9ECEF; /* Slightly darker grey for subtle contrast */
@@ -46,10 +46,22 @@ a:hover {
 
 .ticket-link {
   text-decoration: none;
+  color: #007bff; /* Set to a vibrant blue */
+  font-weight: bold; /* Make the text bold */
 }
 
 .ticket-link:hover {
   text-decoration: none;
+  color: var(--primary-dark); /* Keep hover color consistent with other links */
+}
+
+.notification-link {
+  text-decoration: none;
+  color: var(--primary-color); /* Revert to using primary color variable */
+}
+
+.notification-link:hover {
+  color: var(--primary-dark); /* Keep hover color consistent with other links */
 }
 
 /* Buttons */
@@ -1080,4 +1092,14 @@ body.modal-open {
 .search-input-wrapper .form-control {
   width: 100%; /* Ensure input takes full width of its wrapper */
 }
+}
+
+/* CSS for blinking highlight effect */
+@keyframes blink-animation {
+  0%, 100% { background-color: transparent; }
+  50% { background-color: #31d7cc; } /* A bright yellow for highlighting */
+}
+
+.highlight-blink {
+  animation: blink-animation 1s ease-in-out 5; /* Blink 5 times */
 }

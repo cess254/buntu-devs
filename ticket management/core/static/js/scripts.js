@@ -318,4 +318,27 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   });
+
+  // Highlight and scroll to ticket logic for tickets page
+  const urlParams = new URLSearchParams(window.location.search);
+  const highlightTicketId = urlParams.get('highlight_ticket');
+
+  if (highlightTicketId) {
+      const ticketLink = document.querySelector(`a[href$="/employee/ticket/${highlightTicketId}/"].ticket-link`);
+      if (ticketLink) {
+          const ticketRow = ticketLink.closest('tr');
+          if (ticketRow) {
+              // Scroll to the ticket row
+              ticketRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+              // Add a blinking effect
+              ticketRow.classList.add('highlight-blink');
+
+              // Remove the blinking effect after a few seconds
+              setTimeout(() => {
+                  ticketRow.classList.remove('highlight-blink');
+              }, 5000); // Blink for 5 seconds
+          }
+      }
+  }
 });

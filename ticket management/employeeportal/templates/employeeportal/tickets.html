@@ -73,7 +73,7 @@
     <tbody>
       {% for ticket in tickets %}
         <tr>
-          <td>{{ ticket.id }}</td>
+          <td><a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="ticket-link">{{ ticket.id }}</a></td>
           <td>
             <span class="badge bg-{{ ticket.status|get_status_color }}">{{ ticket.status|capfirst }}</span>
           </td>

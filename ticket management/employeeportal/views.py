@@ -89,7 +89,8 @@ def employee_tickets(request):
 #ticket defination
 @login_required
 def ticket_detail_page(request, pk):
-    ticket = get_object_or_404(Ticket, pk=pk, technician=request.user)
+    # Removed technician=request.user filter to allow any logged-in employee to view the ticket
+    ticket = get_object_or_404(Ticket, pk=pk)
     
     if request.method == 'POST':
         # Handle saving issue description, solution, and sign-off attachment
@@ -188,7 +189,7 @@ def employee_create_ticket(request):
             except User.DoesNotExist:
                 technician_user = None
 
-        Ticket.objects.create(
+        new_ticket = Ticket.objects.create(
             title=title,
             description=description,
             priority=priority,
@@ -196,6 +197,25 @@ def employee_create_ticket(request):
             creator=request.user,
             client=internal_client,
             technician=technician_user if technician_user else None,
+        )
+
+        # Create notification for the assigned technician (if any)
+        if new_ticket.technician:
+            Notification.objects.create(
+                user=new_ticket.technician,
+                content=f"You have been assigned a new ticket: {new_ticket.title}",
+                url=reverse('employeeportal:ticket_detail_page', args=[new_ticket.id]),
+                target_id=new_ticket.id,
+                target_type='ticket'
+            )
+        
+        # Create notification for the ticket creator
+        Notification.objects.create(
+            user=new_ticket.creator,
+            content=f"You created a new ticket: {new_ticket.title}",
+            url=reverse('employeeportal:ticket_detail_page', args=[new_ticket.id]),
+            target_id=new_ticket.id,
+            target_type='ticket'
         )
 
         messages.success(request, "✅ Ticket created successfully.")

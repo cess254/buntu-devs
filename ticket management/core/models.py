@@ -88,9 +88,10 @@ class Client(models.Model):
         ('inactive', 'Inactive'),
     )
 
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='client_profile', null=True, blank=True) # Link to User model
     name = models.CharField(max_length=100)
-    email = models.EmailField()
-    phone = models.CharField(max_length=20)
+    email = models.EmailField(unique=True) # Ensure email is unique for clients
+    phone = models.CharField(max_length=20, blank=True, null=True) # Make phone optional
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='active') # New status field
     created_at = models.DateTimeField(default=timezone.now, editable=False)
 
@@ -154,6 +155,8 @@ class Notification(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications')
     content = models.TextField()
     url = models.URLField(blank=True)
+    target_id = models.IntegerField(null=True, blank=True)  # New field to store the ID of the target object
+    target_type = models.CharField(max_length=50, null=True, blank=True) # New field to store the type of the target object (e.g., 'employee')
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
