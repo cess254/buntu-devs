@@ -295,30 +295,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  // Fix for modal backdrop interaction issues
-  document.querySelectorAll('.modal').forEach(modalEl => {
-    modalEl.addEventListener('shown.bs.modal', function () {
-      document.body.classList.add('modal-open');
-      document.body.style.overflow = 'hidden';
-      document.body.style.paddingRight = '0px'; // Prevent content shift
-    });
-
-    modalEl.addEventListener('hidden.bs.modal', function () {
-      const openModals = document.querySelectorAll('.modal.show');
-      if (openModals.length === 0) {
-        document.body.classList.remove('modal-open');
-        document.body.style.overflow = '';
-        document.body.style.paddingRight = '';
-      }
-
-      // Check if this modal was marked for reload after hide
-      if (modalEl.id === 'ticketDetailModal' && modalEl.dataset.reloadAfterHide === 'true') {
-        delete modalEl.dataset.reloadAfterHide; // Clean up the flag
-        window.location.reload();
-      }
-    });
-  });
-
   // Highlight and scroll to ticket logic for tickets page
   const urlParams = new URLSearchParams(window.location.search);
   const highlightTicketId = urlParams.get('highlight_ticket');
@@ -361,4 +337,5 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   });
+
 });

@@ -159,7 +159,9 @@
 
 <!-- Privacy Settings -->
 <div class="mb-5">
-    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-user-secret"></i> Privacy Settings</h5>
+    <h5 class="section-title" style="color: #007bff;">
+        <i class="fas fa-user-secret"></i> Privacy Settings
+    </h5>
     <div class="row">
         <div class="col-md-6">
             <div class="setting-card p-4 h-100">
@@ -170,7 +172,9 @@
                     <div class="flex-grow-1">
                         <h5 class="mb-1">Data Export</h5>
                         <p class="setting-description">Request a copy of your personal data.</p>
-                        <a href="{% url 'employeeportal:export_data_pdf' %}" class="btn btn-outline-secondary mt-3" target="_blank">Download Data as PDF</a>
+                        <a href="{% url 'employeeportal:export_data_pdf' %}" class="btn btn-outline-secondary mt-3" target="_blank">
+                            Download Data as PDF
+                        </a>
                     </div>
                 </div>
             </div>
@@ -184,11 +188,38 @@
                     <div class="flex-grow-1">
                         <h5 class="mb-1">Account Deactivation</h5>
                         <p class="setting-description">Temporarily deactivate your account.</p>
-                        <button type="button" class="btn btn-danger mt-3">Deactivate Account</button>
+                        <!-- Bootstrap trigger button -->
+                        <button type="button" class="btn btn-danger mt-3" data-bs-toggle="modal" data-bs-target="#deactivateModal">
+                            Deactivate Account
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<!-- Bootstrap Deactivate Account Confirmation Modal -->
+<div class="modal fade" id="deactivateModal" tabindex="-1" aria-labelledby="deactivateModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deactivateModalLabel">Confirm Account Deactivation</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to deactivate your account? You will be logged out and will not be able to log in again.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="post" action="{% url 'employeeportal:deactivate_account' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Deactivate</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+
 </content>

@@ -18,7 +18,8 @@ def ticket_post_save(sender, instance, created, **kwargs):
             subject=f"New Ticket Created: {instance.title}",
             content=f"A new ticket '{instance.title}' has been created.",
             url=f"/admin/tickets/{instance.id}/",
-            ticket=instance
+            ticket=instance,
+            notification_type='new_ticket_created_admin'
         )
         if instance.technician:
             send_global_notification(
@@ -26,18 +27,19 @@ def ticket_post_save(sender, instance, created, **kwargs):
                 subject=f"New Ticket Assigned: {instance.title}",
                 content=f"You have been assigned a new ticket: {instance.title}",
                 url=f"/admin/tickets/{instance.id}/",
-                ticket=instance
+                ticket=instance,
+                notification_type='new_ticket_assigned'
             )
         send_global_notification(
             recipient_users=[instance.creator],
             subject=f"Ticket Created: {instance.title}",
             content=f"Your ticket '{instance.title}' has been successfully created.",
             url=f"/admin/tickets/{instance.id}/",
-            ticket=instance
+            ticket=instance,
+            notification_type='new_ticket_created_employee'
         )
     # Ticket Updated: Status Change or Completion
     else:
-        old_ticket = Ticket.objects.get(pk=instance.pk)
         old_ticket = Ticket.objects.get(pk=instance.pk)
         
         # Notify creator about status change
@@ -47,7 +49,8 @@ def ticket_post_save(sender, instance, created, **kwargs):
                 subject=f"Ticket Status Changed: {instance.title}",
                 content=f"The status of your ticket '{instance.title}' has changed from {old_ticket.status} to {instance.status}.",
                 url=f"/admin/tickets/{instance.id}/",
-                ticket=instance
+                ticket=instance,
+                notification_type='ticket_status_change'
             )
 
             # Notify technician if ticket is approved (status changed to 'completed')
@@ -57,7 +60,8 @@ def ticket_post_save(sender, instance, created, **kwargs):
                     subject=f"Ticket Approved: {instance.title}",
                     content=f"Your ticket '{instance.title}' has been approved by an admin.",
                     url=f"/admin/tickets/{instance.id}/",
-                    ticket=instance
+                    ticket=instance,
+                    notification_type='ticket_status_change'
                 )
             # Notify technician if ticket is rejected (status changed from 'pending_approval' to 'pending')
             elif instance.status == "pending" and old_ticket.status == "pending_approval" and instance.technician:
@@ -66,7 +70,8 @@ def ticket_post_save(sender, instance, created, **kwargs):
                     subject=f"Ticket Rejected: {instance.title}",
                     content=f"Your ticket '{instance.title}' has been rejected by an admin and returned to pending.",
                     url=f"/admin/tickets/{instance.id}/",
-                    ticket=instance
+                    ticket=instance,
+                    notification_type='ticket_status_change'
             )
             # Notify admins when a ticket is completed by an employee and is pending approval
             if instance.status == "pending_approval" and old_ticket.status != "pending_approval":
@@ -75,7 +80,8 @@ def ticket_post_save(sender, instance, created, **kwargs):
                     subject=f"Ticket Pending Approval: {instance.title}",
                     content=f"Ticket '{instance.title}' has been completed by an employee and is pending your approval.",
                     url=f"/admin/tickets/{instance.id}/review/", # Changed to review_ticket URL
-                    ticket=instance
+                    ticket=instance,
+                    notification_type='ticket_pending_approval_admin'
                 )
         
         # Notify admins about approval/rejection (existing logic, moved for clarity)
@@ -85,7 +91,8 @@ def ticket_post_save(sender, instance, created, **kwargs):
                 subject=f"Ticket Approved: {instance.title}",
                 content=f"Ticket '{instance.title}' has been approved.",
                 url=f"/admin/tickets/{instance.id}/",
-                ticket=instance
+                ticket=instance,
+                notification_type='ticket_approved_admin'
             )
         if instance.status == "pending" and old_ticket.status == "pending_approval": # Only notify admins on rejection
             send_global_notification(
@@ -93,7 +100,8 @@ def ticket_post_save(sender, instance, created, **kwargs):
                 subject=f"Ticket Rejected: {instance.title}",
                 content=f"Ticket '{instance.title}' has been rejected.",
                 url=f"/admin/tickets/{instance.id}/",
-                ticket=instance
+                ticket=instance,
+                notification_type='ticket_rejected_admin'
             )
 
         # Notify technicians about reassignment (existing logic)
@@ -104,7 +112,8 @@ def ticket_post_save(sender, instance, created, **kwargs):
                     subject=f"Ticket Reassigned: {instance.title}",
                     content=f"Ticket '{instance.title}' has been reassigned to you.",
                     url=f"/admin/tickets/{instance.id}/",
-                    ticket=instance
+                    ticket=instance,
+                    notification_type='new_ticket_assigned' # Reusing this type for reassignment
                 )
             if old_ticket.technician: # Notify old technician
                 send_global_notification(
@@ -112,7 +121,8 @@ def ticket_post_save(sender, instance, created, **kwargs):
                     subject=f"Ticket Reassigned Away: {instance.title}",
                     content=f"Ticket '{instance.title}' has been reassigned from you.",
                     url=f"/admin/tickets/{instance.id}/",
-                    ticket=instance
+                    ticket=instance,
+                    notification_type='ticket_reassigned_away'
                 )
 
 @receiver(post_save, sender=Client)
@@ -126,7 +136,8 @@ def client_post_save(sender, instance, created, **kwargs):
                 recipient_users=[admin_user],
                 subject=f"New Client Added: {instance.name}",
                 content=f"A new client '{instance.name}' (ID: {instance.id}) has been added to the system.",
-                url=f"/admin/clients/?highlight=client-{instance.id}" # Link to the clients listing page with highlight
+                url=f"/admin/clients/?highlight=client-{instance.id}", # Link to the clients listing page with highlight
+                notification_type='new_client_added_admin'
             )
 
 @receiver(post_save, sender=User)
@@ -140,5 +151,6 @@ def user_post_save(sender, instance, created, **kwargs):
             recipient_users=admins,
             subject=f"New Employee Created: {instance.username}",
             content=f"A new employee '{instance.username}' (ID: {instance.id}) has been created.",
-            url=f"/admin/employees/?highlight=employee-{instance.id}" # Link to the employees listing page with highlight
+            url=f"/admin/employees/?highlight=employee-{instance.id}", # Link to the employees listing page with highlight
+            notification_type='new_employee_created_admin'
         )

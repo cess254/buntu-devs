@@ -149,3 +149,11 @@
     </div>
 </div>
 {% endblock %}
+
+{% block extra_js %}
+<script>
+    const deactivateAccountUrl = "{% url 'employeeportal:deactivate_account' %}";
+    const csrfToken = "{{ csrf_token }}";
+</script>
+<script src="/static/js/employee_settings.js"></script>
+{% endblock %}

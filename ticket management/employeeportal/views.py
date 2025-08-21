@@ -3,13 +3,14 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from core.models import Ticket, Client, Comment, SystemSetting # Import SystemSetting
+from core.models import Ticket, Client, Comment, SystemSetting, User # Import SystemSetting and User
 from django.http import HttpResponse
 from django.template.loader import get_template
 from xhtml2pdf import pisa
 import io
 from django.conf import settings
 import os
+from django.urls import reverse # Import reverse
 
 #employee dashboard
 @login_required
@@ -81,7 +82,7 @@ def employee_tickets(request):
     admins = User.objects.filter(role='admin')
 
     return render(request, 'employeeportal/tickets.html', {
-        'tickets': paginated_tickets,
+        'tickets': pagigated_tickets,
         'clients': clients,
         'status': status,
         'filter_option': filter_option,
@@ -119,7 +120,13 @@ def ticket_detail_page(request, pk):
         
         # Handle comments (existing logic)
         content = request.POST.get('content')
-        is_public = request.POST.get('is_public') == 'on' # Get is_public from frontend
+        # Get is_public from frontend, if not provided, use user's default preference
+        is_public_from_form = request.POST.get('is_public')
+        if is_public_from_form is not None:
+            is_public = is_public_from_form == 'on'
+        else:
+            is_public = request.user.default_comment_visibility == 'public' # Use user's default
+
         if content:
             comment = Comment(
                 ticket=ticket,
@@ -130,6 +137,17 @@ def ticket_detail_page(request, pk):
                 comment.user = request.user
             comment.save()
             messages.success(request, 'Comment added successfully.')
+            
+            # Send notification for new comment
+            from core.utils.notification_utils import send_global_notification
+            send_global_notification(
+                recipient_users=[request.user], # Notify the user who made the comment (or relevant recipients)
+                subject=f"New Comment on Ticket #{ticket.id}: {ticket.title}",
+                content=f"A new comment has been added to ticket '{ticket.title}': {content[:100]}...",
+                url=f"/employee/tickets/{ticket.id}/",
+                ticket=ticket,
+                notification_type='new_comment'
+            )
             return redirect('employeeportal:ticket_detail_page', pk=ticket.id)
     
     system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
@@ -137,10 +155,14 @@ def ticket_detail_page(request, pk):
     # Employees can see all comments (public and private)
     comments = ticket.comments.all().order_by('created_at')
 
+    # Determine default_comment_visibility for the current user
+    default_comment_visibility = request.user.default_comment_visibility if request.user.is_authenticated else 'public'
+
     context = {
         'ticket': ticket,
         'comments': comments, # Pass comments to the template
         'system_settings': system_settings, # Pass system settings to context
+        'default_comment_visibility': default_comment_visibility, # Pass default comment visibility
     }
     return render(request, 'employeeportal/ticket_detail.html', context)
 
@@ -209,19 +231,25 @@ def employee_create_ticket(request):
 
         # Create notification for the assigned technician (if any)
         if new_ticket.technician:
-            Notification.objects.create(
-                user=new_ticket.technician,
+            from core.utils.notification_utils import send_global_notification
+            send_global_notification(
+                recipient_users=[new_ticket.technician],
+                subject=f"New Ticket Assigned: {new_ticket.title}",
                 content=f"You have been assigned a new ticket: {new_ticket.title}",
-                target_id=new_ticket.id,
-                target_type='ticket'
+                url=f"/employee/tickets/{new_ticket.id}/",
+                ticket=new_ticket,
+                notification_type='new_ticket_assigned'
             )
         
         # Create notification for the ticket creator
-        Notification.objects.create(
-            user=new_ticket.creator,
+        from core.utils.notification_utils import send_global_notification
+        send_global_notification(
+            recipient_users=[new_ticket.creator],
+            subject=f"Ticket Created: {new_ticket.title}",
             content=f"You created a new ticket: {new_ticket.title}",
-            target_id=new_ticket.id,
-            target_type='ticket'
+            url=f"/employee/tickets/{new_ticket.id}/",
+            ticket=new_ticket,
+            notification_type='new_ticket_created_employee'
         )
 
         messages.success(request, "✅ Ticket created successfully.")
@@ -284,22 +312,20 @@ def complete_ticket(request):
             ticket.signoff_attachment = signoff_file.name  # You can improve file handling later
         ticket.save()
 
-        # ✅ Only send email if technician enabled notifications
+        # Send notification if technician enabled granular notifications for completion
         technician = request.user
-        if technician.email_notifications_enabled and technician.notify_on_completion:
-            try:
-                send_mail(
-                    subject=f"Confirmation: Ticket #{ticket.id} Completed",
-                    message=f"You have successfully completed Ticket #{ticket.id} - '{ticket.title}'.\n\n"
-                            f"Issue: {issue_description}\n"
-                            f"Solution: {solution}\n\n"
-                            f"Thank you for your effort!",
-                    from_email='manzonjogu91@gmail.com',
-                    recipient_list=[technician.email],
-                    fail_silently=False,
-                )
-            except Exception as e:
-                print("Email send failed:", e)
+        from core.utils.notification_utils import send_global_notification
+        send_global_notification(
+            recipient_users=[technician],
+            subject=f"Confirmation: Ticket #{ticket.id} Completed",
+            content=f"You have successfully completed Ticket #{ticket.id} - '{ticket.title}'.\n\n"
+                    f"Issue: {issue_description}\n"
+                    f"Solution: {solution}\n\n"
+                    f"Thank you for your effort!",
+            url=f"/employee/tickets/{ticket.id}/",
+            ticket=ticket,
+            notification_type='ticket_status_change' # Reusing this type for completion
+        )
 
         messages.success(request, '✅ Ticket has been completed pending approval.')
         return redirect('employeeportal:ticket_detail_page', pk=ticket.id)
@@ -388,7 +414,7 @@ def settings_view(request):
             user.two_factor_enabled = 'flexSwitch2FA' in request.POST
             user.save()
             messages.success(request, "✅ Account & Security settings updated successfully.")
-            return redirect('employeeportal:settings')
+            return redirect(reverse('employeeportal:settings') + '?tab=account-security')
 
         if 'change_password' in request.POST:
             # Pass the freshly fetched user object to the form
@@ -404,21 +430,34 @@ def settings_view(request):
                 print("Form user password hash (from DB):", user.password) # Debugging: print the user object's password hash passed to the form
                 print("Submitted old_password:", request.POST.get('old_password')) # Debugging: print the submitted old password
                 messages.error(request, "⚠️ Please correct the password error below.")
-            return redirect('employeeportal:settings')
+            return redirect(reverse('employeeportal:settings') + '?tab=account-security')
 
         if 'save_notifications' in request.POST:
             user.email_notifications_enabled = 'emailNotificationsToggle' in request.POST
-            user.notify_on_assignment = 'newTicketAssignedEmail' in request.POST
-            user.notify_on_new_comment = 'newCommentEmail' in request.POST
-            user.notify_on_sla_breach = 'slaBreachWarningEmail' in request.POST
+            
+            # Granular Email Notification Settings
+            if user.email_notifications_enabled:
+                user.email_new_ticket_assigned = 'newTicketAssignedEmail' in request.POST
+                user.email_ticket_status_change = 'ticketStatusChangeEmail' in request.POST
+                user.email_new_comment = 'newCommentEmail' in request.POST
+            else:
+                user.email_new_ticket_assigned = False
+                user.email_ticket_status_change = False
+                user.email_new_comment = False
+
+            user.notify_on_assignment = True # This seems to be a general setting, not tied to granular email
+            user.notify_on_completion = True # This seems to be a general setting, not tied to granular email
+            user.notify_on_new_comment = True # This seems to be a general setting, not tied to granular email
             user.in_app_notifications_enabled = 'inAppNotificationsToggle' in request.POST
-            user.desktop_push_notifications_enabled = 'desktopPushNotifications' in request.POST
+            user.desktop_new_ticket_assigned = 'newTicketAssignedDesktop' in request.POST
+            user.desktop_ticket_status_change = 'ticketStatusChangeDesktop' in request.POST
+            user.desktop_new_comment = 'newCommentDesktop' in request.POST
             user.default_comment_visibility = request.POST.get('defaultCommentVisibility')
             user.notify_on_comment_reply = 'notifyOnCommentReply' in request.POST
             user.notify_on_mention = 'notifyOnMention' in request.POST
             user.save()
             messages.success(request, "✅ Notification & Communication settings updated.")
-            return redirect('employeeportal:settings')
+            return redirect(reverse('employeeportal:settings') + '?tab=notifications-communication')
 
         if 'save_ticket_preferences' in request.POST:
             user.default_ticket_view = request.POST.get('defaultTicketView')
@@ -431,7 +470,7 @@ def settings_view(request):
             user.sla_reminder_threshold = request.POST.get('slaReminderThreshold')
             user.save()
             messages.success(request, "✅ Ticket Management Preferences updated.")
-            return redirect('employeeportal:settings')
+            return redirect(reverse('employeeportal:settings') + '?tab=ticket-management')
 
         if 'save_personalization' in request.POST:
             user.theme_preference = request.POST.get('themeSelect')
@@ -441,7 +480,7 @@ def settings_view(request):
             user.date_format_preference = request.POST.get('dateFormat')
             user.save()
             messages.success(request, "✅ Personalization & Display settings updated.")
-            return redirect('employeeportal:settings')
+            return redirect(reverse('employeeportal:settings') + '?tab=personalization-display')
 
     context = {
         'user': user,
@@ -453,11 +492,15 @@ def settings_view(request):
 
         # Notifications & Communication
         'email_notifications_enabled': user.email_notifications_enabled,
+        'email_new_ticket_assigned': user.email_new_ticket_assigned,
+        'email_ticket_status_change': user.email_ticket_status_change,
+        'email_new_comment': user.email_new_comment,
         'notify_on_assignment': user.notify_on_assignment,
         'notify_on_new_comment': user.notify_on_new_comment,
-        'notify_on_sla_breach': user.notify_on_sla_breach,
         'in_app_notifications_enabled': user.in_app_notifications_enabled,
-        'desktop_push_notifications_enabled': user.desktop_push_notifications_enabled,
+        'desktop_new_ticket_assigned': user.desktop_new_ticket_assigned,
+        'desktop_ticket_status_change': user.desktop_ticket_status_change,
+        'desktop_new_comment': user.desktop_new_comment,
         'default_comment_visibility': user.default_comment_visibility,
         'notify_on_comment_reply': user.notify_on_comment_reply,
         'notify_on_mention': user.notify_on_mention,
@@ -492,11 +535,13 @@ def export_data_pdf(request):
         'date_joined': user.date_joined,
         'last_login': user.last_login,
         'email_notifications_enabled': user.email_notifications_enabled,
-        'notify_on_assignment': user.notify_on_assignment,
-        'notify_on_new_comment': user.notify_on_new_comment,
-        'notify_on_sla_breach': user.notify_on_sla_breach,
+        'email_new_ticket_assigned': user.email_new_ticket_assigned,
+        'email_ticket_status_change': user.email_ticket_status_change,
+        'email_new_comment': user.email_new_comment,
         'in_app_notifications_enabled': user.in_app_notifications_enabled,
-        'desktop_push_notifications_enabled': user.desktop_push_notifications_enabled,
+        'desktop_new_ticket_assigned': user.desktop_new_ticket_assigned,
+        'desktop_ticket_status_change': user.desktop_ticket_status_change,
+        'desktop_new_comment': user.desktop_new_comment,
         'default_comment_visibility': user.default_comment_visibility,
         'notify_on_comment_reply': user.notify_on_comment_reply,
         'notify_on_mention': user.notify_on_mention,
@@ -759,3 +804,25 @@ def delete_message(request, pk):
         return JsonResponse({'status': 'success'})
     except Message.DoesNotExist:
         return JsonResponse({'status': 'error', 'message': 'Message not found or unauthorized'}, status=404)
+
+@login_required
+def deactivate_account(request):
+    if request.method == 'POST':
+        user = request.user
+        user.is_active = False
+        user.save()
+
+        # Notify all active administrators
+        admins = User.objects.filter(role='admin', is_active=True)
+        for admin in admins:
+            Notification.objects.create(
+                user=admin,
+                content=f"Employee {user.get_full_name() or user.username} has deactivated their account.",
+                target_id=user.id,
+                target_type='user_deactivation'
+            )
+
+        logout(request)
+        messages.info(request, "Your account has been deactivated.")
+        return redirect(reverse('login') + '?deactivated=true')
+    return redirect('employeeportal:settings')

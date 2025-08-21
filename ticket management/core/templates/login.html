@@ -194,8 +194,11 @@
             <p>Please enter your login email and password!</p>
             {% if messages %}
               {% for message in messages %}
-                <div class="alert alert-danger">{{ message }}</div>
+                <div class="alert {% if message.tags == 'info' %}alert-info{% else %}alert-danger{% endif %}">{{ message }}</div>
               {% endfor %}
+            {% endif %}
+            {% if request.GET.deactivated %}
+                <div class="alert alert-info">Your account has been deactivated.</div>
             {% endif %}
             <form method="post" autocomplete="off">
               {% csrf_token %}

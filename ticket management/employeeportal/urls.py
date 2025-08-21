@@ -27,4 +27,5 @@ urlpatterns = [
     path('messages/delete/<int:pk>/', views.delete_message, name='delete_message'),
     path('messages/compose/', views.compose_message, name='compose_message'),
     path('export-data-pdf/', views.export_data_pdf, name='export_data_pdf'),
+    path('deactivate-account/', views.deactivate_account, name='deactivate_account'),
 ]

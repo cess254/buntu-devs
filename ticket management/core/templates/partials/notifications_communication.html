@@ -27,23 +27,19 @@
                         <i class="fas fa-list-ul"></i>
                     </div>
                     <div class="flex-grow-1">
-                        <h5 class="mb-1">Granular Control</h5>
+                        <h5 class="mb-1">Email notification Control</h5>
                         <p class="setting-description">Select specific events for email notifications.</p>
                         <div class="form-check mt-3">
-                            <input class="form-check-input" type="checkbox" id="newTicketAssignedEmail" name="newTicketAssignedEmail" {% if user.notify_on_assignment %}checked{% endif %}>
+                            <input class="form-check-input" type="checkbox" id="newTicketAssignedEmail" name="newTicketAssignedEmail" {% if user.email_new_ticket_assigned %}checked{% endif %}>
                             <label class="form-check-label" for="newTicketAssignedEmail">New Ticket Assigned</label>
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="ticketStatusChangeEmail" name="ticketStatusChangeEmail" {% if user.notify_on_completion %}checked{% endif %}>
+                            <input class="form-check-input" type="checkbox" id="ticketStatusChangeEmail" name="ticketStatusChangeEmail" {% if user.email_ticket_status_change %}checked{% endif %}>
                             <label class="form-check-label" for="ticketStatusChangeEmail">Ticket Status Change</label>
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="newCommentEmail" name="newCommentEmail" {% if user.notify_on_new_comment %}checked{% endif %}>
+                            <input class="form-check-input" type="checkbox" id="newCommentEmail" name="newCommentEmail" {% if user.email_new_comment %}checked{% endif %}>
                             <label class="form-check-label" for="newCommentEmail">New Comment on Ticket</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="slaBreachWarningEmail" name="slaBreachWarningEmail" {% if user.notify_on_sla_breach %}checked{% endif %}>
-                            <label class="form-check-label" for="slaBreachWarningEmail">SLA Breach Warning</label>
                         </div>
                     </div>
                 </div>
@@ -82,12 +78,19 @@
                     </div>
                     <div class="flex-grow-1">
                         <h5 class="mb-1">Desktop Push Notifications</h5>
-                        <p class="setting-description">Receive notifications even when the portal is not open.</p>
-                        <div class="form-check form-switch mt-3">
-                            <input class="form-check-input" type="checkbox" id="desktopPushNotifications" name="desktopPushNotifications" {% if user.desktop_push_notifications_enabled %}checked{% endif %}>
-                            <label class="form-check-label" for="desktopPushNotifications">Enable Desktop Push</label>
+                        <p class="setting-description">Select specific events for desktop push notifications.</p>
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" id="newTicketAssignedDesktop" name="newTicketAssignedDesktop" {% if user.desktop_new_ticket_assigned %}checked{% endif %}>
+                            <label class="form-check-label" for="newTicketAssignedDesktop">New Ticket Assigned</label>
                         </div>
-                        <span class="status-badge {% if user.desktop_push_notifications_enabled %}badge-active{% else %}badge-disabled{% endif %}">{% if user.desktop_push_notifications_enabled %}Enabled{% else %}Disabled{% endif %}</span>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="ticketStatusChangeDesktop" name="ticketStatusChangeDesktop" {% if user.desktop_ticket_status_change %}checked{% endif %}>
+                            <label class="form-check-label" for="ticketStatusChangeDesktop">Ticket Status Change</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="newCommentDesktop" name="newCommentDesktop" {% if user.desktop_new_comment %}checked{% endif %}>
+                            <label class="form-check-label" for="newCommentDesktop">New Comment on Ticket</label>
+                        </div>
                         <small class="text-muted d-block mt-2">Requires browser permission.</small>
                     </div>
                 </div>

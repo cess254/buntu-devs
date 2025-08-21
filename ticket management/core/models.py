@@ -61,12 +61,17 @@ class User(AbstractUser):
 
     # Notifications & Communication Preferences
     email_notifications_enabled = models.BooleanField(default=False)
+    email_new_ticket_assigned = models.BooleanField(default=False) # New
+    email_ticket_status_change = models.BooleanField(default=False) # New
+    email_new_comment = models.BooleanField(default=False) # New
     notify_on_assignment = models.BooleanField(default=False)
     notify_on_completion = models.BooleanField(default=False) # Existing, re-purposed for status change
     notify_on_new_comment = models.BooleanField(default=False) # New
     notify_on_sla_breach = models.BooleanField(default=False) # New
     in_app_notifications_enabled = models.BooleanField(default=True) # New
-    desktop_push_notifications_enabled = models.BooleanField(default=False) # New
+    desktop_new_ticket_assigned = models.BooleanField(default=False) # New
+    desktop_ticket_status_change = models.BooleanField(default=False) # New
+    desktop_new_comment = models.BooleanField(default=False) # New
     default_comment_visibility = models.CharField(max_length=10, choices=[('public', 'Public'), ('private', 'Private')], default='public') # New
     notify_on_comment_reply = models.BooleanField(default=False) # New
     notify_on_mention = models.BooleanField(default=False) # New
