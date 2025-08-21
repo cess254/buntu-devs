@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Data Export</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', 'Helvetica', Arial, sans-serif;
+            font-size: 10px;
+            line-height: 1.4;
+            color: #333;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            color: #0056b3;
+            margin-top: 15px;
+            margin-bottom: 5px;
+        }
+        h1 { font-size: 20px; }
+        h2 { font-size: 16px; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 10px;}
+        h3 { font-size: 14px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .section {
+            margin-bottom: 20px;
+            padding: 10px;
+            border: 1px solid #eee;
+            border-radius: 5px;
+            background-color: #fdfdfd;
+        }
+        .field {
+            margin-bottom: 5px;
+        }
+        .field strong {
+            display: inline-block;
+            width: 150px;
+            color: #555;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            background-color: #e9f5ff;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 9px;
+            color: #777;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Employee Portal Data Export</h1>
+        <p>Generated on {{ "now"|date:"F d, Y H:i" }}</p>
+    </div>
+
+    <div class="section">
+        <h2>User Profile Information</h2>
+        <div class="field"><strong>Username:</strong> {{ user_data.username }}</div>
+        <div class="field"><strong>Full Name:</strong> {{ user_data.first_name }} {{ user_data.last_name }}</div>
+        <div class="field"><strong>Email:</strong> {{ user_data.email }}</div>
+        <div class="field"><strong>Phone Number:</strong> {{ user_data.phone_number|default:"N/A" }}</div>
+        <div class="field"><strong>Date Joined:</strong> {{ user_data.date_joined|date:"F d, Y H:i" }}</div>
+        <div class="field"><strong>Last Login:</strong> {{ user_data.last_login|date:"F d, Y H:i" }}</div>
+    </div>
+
+
+    {% if tickets_created %}
+    <div class="section">
+        <h2>Tickets Created by You</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Created At</th>
+                    <th>Client</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in tickets_created %}
+                <tr>
+                    <td>{{ ticket.id }}</td>
+                    <td>{{ ticket.title }}</td>
+                    <td>{{ ticket.description|truncatechars:100 }}</td>
+                    <td>{{ ticket.priority }}</td>
+                    <td>{{ ticket.status }}</td>
+                    <td>{{ ticket.created_at|date:"M d, Y" }}</td>
+                    <td>{{ ticket.client.name }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if tickets_assigned %}
+    <div class="section">
+        <h2>Tickets Assigned to You</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Created At</th>
+                    <th>Creator</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in tickets_assigned %}
+                <tr>
+                    <td>{{ ticket.id }}</td>
+                    <td>{{ ticket.title }}</td>
+                    <td>{{ ticket.description|truncatechars:100 }}</td>
+                    <td>{{ ticket.priority }}</td>
+                    <td>{{ ticket.status }}</td>
+                    <td>{{ ticket.created_at|date:"M d, Y" }}</td>
+                    <td>{{ ticket.creator.get_full_name }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if comments_made %}
+    <div class="section">
+        <h2>Comments Made by You</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Ticket</th>
+                    <th>Content</th>
+                    <th>Created At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for comment in comments_made %}
+                <tr>
+                    <td>{{ comment.id }}</td>
+                    <td>{{ comment.ticket.title }}</td>
+                    <td>{{ comment.content|truncatechars:100 }}</td>
+                    <td>{{ comment.created_at|date:"M d, Y" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <div class="footer">
+        <p>This document contains a summary of your data from the Employee Portal.</p>
+        <p>&copy; {{ "now"|date:"Y" }} SureStep. All rights reserved.</p>
+    </div>
+</body>
+</html>

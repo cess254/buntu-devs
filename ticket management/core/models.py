@@ -52,13 +52,38 @@ class User(AbstractUser):
     username = models.CharField(max_length=150, unique=False, blank=True)
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=10, choices=ROLE_CHOICES)
-    specialization = models.CharField(max_length=100, blank=True, null=True)  # ✅ new
+    specialization = models.CharField(max_length=100, blank=True, null=True)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='active')
+    phone_number = models.CharField(max_length=20, blank=True, null=True) # New: For profile information
 
-    # NEW FIELDS: Email Preferences
+    # Account & Security
+    two_factor_enabled = models.BooleanField(default=False) # New: User-specific 2FA
+
+    # Notifications & Communication Preferences
     email_notifications_enabled = models.BooleanField(default=False)
     notify_on_assignment = models.BooleanField(default=False)
-    notify_on_completion = models.BooleanField(default=False)
+    notify_on_completion = models.BooleanField(default=False) # Existing, re-purposed for status change
+    notify_on_new_comment = models.BooleanField(default=False) # New
+    notify_on_sla_breach = models.BooleanField(default=False) # New
+    in_app_notifications_enabled = models.BooleanField(default=True) # New
+    desktop_push_notifications_enabled = models.BooleanField(default=False) # New
+    default_comment_visibility = models.CharField(max_length=10, choices=[('public', 'Public'), ('private', 'Private')], default='public') # New
+    notify_on_comment_reply = models.BooleanField(default=False) # New
+    notify_on_mention = models.BooleanField(default=False) # New
+
+    # Ticket Management Preferences
+    default_ticket_view = models.CharField(max_length=20, default='open') # New
+    default_ticket_sorting = models.CharField(max_length=20, default='newest') # New
+    default_ticket_priority = models.CharField(max_length=10, choices=[('low', 'Low'), ('medium', 'Medium'), ('high', 'High'), ('urgent', 'Urgent')], default='medium') # New
+    default_ticket_client = models.ForeignKey('Client', on_delete=models.SET_NULL, null=True, blank=True, related_name='default_tickets_for_client') # New
+    sla_reminder_threshold = models.IntegerField(default=30) # New
+
+    # Personalization & Display Preferences
+    theme_preference = models.CharField(max_length=10, choices=[('light', 'Light'), ('dark', 'Dark')], default='light') # New
+    accent_color = models.CharField(max_length=7, default="#007bff") # New
+    language_preference = models.CharField(max_length=10, default="en") # New
+    timezone_preference = models.CharField(max_length=50, default="UTC") # New
+    date_format_preference = models.CharField(max_length=20, default="Y-m-d") # New
 
     # Account Lockout Fields
     failed_login_attempts = models.IntegerField(default=0)

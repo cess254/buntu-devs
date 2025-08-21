@@ -12,14 +12,15 @@ def user_login(request):
         email = request.POST.get('email')
         password = request.POST.get('password')
 
+        user = None
         try:
             user = User.objects.get(email=email)
         except User.DoesNotExist:
-            user = None
+            pass # User does not exist, will be handled by authenticate returning None
 
-        if user:
-            system_settings = SystemSetting.objects.first() # Re-fetch system settings here to ensure it's available for this logic
+        system_settings = SystemSetting.objects.first() # Re-fetch system settings here to ensure it's available for this logic
 
+        if user: # Only apply lockout/inactive checks if user exists
             if system_settings and system_settings.user_status_management_enabled:
                 # Check if the account is locked
                 if user.is_locked():
@@ -31,24 +32,25 @@ def user_login(request):
                     messages.error(request, 'Your account is inactive. Please contact the administrator.')
                     return redirect('login')
 
-            # Authenticate the user
-            authenticated_user = authenticate(request, email=email, password=password)
+        # Authenticate the user
+        authenticated_user = authenticate(request, email=email, password=password)
 
-            if authenticated_user is not None:
-                # Successful login: reset failed attempts and lockout
-                user.failed_login_attempts = 0
-                user.lockout_until = None
-                user.status = 'active' # Ensure status is active on successful login
-                user.save()
-                login(request, authenticated_user)
-                if authenticated_user.role == 'admin':
-                    return redirect('adminportal:dashboard')
-                elif authenticated_user.role == 'employee':
-                    return redirect('employeeportal:employee_dashboard')
-                else:
-                    messages.error(request, 'Invalid role assigned.')
+        if authenticated_user is not None:
+            # Successful login: reset failed attempts and lockout
+            authenticated_user.failed_login_attempts = 0
+            authenticated_user.lockout_until = None
+            authenticated_user.status = 'active' # Ensure status is active on successful login
+            authenticated_user.save()
+            login(request, authenticated_user)
+            if authenticated_user.role == 'admin':
+                return redirect('adminportal:dashboard')
+            elif authenticated_user.role == 'employee':
+                return redirect('employeeportal:employee_dashboard')
             else:
-                # Failed login: increment attempts
+                messages.error(request, 'Invalid role assigned.')
+        else:
+            # Failed login: increment attempts only if user exists
+            if user:
                 user.failed_login_attempts += 1
                 system_settings = SystemSetting.objects.first()
                 max_attempts = system_settings.account_lockout_attempts if system_settings else 5
@@ -61,8 +63,8 @@ def user_login(request):
                 else:
                     messages.error(request, 'Invalid email or password.')
                 user.save()
-        else:
-            messages.error(request, 'Invalid email or password.')
+            else:
+                messages.error(request, 'Invalid email or password.')
 
     return render(request, 'login.html')
 

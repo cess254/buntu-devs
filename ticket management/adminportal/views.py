@@ -1077,6 +1077,10 @@ def profile_settings(request):
     else:
         form = ChangePasswordForm(user)
 
+    system_settings = SystemSetting.objects.first()
+    date_format = system_settings.date_format if system_settings else "M d, Y" # Default if no settings
+    system_timezone = system_settings.timezone if system_settings else "UTC" # Default if no settings
+    
     completed_tickets = Ticket.objects.filter(creator=user, status='completed').count()
     pending_tickets = Ticket.objects.filter(creator=user, status='pending').count()
     
@@ -1086,6 +1090,9 @@ def profile_settings(request):
         'completed_tickets': completed_tickets,
         'pending_tickets': pending_tickets,
         'user_tickets': Ticket.objects.filter(Q(creator=user) | Q(technician=user)).order_by('-created_at'),
+        'date_format': date_format,
+        'system_timezone': system_timezone, # Pass system timezone to template
+        'now': timezone.now(), # Pass current time for overdue calculation
     }
     return render(request, 'adminportal/profile_settings.html', context)
 

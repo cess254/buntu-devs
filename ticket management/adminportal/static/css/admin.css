@@ -349,7 +349,7 @@ body.has-toast-messages {
 .sidebar .nav-link i {
   font-size: 1.25rem; /* fs-5 */
   margin-right: 0.5rem; /* me-2 */
-  color: #cbd5e1; /* Soft grey for inactive icons */
+  color: #a0aec0; /* A professional, slightly muted grey for inactive icons */
 }
 
 .sidebar .nav-link.active {
@@ -827,13 +827,10 @@ body.modal-open {
     
     .sidebar .nav-link i {
         margin-right: 0;
-        font-size: 1.4rem;
-    }
-    
-    .main-content, .admin-header {
-        margin-left: 80px;
+        font-size: 0.4rem;
     }
 }
+
 
 @media (max-width: 768px) {
     .admin-header {
@@ -946,21 +943,27 @@ body {
     align-items: center;
     justify-content: center;
     font-size: 1.3rem;
+    background-color: transparent !important; /* Ensure no background color */
 }
 
 .icon-blue {
-    background: rgba(67, 97, 238, 0.1);
-    color: var(--primary);
+   
+    color: #2c5282; /* Professional dark blue */
 }
 
 .icon-green {
-    background: rgba(76, 175, 80, 0.1);
-    color: var(--success);
+
+    color: #2f855a; /* Professional muted green */
 }
 
 .icon-purple {
-    background: rgba(106, 76, 230, 0.1);
-    color: #6a4ce6;
+  
+    color: #6b46c1; /* Professional deep purple */
+}
+
+.icon-orange {
+   
+    color: #d97706; /* Professional muted orange */
 }
 
 .setting-label {
@@ -1020,6 +1023,38 @@ body {
     display: flex;
     align-items: center;
     gap: 10px;
+}
+
+.toggle-label .fas.fa-comments {
+    color: var(--primary); /* Blue for general comments */
+}
+
+.toggle-label .fas.fa-eye-slash {
+    color: #6c757d; /* Gray for mention clients (eye-slash implies privacy/disabling) */
+}
+
+.toggle-label .fas.fa-users {
+    color: #28a745; /* Green for mention employees */
+}
+
+.toggle-label .fas.fa-user-shield {
+    color: #dc3545; /* Red for mention admins (security/privilege) */
+}
+
+.toggle-label .fas.fa-thumbtack {
+    color: #ffc107; /* Orange for pinning */
+}
+
+.toggle-label .fas.fa-bookmark {
+    color: #17a2b8; /* Teal for bookmarks */
+}
+
+.toggle-label .fas.fa-thumbs-up {
+    color: #007bff; /* Blue for likes */
+}
+
+.toggle-label .fas.fa-text-width {
+    color: #6f42c1; /* Purple for text length */
 }
 
 .form-check-input {

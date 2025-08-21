@@ -1,0 +1,194 @@
+<!-- Profile Information -->
+<div class="mb-5">
+    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-user-circle"></i> Profile Information</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-blue">
+                        <i class="fas fa-signature"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Full Name</h5>
+                        <input type="text" class="form-control form-control-custom" id="inputName" name="inputName" value="{{ user.get_full_name }}">
+                        <p class="setting-description mt-2">Update your full name as it appears in the portal.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-green">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Email Address</h5>
+                        <input type="email" class="form-control form-control-custom" id="inputEmail" name="inputEmail" value="{{ user.email }}" readonly>
+                        <p class="setting-description mt-2">Your primary email for notifications and login.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row mt-3">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-purple">
+                        <i class="fas fa-phone"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Phone Number</h5>
+                        <input type="tel" class="form-control form-control-custom" id="inputPhone" name="inputPhone" value="{{ user.phone_number|default_if_none:'' }}" readonly>
+                        <p class="setting-description mt-2">Your contact number for urgent communications.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-orange">
+                        <i class="fas fa-image"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Profile Picture</h5>
+                        <input type="file" class="form-control form-control-custom" id="inputProfilePicture" name="inputProfilePicture">
+                        <p class="setting-description mt-2">Upload a new profile picture.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Password & Authentication -->
+<div class="mb-5">
+    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-lock"></i> Password & Authentication</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-blue">
+                        <i class="fas fa-key"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Change Password</h5>
+                        <p class="setting-description">Update your login password.</p>
+                        <div class="mb-3">
+                            <label for="currentPassword" class="form-label">Current Password</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control form-control-custom" id="currentPassword" name="old_password">
+                                <button class="btn btn-outline-secondary toggle-password" type="button" data-target="currentPassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            {% if password_form.old_password.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in password_form.old_password.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPassword" class="form-label">New Password</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control form-control-custom" id="newPassword" name="new_password1">
+                                <button class="btn btn-outline-secondary toggle-password" type="button" data-target="newPassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            {% if password_form.new_password1.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in password_form.new_password1.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            <label for="confirmPassword" class="form-label">Confirm New Password</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control form-control-custom" id="confirmPassword" name="new_password2">
+                                <button class="btn btn-outline-secondary toggle-password" type="button" data-target="confirmPassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            {% if password_form.new_password2.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in password_form.new_password2.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% if password_form.non_field_errors %}
+                            <div class="text-danger small mt-1">
+                                {% for error in password_form.non_field_errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary" name="change_password">Change Password</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-green">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Two-Factor Authentication (2FA)</h5>
+                        <p class="setting-description">Add an extra layer of security to your account.</p>
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="flexSwitch2FA" name="flexSwitch2FA" {% if user.two_factor_enabled %}checked{% endif %}>
+                            <label class="form-check-label" for="flexSwitch2FA">Enable 2FA</label>
+                        </div>
+                        <span class="status-badge {% if user.two_factor_enabled %}badge-active{% else %}badge-disabled{% endif %}">{% if user.two_factor_enabled %}Enabled{% else %}Disabled{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Privacy Settings -->
+<div class="mb-5">
+    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-user-secret"></i> Privacy Settings</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-purple">
+                        <i class="fas fa-file-export"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Data Export</h5>
+                        <p class="setting-description">Request a copy of your personal data.</p>
+                        <a href="{% url 'employeeportal:export_data_pdf' %}" class="btn btn-outline-secondary mt-3" target="_blank">Download Data as PDF</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-red">
+                        <i class="fas fa-user-slash"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Account Deactivation</h5>
+                        <p class="setting-description">Temporarily deactivate your account.</p>
+                        <button type="button" class="btn btn-danger mt-3">Deactivate Account</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</content>

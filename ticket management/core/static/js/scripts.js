@@ -331,14 +331,34 @@ document.addEventListener("DOMContentLoaded", function () {
               // Scroll to the ticket row
               ticketRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
+              console.log("Applying highlight-row to row for ticket ID:", highlightTicketId); // Debugging log
               // Add a blinking effect
-              ticketRow.classList.add('highlight-blink');
+              ticketRow.classList.add('highlight-row');
 
               // Remove the blinking effect after a few seconds
               setTimeout(() => {
-                  ticketRow.classList.remove('highlight-blink');
-              }, 5000); // Blink for 5 seconds
+                  ticketRow.classList.remove('highlight-row');
+              }, 5000); // Keep duration at 5 seconds for consistency with original request
           }
       }
   }
+
+  // Toggle password visibility
+  document.querySelectorAll('.toggle-password').forEach(button => {
+    button.addEventListener('click', function() {
+      const targetId = this.dataset.target;
+      const passwordInput = document.getElementById(targetId);
+      const icon = this.querySelector('i');
+
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        passwordInput.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      }
+    });
+  });
 });

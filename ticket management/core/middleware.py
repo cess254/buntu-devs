@@ -50,9 +50,11 @@ class SessionTimeoutMiddleware:
                     # Ensure last_activity_dt is timezone-aware
                     last_activity_dt = datetime.datetime.fromtimestamp(last_activity, tz=datetime.timezone.utc)
                     if (timezone.now() - last_activity_dt).total_seconds() > settings.SESSION_COOKIE_AGE:
-                        logout(request)
-                        messages.info(request, "Your session has expired due to inactivity. Please log in again.")
-                        return redirect('login')
+                        # Temporarily comment out logout and redirect for debugging
+                        # logout(request)
+                        # messages.info(request, "Your session has expired due to inactivity. Please log in again.")
+                        # return redirect('login')
+                        print("Session would have expired, but logout/redirect is temporarily disabled for debugging.")
                 
                 # Update last activity on every request
                 request.session['last_activity'] = timezone.now().timestamp()

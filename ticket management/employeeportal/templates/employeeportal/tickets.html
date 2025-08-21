@@ -1,7 +1,7 @@
 {% extends 'employeeportal/base.html' %}
 
 {% load static status_styling %}
-
+{% load tz %} {# Add timezone for overdue calculation #}
 
 
 {% block content %}
@@ -10,7 +10,7 @@
   {% if filter_option == 'high_priority' %}
     My High Priority Tickets
   {% elif status %}
-    My {{ status|capfirst }} Tickets
+    My {{ status|lower|capfirst }} Tickets
   {% else %}
     My Tickets
   {% endif %}
@@ -62,10 +62,12 @@
     <thead class="table-light">
       <tr>
         <th>Ticket ID</th>
-         <th>Status</th>
+        <th>Status</th>
         <th>Title</th>
         <th>Client</th>
-       
+        <th>Priority</th>
+        <th>Deadline</th>
+        <th>Overdue</th>
         <th>Created</th>
         <th>Action</th>
       </tr>
@@ -75,22 +77,46 @@
         <tr>
           <td><a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="ticket-link">{{ ticket.id }}</a></td>
           <td>
-            <span class="badge bg-{{ ticket.status|get_status_color }}">{{ ticket.status|capfirst }}</span>
+            <span class="badge text-white" style="background-color: {{ ticket.status|get_status_color }};">{{ ticket.status|lower|capfirst }}</span>
           </td>
           <td>{{ ticket.title }}</td>
           <td>{{ ticket.client.name }}</td>
-          
+          <td>
+            <span class="badge text-white" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.priority|lower|capfirst }}</span>
+          </td>
+          <td>{{ ticket.deadline|date:date_format|default:"N/A" }}</td>
+          <td>
+            {% if ticket.deadline and ticket.deadline|timezone:"UTC" < now|timezone:"UTC" and ticket.status != 'completed' %}
+              <span class="badge text-white" style="background-color: {{ 'overdue'|get_status_color }};">{{ 'overdue'|lower|capfirst }}</span>
+            {% else %}
+              {% if ticket.deadline %}
+                {% with time_diff=ticket.deadline|timezone:"UTC"|timeuntil:now|timezone:"UTC" %}
+                  <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">
+                    {% if time_diff == "0 minutes" or time_diff == "0 seconds" %}
+                      {{ 'due soon'|lower|capfirst }}
+                    {% elif time_diff %}
+                      {{ time_diff }} {{ 'remaining'|lower }}
+                    {% else %}
+                      {{ 'n/a'|lower|capfirst }}
+                    {% endif %}
+                  </span>
+                {% endwith %}
+              {% else %}
+                <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">{{ 'n/a'|lower|capfirst }}</span>
+              {% endif %}
+            {% endif %}
+          </td>
           <td>{{ ticket.created_at|date:date_format }}</td>
           <td>
-   <a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="btn btn-sm btn-primary">
-  Details
-</a>
+            <a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="btn btn-sm btn-primary">
+              Details
+            </a>
 
 
           </td>
         </tr>
       {% empty %}
-        <tr><td colspan="6">No tickets found.</td></tr>
+        <tr><td colspan="9">No tickets found.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -212,9 +238,9 @@
             <label for="status" class="form-label">Status</label>
             <select class="form-select" id="status" name="status">
               <option value="">-- All --</option>
-              <option value="pending">Pending</option>
-              <option value="pending_approval">Pending Approval</option>
-              <option value="completed">Completed</option>
+              <option value="pending">{{ 'pending'|lower|capfirst }}</option>
+              <option value="pending_approval">{{ 'pending approval'|lower|capfirst }}</option>
+              <option value="completed">{{ 'completed'|lower|capfirst }}</option>
             </select>
           </div>
 
@@ -222,7 +248,7 @@
             <label for="priority" class="form-label">Priority</label>
             <select class="form-select" id="priority" name="filter">
               <option value="">-- All --</option>
-              <option value="high_priority">High Priority</option>
+              <option value="high_priority">{{ 'high priority'|lower|capfirst }}</option>
             </select>
           </div>
         </div>

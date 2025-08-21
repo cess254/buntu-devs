@@ -4,6 +4,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from core.models import Ticket, Client, Comment, SystemSetting # Import SystemSetting
+from django.http import HttpResponse
+from django.template.loader import get_template
+from xhtml2pdf import pisa
+import io
+from django.conf import settings
+import os
 
 #employee dashboard
 @login_required
@@ -71,6 +77,7 @@ def employee_tickets(request):
 
     clients = Client.objects.all()
     from core.models import User
+    from django.utils import timezone # Import timezone
     admins = User.objects.filter(role='admin')
 
     return render(request, 'employeeportal/tickets.html', {
@@ -82,6 +89,7 @@ def employee_tickets(request):
         'per_page': per_page,
         'total_tickets': tickets.count(),
         'admins': admins,
+        'now': timezone.now(), # Pass current time to template
     })
 
 
@@ -204,7 +212,6 @@ def employee_create_ticket(request):
             Notification.objects.create(
                 user=new_ticket.technician,
                 content=f"You have been assigned a new ticket: {new_ticket.title}",
-                url=reverse('employeeportal:ticket_detail_page', args=[new_ticket.id]),
                 target_id=new_ticket.id,
                 target_type='ticket'
             )
@@ -213,7 +220,6 @@ def employee_create_ticket(request):
         Notification.objects.create(
             user=new_ticket.creator,
             content=f"You created a new ticket: {new_ticket.title}",
-            url=reverse('employeeportal:ticket_detail_page', args=[new_ticket.id]),
             target_id=new_ticket.id,
             target_type='ticket'
         )
@@ -327,7 +333,10 @@ def profile_view(request):
                 messages.error(request, "⚠️ Please correct the password error below.")
 
         elif "update_profile" in request.POST:
-            user.username = request.POST.get("username")
+            full_name = request.POST.get('full_name', '').strip()
+            name_parts = full_name.split(' ', 1)
+            user.first_name = name_parts[0] if name_parts else ''
+            user.last_name = name_parts[1] if len(name_parts) > 1 else ''
             user.email = request.POST.get("email")
             user.save()
             messages.success(request, "✅ Profile updated successfully.")
@@ -340,11 +349,18 @@ def profile_view(request):
             messages.success(request, "✅ Email preferences updated.")
 
 
+    from django.utils import timezone # Import timezone
+    system_settings = SystemSetting.objects.first()
+    date_format = system_settings.date_format if system_settings else "M d, Y" # Default if no settings
+    system_timezone = system_settings.timezone if system_settings else "UTC" # Default if no settings
     return render(request, "employeeportal/profile.html", {
         "user": user,
         "tickets": tickets,
         "status_filter": status_filter,
-        "password_form": password_form
+        "password_form": password_form,
+        "now": timezone.now(), # Pass current time to template
+        "date_format": date_format,
+        "system_timezone": system_timezone,
     })
 
 
@@ -352,24 +368,204 @@ def profile_view(request):
 #settings view
 from django.contrib.auth.decorators import login_required
 
+from core.models import SystemSetting, User # Ensure User is imported if not already
+
 @login_required
 def settings_view(request):
-    if request.method == 'POST':
-        # This part needs to be adapted based on which form is submitted.
-        # For now, assuming only email settings are handled via POST in this view.
-        # If other forms are introduced in partials, their POST handling will need to be added here.
-        user = request.user
-        user.email_notifications_enabled = 'enable_email' in request.POST
-        user.notify_on_assignment = 'notify_assignment' in request.POST if user.email_notifications_enabled else False
-        user.notify_on_completion = 'notify_completion' in request.POST if user.email_notifications_enabled else False
-        user.save()
-        messages.success(request, "✅ Email notification settings updated.")
-        # Redirect to the settings page, the active tab will be handled by JS
-        return redirect('employeeportal:settings')
+    # Always fetch the user object directly from the database to ensure it's fresh
+    user = User.objects.get(pk=request.user.pk)
+    system_settings = SystemSetting.objects.first() # Assuming a single SystemSetting instance
 
-    return render(request, 'employeeportal/settings.html', {
-        'user': request.user,
-    })
+    if request.method == 'POST':
+        # Handle Account & Security settings
+        if 'save_profile' in request.POST:
+            full_name = request.POST.get('inputName', '').strip()
+            name_parts = full_name.split(' ', 1)
+            user.first_name = name_parts[0] if name_parts else ''
+            user.last_name = name_parts[1] if len(name_parts) > 1 else ''
+            user.email = request.POST.get('inputEmail')
+            user.phone_number = request.POST.get('inputPhone')
+            user.two_factor_enabled = 'flexSwitch2FA' in request.POST
+            user.save()
+            messages.success(request, "✅ Account & Security settings updated successfully.")
+            return redirect('employeeportal:settings')
+
+        if 'change_password' in request.POST:
+            # Pass the freshly fetched user object to the form
+            password_form = PasswordChangeForm(user=user, data=request.POST)
+            if password_form.is_valid():
+                password_form.save()
+                update_session_auth_hash(request, password_form.user)
+                # Removed redundant user.save() as password_form.save() handles it
+                messages.success(request, "✅ Password changed successfully.")
+            else:
+                print("PasswordChangeForm errors:", password_form.errors) # Debugging: print form errors to console
+                print("Request user password hash:", request.user.password) # Debugging: print request.user's password hash
+                print("Form user password hash (from DB):", user.password) # Debugging: print the user object's password hash passed to the form
+                print("Submitted old_password:", request.POST.get('old_password')) # Debugging: print the submitted old password
+                messages.error(request, "⚠️ Please correct the password error below.")
+            return redirect('employeeportal:settings')
+
+        if 'save_notifications' in request.POST:
+            user.email_notifications_enabled = 'emailNotificationsToggle' in request.POST
+            user.notify_on_assignment = 'newTicketAssignedEmail' in request.POST
+            user.notify_on_new_comment = 'newCommentEmail' in request.POST
+            user.notify_on_sla_breach = 'slaBreachWarningEmail' in request.POST
+            user.in_app_notifications_enabled = 'inAppNotificationsToggle' in request.POST
+            user.desktop_push_notifications_enabled = 'desktopPushNotifications' in request.POST
+            user.default_comment_visibility = request.POST.get('defaultCommentVisibility')
+            user.notify_on_comment_reply = 'notifyOnCommentReply' in request.POST
+            user.notify_on_mention = 'notifyOnMention' in request.POST
+            user.save()
+            messages.success(request, "✅ Notification & Communication settings updated.")
+            return redirect('employeeportal:settings')
+
+        if 'save_ticket_preferences' in request.POST:
+            user.default_ticket_view = request.POST.get('defaultTicketView')
+            user.default_ticket_sorting = request.POST.get('defaultTicketSorting')
+            user.default_ticket_priority = request.POST.get('defaultTicketPriority')
+            # For default_ticket_client, you'd need to fetch the Client object
+            # client_id = request.POST.get('defaultTicketClient')
+            # if client_id:
+            #     user.default_ticket_client = Client.objects.get(id=client_id)
+            user.sla_reminder_threshold = request.POST.get('slaReminderThreshold')
+            user.save()
+            messages.success(request, "✅ Ticket Management Preferences updated.")
+            return redirect('employeeportal:settings')
+
+        if 'save_personalization' in request.POST:
+            user.theme_preference = request.POST.get('themeSelect')
+            user.accent_color = request.POST.get('accentColor')
+            user.language_preference = request.POST.get('languageSelect')
+            user.timezone_preference = request.POST.get('timeZoneSelect')
+            user.date_format_preference = request.POST.get('dateFormat')
+            user.save()
+            messages.success(request, "✅ Personalization & Display settings updated.")
+            return redirect('employeeportal:settings')
+
+    context = {
+        'user': user,
+        'system_settings': system_settings,
+        # Pass current values for forms in partials
+        # Account & Security
+        'phone_number': user.phone_number,
+        'two_factor_enabled': user.two_factor_enabled,
+
+        # Notifications & Communication
+        'email_notifications_enabled': user.email_notifications_enabled,
+        'notify_on_assignment': user.notify_on_assignment,
+        'notify_on_new_comment': user.notify_on_new_comment,
+        'notify_on_sla_breach': user.notify_on_sla_breach,
+        'in_app_notifications_enabled': user.in_app_notifications_enabled,
+        'desktop_push_notifications_enabled': user.desktop_push_notifications_enabled,
+        'default_comment_visibility': user.default_comment_visibility,
+        'notify_on_comment_reply': user.notify_on_comment_reply,
+        'notify_on_mention': user.notify_on_mention,
+
+        # Ticket Management Preferences
+        'default_ticket_view': user.default_ticket_view,
+        'default_ticket_sorting': user.default_ticket_sorting,
+        'default_ticket_priority': user.default_ticket_priority,
+        'default_ticket_client': user.default_ticket_client,
+        'sla_reminder_threshold': user.sla_reminder_threshold,
+
+        # Personalization & Display Preferences
+        'theme_preference': user.theme_preference,
+        'accent_color': user.accent_color,
+        'language_preference': user.language_preference,
+        'timezone_preference': user.timezone_preference,
+        'date_format_preference': user.date_format_preference,
+    }
+    return render(request, 'employeeportal/settings.html', context)
+
+@login_required
+def export_data_pdf(request):
+    user = request.user
+    
+    # Fetch user-related data
+    user_data = {
+        'username': user.username,
+        'first_name': user.first_name,
+        'last_name': user.last_name,
+        'email': user.email,
+        'phone_number': user.phone_number,
+        'date_joined': user.date_joined,
+        'last_login': user.last_login,
+        'email_notifications_enabled': user.email_notifications_enabled,
+        'notify_on_assignment': user.notify_on_assignment,
+        'notify_on_new_comment': user.notify_on_new_comment,
+        'notify_on_sla_breach': user.notify_on_sla_breach,
+        'in_app_notifications_enabled': user.in_app_notifications_enabled,
+        'desktop_push_notifications_enabled': user.desktop_push_notifications_enabled,
+        'default_comment_visibility': user.default_comment_visibility,
+        'notify_on_comment_reply': user.notify_on_comment_reply,
+        'notify_on_mention': user.notify_on_mention,
+        'default_ticket_view': user.default_ticket_view,
+        'default_ticket_sorting': user.default_ticket_sorting,
+        'default_ticket_priority': user.default_ticket_priority,
+        'sla_reminder_threshold': user.sla_reminder_threshold,
+        'theme_preference': user.theme_preference,
+        'accent_color': user.accent_color,
+        'language_preference': user.language_preference,
+        'timezone_preference': user.timezone_preference,
+        'date_format_preference': user.date_format_preference,
+    }
+
+    # Fetch tickets created by the user
+    tickets_created = Ticket.objects.filter(creator=user).order_by('-created_at')
+    tickets_assigned = Ticket.objects.filter(technician=user).order_by('-created_at')
+    
+    # Fetch comments made by the user
+    comments_made = Comment.objects.filter(user=user).order_by('-created_at')
+
+    context = {
+        'user_data': user_data,
+        'tickets_created': tickets_created,
+        'tickets_assigned': tickets_assigned,
+        'comments_made': comments_made,
+    }
+
+    template_path = 'employeeportal/data_export_pdf.html'
+    template = get_template(template_path)
+    html = template.render(context)
+
+    # Create a PDF
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="{user.username}_data_export.pdf"'
+
+    # Find the static files directory
+    static_root = settings.STATIC_ROOT if settings.STATIC_ROOT else os.path.join(settings.BASE_DIR, 'staticfiles')
+
+    # Function to retrieve static files for xhtml2pdf
+    def link_callback(uri, rel):
+        # use short variable names
+        sUrl = settings.STATIC_URL      # Typically /static/
+        sRoot = static_root             # Typically /path/to/static/
+        mUrl = settings.MEDIA_URL       # Typically /media/
+        mRoot = settings.MEDIA_ROOT     # Typically /path/to/media/
+
+        # convert URIs to absolute system paths
+        if uri.startswith(mUrl):
+            path = os.path.join(mRoot, uri.replace(mUrl, ""))
+        elif uri.startswith(sUrl):
+            path = os.path.join(sRoot, uri.replace(sUrl, ""))
+        else:
+            return uri  # handle absolute uri
+        
+        # make sure that file exists
+        if not os.path.isfile(path):
+                raise Exception(
+                    'media URI must start with %s or %s' % (sUrl, mUrl)
+                )
+        return path
+
+    pisa_status = pisa.CreatePDF(
+        html, dest=response,
+        link_callback=link_callback
+    )
+    if pisa_status.err:
+        return HttpResponse('We had some errors <pre>' + html + '</pre>')
+    return response
 
 
 #notifications and messages views

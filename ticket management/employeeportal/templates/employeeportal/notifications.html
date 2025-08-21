@@ -17,7 +17,12 @@
 <ul class="list-group">
   {% for n in notifications %}
     <li class="list-group-item {% if not n.is_read %}list-group-item-new{% else %}list-group-item-read{% endif %}">
-      {% if n.url or n.target_id %} {# Check if either URL or target_id exists #}
+      {% if n.target_type == 'ticket' and n.target_id %}
+        <a href="/employee/tickets/?highlight_ticket={{ n.target_id }}" class="notification-link" data-notification-id="{{ n.id }}"
+           data-target-id="{{ n.target_id|default_if_none:'' }}" data-target-type="{{ n.target_type|default_if_none:'' }}">
+          {{ n.content }}
+        </a>
+      {% elif n.url %} {# Fallback for other types of notifications that might still use a direct URL #}
         <a href="{{ n.url }}" class="notification-link" data-notification-id="{{ n.id }}"
            data-target-id="{{ n.target_id|default_if_none:'' }}" data-target-type="{{ n.target_type|default_if_none:'' }}">
           {{ n.content }}
@@ -101,21 +106,30 @@
                 const notificationId = this.getAttribute('data-notification-id');
                 const targetId = this.getAttribute('data-target-id');
                 const targetType = this.getAttribute('data-target-type');
-                const currentHref = this.getAttribute('href'); // Get the original href
+                const currentHref = this.getAttribute('href'); // Re-introduce currentHref
 
                 console.log("Link clicked. Target ID:", targetId, "Target Type:", targetType, "Original Href:", currentHref); // Debugging log
 
                 let navigateUrl = '';
 
                 if (targetType === 'ticket' && targetId) {
-                    // Construct the employee portal ticket URL
-                    navigateUrl = `/employee/ticket/${targetId}/`;
-                    console.log("Constructed Ticket URL:", navigateUrl);
+                    // Case 1: New notifications with target_type and target_id correctly set
+                    navigateUrl = `/employee/tickets/?highlight_ticket=${targetId}`;
+                    console.log("Constructed Ticket URL with highlight_ticket (new notification):", navigateUrl);
+                } else if (currentHref && currentHref.includes('/admin/tickets/view/')) {
+                    // Case 2: Old notifications with admin URLs. Attempt to extract ticket ID.
+                    const match = currentHref.match(/\/admin\/tickets\/view\/(\d+)\//);
+                    if (match && match[1]) {
+                        navigateUrl = `/employee/tickets/?highlight_ticket=${match[1]}`;
+                        console.log("Constructed Ticket URL with highlight_ticket (old admin URL):", navigateUrl);
+                    } else {
+                        console.warn("Could not extract ticket ID from old admin URL:", currentHref);
+                        return; // Prevent navigation if ID cannot be extracted
+                    }
                 } else if (currentHref) {
-                    // Fallback to the original href if target_type/id not suitable
-                    // This handles admin links or other generic URLs
+                    // Case 3: Fallback for other types of notifications that might still use a direct URL (non-ticket, non-admin)
                     navigateUrl = currentHref;
-                    console.log("Falling back to original Href:", navigateUrl);
+                    console.log("Falling back to original Href (non-ticket notification):", navigateUrl);
                 } else {
                     console.warn("No valid navigation URL found for this notification.");
                     return; // Do not proceed if no URL can be determined

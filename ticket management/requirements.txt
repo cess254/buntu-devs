@@ -6,3 +6,4 @@ pillow
 google-api-python-client
 google-auth-oauthlib
 django-allauth
+xhtml2pdf

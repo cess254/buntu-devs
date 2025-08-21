@@ -1,6 +1,7 @@
 {% extends 'adminportal/base.html' %}
 {% load static %}
 {% load status_styling %}
+{% load tz %}
 
 {% block content %}
 <div class="container-fluid px-4">
@@ -30,7 +31,7 @@
           </li>
           <li class="list-group-item d-flex justify-content-between">
             <span>Member since:</span>
-            <span>{{ user.date_joined|date:"F Y" }}</span>
+            <span>{{ user.date_joined|timezone:system_timezone|date:date_format }}</span>
           </li>
         </ul>
       </div>
@@ -67,6 +68,8 @@
                       <th>Client</th>
                       <th>Priority</th>
                       <th>Status</th>
+                      <th>Deadline</th>
+                      <th>Overdue</th>
                       <th>Created</th>
                     </tr>
                   </thead>
@@ -75,13 +78,36 @@
                     <tr>
                       <td>{{ ticket.title }}</td>
                       <td>{{ ticket.client.name }}</td>
-                      <td><span class="badge" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.get_priority_display }}</span></td>
-                      <td><span class="badge" style="background-color: {{ ticket.status|get_status_color }};">{{ ticket.get_status_display }}</span></td>
-                      <td>{{ ticket.created_at|date:"d M, Y" }}</td>
+                      <td><span class="badge" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.get_priority_display|lower|capfirst }}</span></td>
+                      <td><span class="badge" style="background-color: {{ ticket.status|get_status_color }};">{{ ticket.get_status_display|lower|capfirst }}</span></td>
+                      <td>{{ ticket.deadline|timezone:system_timezone|date:date_format|default:"N/A" }}</td>
+                      <td>
+                        {% load tz %}
+                        {% if ticket.deadline and ticket.deadline|timezone:system_timezone < now|timezone:system_timezone and ticket.status != 'completed' %}
+                          <span class="badge text-white" style="background-color: {{ 'overdue'|get_status_color }};">{{ 'overdue'|lower|capfirst }}</span>
+                        {% else %}
+                          {% if ticket.deadline %}
+                            {% with time_diff=ticket.deadline|timezone:system_timezone|timeuntil:now|timezone:system_timezone %}
+                              <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">
+                                {% if time_diff == "0 minutes" or time_diff == "0 seconds" %}
+                                  {{ 'due soon'|lower|capfirst }}
+                                {% elif time_diff %}
+                                  {{ time_diff }} {{ 'remaining'|lower }}
+                                {% else %}
+                                  {{ 'n/a'|lower|capfirst }}
+                                {% endif %}
+                              </span>
+                            {% endwith %}
+                          {% else %}
+                            <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">{{ 'n/a'|lower|capfirst }}</span>
+                          {% endif %}
+                        {% endif %}
+                      </td>
+                      <td>{{ ticket.created_at|timezone:system_timezone|date:date_format }}</td>
                     </tr>
                     {% empty %}
                     <tr>
-                      <td colspan="5" class="text-center">You have no tickets.</td>
+                      <td colspan="7" class="text-center">You have no tickets.</td>
                     </tr>
                     {% endfor %}
                   </tbody>

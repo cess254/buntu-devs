@@ -1,0 +1,132 @@
+<!-- Default Views & Filters -->
+<div class="mb-5">
+    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-eye"></i> Default Views & Filters</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-blue">
+                        <i class="fas fa-list"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Default View for "My Tickets"</h5>
+                        <p class="setting-description">Choose the default tab to open when viewing your tickets.</p>
+                        <select class="form-select form-control-custom mt-3" id="defaultTicketView" name="defaultTicketView">
+                            <option value="open" {% if user.default_ticket_view == 'open' %}selected{% endif %}>Open Tickets</option>
+                            <option value="pending" {% if user.default_ticket_view == 'pending' %}selected{% endif %}>Pending Tickets</option>
+                            <option value="all" {% if user.default_ticket_view == 'all' %}selected{% endif %}>All Tickets</option>
+                            <option value="closed" {% if user.default_ticket_view == 'closed' %}selected{% endif %}>Closed Tickets</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-green">
+                        <i class="fas fa-sort"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Default Sorting Preference</h5>
+                        <p class="setting-description">Set the default order for displaying ticket lists.</p>
+                        <select class="form-select form-control-custom mt-3" id="defaultTicketSorting" name="defaultTicketSorting">
+                            <option value="newest" {% if user.default_ticket_sorting == 'newest' %}selected{% endif %}>Newest First</option>
+                            <option value="oldest" {% if user.default_ticket_sorting == 'oldest' %}selected{% endif %}>Oldest First</option>
+                            <option value="priority_high" {% if user.default_ticket_sorting == 'priority_high' %}selected{% endif %}>Priority (High to Low)</option>
+                            <option value="priority_low" {% if user.default_ticket_sorting == 'priority_low' %}selected{% endif %}>Priority (Low to High)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ticket Creation Defaults -->
+<div class="mb-5">
+    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-plus-circle"></i> Ticket Creation Defaults</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-purple">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Default Priority</h5>
+                        <p class="setting-description">Set the default priority for new tickets you create.</p>
+                        <select class="form-select form-control-custom mt-3" id="defaultTicketPriority" name="defaultTicketPriority">
+                            <option value="low" {% if user.default_ticket_priority == 'low' %}selected{% endif %}>Low</option>
+                            <option value="medium" {% if user.default_ticket_priority == 'medium' %}selected{% endif %}>Medium</option>
+                            <option value="high" {% if user.default_ticket_priority == 'high' %}selected{% endif %}>High</option>
+                            <option value="urgent" {% if user.default_ticket_priority == 'urgent' %}selected{% endif %}>Urgent</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-orange">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Default Client/Department</h5>
+                        <p class="setting-description">Automatically assign new tickets to a specific client or department.</p>
+                        <select class="form-select form-control-custom mt-3" id="defaultTicketClient" name="defaultTicketClient">
+                            <option value="">-- Select --</option>
+                            <!-- Options would be dynamically populated from backend -->
+                            <option value="client1">Client A</option>
+                            <option value="client2">Client B</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLA Monitoring Preferences -->
+<div class="mb-5">
+    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-hourglass-half"></i> SLA Monitoring Preferences</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-blue">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">SLA Breach Warnings</h5>
+                        <p class="setting-description">Receive alerts when an SLA is about to be breached for your assigned tickets.</p>
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="slaWarningAlert" name="slaWarningAlert" {% if user.notify_on_sla_breach %}checked{% endif %}>
+                            <label class="form-check-label" for="slaWarningAlert">Enable SLA Warnings</label>
+                        </div>
+                        <span class="status-badge {% if user.notify_on_sla_breach %}badge-active{% else %}badge-disabled{% endif %}">{% if user.notify_on_sla_breach %}Enabled{% else %}Disabled{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-green">
+                        <i class="fas fa-stopwatch"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">SLA Reminder Threshold</h5>
+                        <p class="setting-description">Set how many minutes before a breach you receive a reminder.</p>
+                        <div class="input-group mt-3" style="max-width: 180px;">
+                            <input type="number" class="form-control form-control-custom" id="slaReminderThreshold" name="slaReminderThreshold" value="{{ user.sla_reminder_threshold }}" min="5">
+                            <span class="input-group-text bg-light">minutes</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</content>

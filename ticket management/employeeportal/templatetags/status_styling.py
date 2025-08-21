@@ -13,8 +13,12 @@ def get_status_color(status):
                 'pending_approval': active_profile.pending_approval_color,
                 'completed': active_profile.completed_color,
                 'rejected': active_profile.rejected_color,
-                'overdue': '#FF4500', # Assuming an overdue color, add if exists in TicketConfigurationProfile
             }.get(status, '#6c757d')
+        # Add specific color for 'overdue' if not part of main status choices
+        if status == 'overdue':
+            return '#FF4500' # Orange-red for overdue
+        if status == 'not_overdue':
+            return '#28a745' # Green for not overdue (matching Bootstrap success)
     except TicketConfigurationProfile.DoesNotExist:
         pass
     return '#6c757d' # Default to a neutral color if no active profile or error

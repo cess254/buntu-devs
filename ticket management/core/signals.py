@@ -142,10 +142,3 @@ def user_post_save(sender, instance, created, **kwargs):
             content=f"A new employee '{instance.username}' (ID: {instance.id}) has been created.",
             url=f"/admin/employees/?highlight=employee-{instance.id}" # Link to the employees listing page with highlight
         )
-    elif not created and instance.status == "inactive":
-        send_global_notification(
-            recipient_users=[instance],
-            subject=f"Employee Status Toggled Inactive: {instance.username}",
-            content=f"Your account status has been toggled to inactive: {instance.username}.",
-            url=f"/admin/employees/?highlight=employee-{instance.id}" # Link to the employees listing page with highlight
-        )

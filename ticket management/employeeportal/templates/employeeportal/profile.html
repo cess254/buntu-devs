@@ -1,12 +1,14 @@
 {% extends 'employeeportal/base.html' %}
 
 {% load crispy_forms_tags %}
+{% load status_styling %}
+{% load tz %}
 
 {% block content %}
 <h4 class="mb-4">Profile</h4>
 
 <div class="mb-4">
-  <p><strong>Name:</strong> {{ user.username }}</p>
+  <p><strong>Name:</strong> {{ user.get_full_name }}</p>
   <p><strong>Email:</strong> {{ user.email }}</p>
   <p><strong>Role:</strong> {{ user.role|capfirst }}</p>
 
@@ -31,6 +33,9 @@
       <th>ID</th>
       <th>Title</th>
       <th>Status</th>
+      <th>Priority</th>
+      <th>Deadline</th>
+      <th>Overdue</th>
       <th>Created</th>
     </tr>
   </thead>
@@ -39,11 +44,38 @@
       <tr>
         <td>{{ ticket.id }}</td>
         <td>{{ ticket.title }}</td>
-        <td>{{ ticket.status|capfirst }}</td>
-        <td>{{ ticket.created_at|date:"M d, Y" }}</td>
+        <td>
+          <span class="badge text-white" style="background-color: {{ ticket.status|get_status_color }};">{{ ticket.status|lower|capfirst }}</span>
+        </td>
+        <td>
+          <span class="badge text-white" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.priority|lower|capfirst }}</span>
+        </td>
+        <td>{{ ticket.deadline|timezone:system_timezone|date:date_format|default:"N/A" }}</td>
+        <td>
+          {% if ticket.deadline and ticket.deadline|timezone:system_timezone < now|timezone:system_timezone and ticket.status != 'completed' %}
+            <span class="badge text-white" style="background-color: {{ 'overdue'|get_status_color }};">{{ 'overdue'|lower|capfirst }}</span>
+          {% else %}
+            {% if ticket.deadline %}
+              {% with time_diff=ticket.deadline|timezone:system_timezone|timeuntil:now|timezone:system_timezone %}
+                <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">
+                  {% if time_diff == "0 minutes" or time_diff == "0 seconds" %}
+                    {{ 'due soon'|lower|capfirst }}
+                  {% elif time_diff %}
+                    {{ time_diff }} {{ 'remaining'|lower }}
+                  {% else %}
+                    {{ 'n/a'|lower|capfirst }}
+                  {% endif %}
+                </span>
+              {% endwith %}
+            {% else %}
+              <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">{{ 'n/a'|lower|capfirst }}</span>
+            {% endif %}
+          {% endif %}
+        </td>
+        <td>{{ ticket.created_at|timezone:system_timezone|date:date_format }}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="4">No tickets found.</td></tr>
+      <tr><td colspan="7">No tickets found.</td></tr>
     {% endfor %}
   </tbody>
 </table>
@@ -61,12 +93,12 @@
         </div>
         <div class="modal-body">
           <div class="mb-3">
-            <label for="username" class="form-label">Name</label>
-            <input type="text" class="form-control" name="username" value="{{ user.username }}" required>
+            <label for="full_name" class="form-label">Full Name</label>
+            <input type="text" class="form-control" name="full_name" value="{{ user.get_full_name }}" required>
           </div>
           <div class="mb-3">
             <label for="email" class="form-label">Email</label>
-            <input type="email" class="form-control" name="email" value="{{ user.email }}" required>
+            <input type="email" class="form-control" name="email" value="{{ user.email }}" required readonly>
           </div>
         </div>
         <div class="modal-footer">

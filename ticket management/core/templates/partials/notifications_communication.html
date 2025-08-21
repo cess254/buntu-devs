@@ -1,0 +1,160 @@
+<!-- Email Notifications -->
+<div class="mb-5">
+    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-envelope"></i> Email Notifications</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-blue">
+                        <i class="fas fa-toggle-on"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Enable All Email Notifications</h5>
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="emailNotificationsToggle" name="emailNotificationsToggle" {% if user.email_notifications_enabled %}checked{% endif %}>
+                            <label class="form-check-label" for="emailNotificationsToggle">Toggle All</label>
+                        </div>
+                        <span class="status-badge {% if user.email_notifications_enabled %}badge-active{% else %}badge-disabled{% endif %}">{% if user.email_notifications_enabled %}Enabled{% else %}Disabled{% endif %}</span>
+                        <p class="setting-description mt-2">Turn on or off all email notifications.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-green">
+                        <i class="fas fa-list-ul"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Granular Control</h5>
+                        <p class="setting-description">Select specific events for email notifications.</p>
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" id="newTicketAssignedEmail" name="newTicketAssignedEmail" {% if user.notify_on_assignment %}checked{% endif %}>
+                            <label class="form-check-label" for="newTicketAssignedEmail">New Ticket Assigned</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="ticketStatusChangeEmail" name="ticketStatusChangeEmail" {% if user.notify_on_completion %}checked{% endif %}>
+                            <label class="form-check-label" for="ticketStatusChangeEmail">Ticket Status Change</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="newCommentEmail" name="newCommentEmail" {% if user.notify_on_new_comment %}checked{% endif %}>
+                            <label class="form-check-label" for="newCommentEmail">New Comment on Ticket</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="slaBreachWarningEmail" name="slaBreachWarningEmail" {% if user.notify_on_sla_breach %}checked{% endif %}>
+                            <label class="form-check-label" for="slaBreachWarningEmail">SLA Breach Warning</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- In-App Notifications -->
+<div class="mb-5">
+    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-mobile-alt"></i> In-App Notifications</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-purple">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">In-App Alerts</h5>
+                        <p class="setting-description">Control how you receive notifications within the portal.</p>
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="inAppNotificationsToggle" name="inAppNotificationsToggle" {% if user.in_app_notifications_enabled %}checked{% endif %}>
+                            <label class="form-check-label" for="inAppNotificationsToggle">Enable In-App Alerts</label>
+                        </div>
+                        <span class="status-badge {% if user.in_app_notifications_enabled %}badge-active{% else %}badge-disabled{% endif %}">{% if user.in_app_notifications_enabled %}Enabled{% else %}Disabled{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-orange">
+                        <i class="fas fa-desktop"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Desktop Push Notifications</h5>
+                        <p class="setting-description">Receive notifications even when the portal is not open.</p>
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="desktopPushNotifications" name="desktopPushNotifications" {% if user.desktop_push_notifications_enabled %}checked{% endif %}>
+                            <label class="form-check-label" for="desktopPushNotifications">Enable Desktop Push</label>
+                        </div>
+                        <span class="status-badge {% if user.desktop_push_notifications_enabled %}badge-active{% else %}badge-disabled{% endif %}">{% if user.desktop_push_notifications_enabled %}Enabled{% else %}Disabled{% endif %}</span>
+                        <small class="text-muted d-block mt-2">Requires browser permission.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Message & Comment Settings -->
+<div class="mb-5">
+    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-comments"></i> Message & Comment Settings</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-blue">
+                        <i class="fas fa-eye"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Default Comment Visibility</h5>
+                        <p class="setting-description">Set the default visibility for new comments you create.</p>
+                        <select class="form-select form-control-custom mt-3" id="defaultCommentVisibility" name="defaultCommentVisibility">
+                            <option value="public" {% if user.default_comment_visibility == 'public' %}selected{% endif %}>Public</option>
+                            <option value="private" {% if user.default_comment_visibility == 'private' %}selected{% endif %}>Private (Internal Only)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-green">
+                        <i class="fas fa-reply-all"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Comment Reply Notifications</h5>
+                        <p class="setting-description">Receive alerts when someone replies to your comments.</p>
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="notifyOnCommentReply" name="notifyOnCommentReply" {% if user.notify_on_comment_reply %}checked{% endif %}>
+                            <label class="form-check-label" for="notifyOnCommentReply">Enable Reply Notifications</label>
+                        </div>
+                        <span class="status-badge {% if user.notify_on_comment_reply %}badge-active{% else %}badge-disabled{% endif %}">{% if user.notify_on_comment_reply %}Enabled{% else %}Disabled{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row mt-3">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-purple">
+                        <i class="fas fa-at"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Mention Notifications</h5>
+                        <p class="setting-description">Get notified when you are mentioned in a comment or message.</p>
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="notifyOnMention" name="notifyOnMention" {% if user.notify_on_mention %}checked{% endif %}>
+                            <label class="form-check-label" for="notifyOnMention">Enable Mention Notifications</label>
+                        </div>
+                        <span class="status-badge {% if user.notify_on_mention %}badge-active{% else %}badge-disabled{% endif %}">{% if user.notify_on_mention %}Enabled{% else %}Disabled{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</content>

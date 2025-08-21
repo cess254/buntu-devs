@@ -1,0 +1,107 @@
+<!-- Theme & Appearance -->
+<div class="mb-5">
+    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-paint-brush"></i> Theme & Appearance</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-blue">
+                        <i class="fas fa-adjust"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Choose Theme</h5>
+                        <p class="setting-description">Select your preferred visual theme for the portal.</p>
+                        <select class="form-select form-control-custom mt-3" id="themeSelect" name="themeSelect">
+                            <option value="light" {% if user.theme_preference == 'light' %}selected{% endif %}>Light Mode</option>
+                            <option value="dark" {% if user.theme_preference == 'dark' %}selected{% endif %}>Dark Mode</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-green">
+                        <i class="fas fa-fill-drip"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Accent Color</h5>
+                        <p class="setting-description">Choose a primary accent color for UI elements.</p>
+                        <input type="color" class="form-control form-control-color mt-3" id="accentColor" name="accentColor" value="{{ user.accent_color }}" title="Choose your accent color">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Language & Region -->
+<div class="mb-5">
+    <h5 class="section-title" style="color: #007bff;"><i class="fas fa-globe"></i> Language & Region</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-purple">
+                        <i class="fas fa-language"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Display Language</h5>
+                        <p class="setting-description">Select the language for the portal interface.</p>
+                        <select class="form-select form-control-custom mt-3" id="languageSelect" name="languageSelect">
+                            <option value="en" {% if user.language_preference == 'en' %}selected{% endif %}>English</option>
+                            <option value="es" {% if user.language_preference == 'es' %}selected{% endif %}>Spanish</option>
+                            <option value="fr" {% if user.language_preference == 'fr' %}selected{% endif %}>French</option>
+                            <!-- Add more languages as needed -->
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-orange">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Time Zone</h5>
+                        <p class="setting-description">Set your local time zone for accurate time displays.</p>
+                        <select class="form-select form-control-custom mt-3" id="timeZoneSelect" name="timeZoneSelect">
+                            <option value="UTC" {% if user.timezone_preference == 'UTC' %}selected{% endif %}>UTC</option>
+                            <option value="America/New_York" {% if user.timezone_preference == 'America/New_York' %}selected{% endif %}>America/New York</option>
+                            <option value="Europe/London" {% if user.timezone_preference == 'Europe/London' %}selected{% endif %}>Europe/London</option>
+                            <!-- Add more time zones as needed -->
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row mt-3">
+        <div class="col-md-6">
+            <div class="setting-card p-4 h-100">
+                <div class="d-flex align-items-start">
+                    <div class="setting-icon icon-blue">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Date Format</h5>
+                        <p class="setting-description">Choose your preferred format for displaying dates.</p>
+                        <select class="form-select form-control-custom mt-3" id="dateFormat" name="dateFormat">
+                            <option value="Y-m-d" {% if user.date_format_preference == 'Y-m-d' %}selected{% endif %}>YYYY-MM-DD</option>
+                            <option value="m/d/Y" {% if user.date_format_preference == 'm/d/Y' %}selected{% endif %}>MM/DD/YYYY</option>
+                            <option value="d/m/Y" {% if user.date_format_preference == 'd/m/Y' %}selected{% endif %}>DD/MM/YYYY</option>
+                            <option value="F j, Y" {% if user.date_format_preference == 'F j, Y' %}selected{% endif %}>Month Day, Year</option>
+                            <option value="M d, Y" {% if user.date_format_preference == 'M d, Y' %}selected{% endif %}>Mon Day, Year</option>
+                            <option value="j M Y" {% if user.date_format_preference == 'j M Y' %}selected{% endif %}>Day Mon Year</option>
+                            <option value="Y-m-d H:i:s" {% if user.date_format_preference == 'Y-m-d H:i:s' %}selected{% endif %}>YYYY-MM-DD HH:MM:SS</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</content>
