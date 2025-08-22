@@ -132,7 +132,7 @@ def toggle_client_status(request, client_id):
         system_settings = SystemSetting.objects.first()
         if not (system_settings and system_settings.user_status_management_enabled):
             messages.error(request, 'User status management is currently disabled in system settings.')
-        return redirect(client_url)
+            return redirect('adminportal:clients') # Redirect here if disabled
 
         client = get_object_or_404(Client, id=client_id)
         new_status = request.POST.get('status')
@@ -140,9 +140,57 @@ def toggle_client_status(request, client_id):
             client.status = new_status.lower()
             client.save()
             messages.success(request, f'Client status updated to {client.status.capitalize()}.')
+
+            if new_status == 'inactive':
+                if client.user: # Check if client has an associated user
+                    # Generate activation link
+                    uid = urlsafe_base64_encode(force_bytes(client.user.pk))
+                    token = default_token_generator.make_token(client.user)
+                    activation_path = reverse('core:activate_client_account', kwargs={'uidb64': uid, 'token': token})
+                    activation_url = f"{request.scheme}://{request.get_host()}{activation_path}"
+
+                    email_subject = "Your Account Has Been Deactivated"
+                    email_html_content = render_to_string('emails/client_deactivated.html', {
+                        'client_name': client.name,
+                        'activation_url': activation_url,
+                        'system_settings': system_settings,
+                    })
+
+                    if system_settings and system_settings.default_from_email:
+                        try:
+                            from django.core.mail import get_connection # Import get_connection here
+                            connection_params = {
+                                'host': system_settings.smtp_host,
+                                'port': system_settings.smtp_port,
+                                'use_tls': system_settings.smtp_use_tls,
+                                'use_ssl': system_settings.smtp_use_ssl,
+                            }
+                            if system_settings.smtp_username and system_settings.smtp_password:
+                                connection_params['username'] = system_settings.smtp_username
+                                connection_params['password'] = system_settings.smtp_password
+
+                            connection = get_connection(**connection_params, fail_silently=False)
+
+                            email_message = EmailMessage(
+                                email_subject,
+                                email_html_content,
+                                system_settings.default_from_email,
+                                [client.email],
+                                connection=connection
+                            )
+                            email_message.content_subtype = "html"
+                            email_message.send(fail_silently=False)
+                            messages.info(request, f"Deactivation email sent to {client.email}.")
+                        except Exception as e:
+                            messages.error(request, f"Failed to send deactivation email: {e}")
+                    else:
+                        messages.warning(request, "Deactivation email not sent: Default From Email is not configured.")
+                else:
+                    messages.warning(request, "Client does not have an associated user account. Deactivation email not sent.")
         else:
             messages.error(request, 'Invalid status provided.')
-    return redirect('adminportal:clients')
+        return redirect('adminportal:clients') # Always redirect after POST
+    return redirect('adminportal:clients') # Redirect for GET requests or if not POST
 
 @user_passes_test(is_admin)
 def add_client(request):
@@ -238,7 +286,7 @@ def add_client(request):
                     connection=connection # Pass the explicit connection
                 )
                 email_message.content_subtype = "html" # Main content is now HTML
-                email_message.send()
+                email_message.send(fail_silently=False)
                 messages.success(request, f"Client '{name}' was successfully added. An email with login details has been sent to {email}.")
             except Exception as e:
                 messages.error(request, f"Client '{name}' was added, but failed to send welcome email: {e}")
@@ -299,24 +347,42 @@ def edit_client(request):
 
         if changed_details:
             email_subject = "Your Client Account Details Have Been Updated"
+            system_settings = SystemSetting.objects.first() # Ensure system_settings is available for the template
             email_html_content = render_to_string('emails/client_details_changed.html', {
                 'client_name': client.name,
                 'changed_details': changed_details,
                 'timestamp': timezone.now(),
+                'system_settings': system_settings, # Pass system_settings to the template
             })
 
-            try:
-                email_message = EmailMessage(
-                    email_subject,
-                    email_html_content,
-                    system_settings.default_from_email, # Use default_from_email from SystemSetting
-                    [client.email], # Send to the new email if it changed
-                )
-                email_message.content_subtype = "html"
-                email_message.send()
-                messages.info(request, "Client update notification email sent.")
-            except Exception as e:
-                messages.error(request, f"Failed to send client update notification email: {e}")
+            if system_settings and system_settings.default_from_email:
+                try:
+                    connection_params = {
+                        'host': system_settings.smtp_host,
+                        'port': system_settings.smtp_port,
+                        'use_tls': system_settings.smtp_use_tls,
+                        'use_ssl': system_settings.smtp_use_ssl,
+                    }
+                    if system_settings.smtp_username and system_settings.smtp_password:
+                        connection_params['username'] = system_settings.smtp_username
+                        connection_params['password'] = system_settings.smtp_password
+
+                    connection = get_connection(**connection_params, fail_silently=False)
+
+                    email_message = EmailMessage(
+                        email_subject,
+                        email_html_content,
+                        system_settings.default_from_email, # Use default_from_email from SystemSetting
+                        [client.email], # Send to the new email if it changed
+                        connection=connection # Pass the explicit connection
+                    )
+                    email_message.content_subtype = "html"
+                    email_message.send(fail_silently=False)
+                    messages.info(request, "Client update notification email sent.")
+                except Exception as e:
+                    messages.error(request, f"Failed to send client update notification email: {e}")
+            else:
+                messages.warning(request, "Client update notification email not sent: Default From Email is not configured in system settings.")
             
     return redirect('adminportal:clients')
 
@@ -498,7 +564,7 @@ def add_employee(request):
                     connection=connection # Pass the explicit connection
                 )
                 email_message.content_subtype = "html" # Main content is now HTML
-                email_message.send()
+                email_message.send(fail_silently=False)
                 messages.success(request, f"Employee '{name}' was successfully added. An email with login details has been sent to {email}.")
             except Exception as e:
                 messages.error(request, f"Employee '{name}' was added, but failed to send welcome email: {e}")
@@ -581,6 +647,7 @@ def tickets_view(request):
     status_filter = request.GET.get('status')
     priority_filter = request.GET.get('priority')
     technician_filter = request.GET.get('technician')
+    client_filter = request.GET.get('client') # New client filter
 
     if status_filter:
         if status_filter == 'overdue':
@@ -591,6 +658,8 @@ def tickets_view(request):
         tickets = tickets.filter(priority=priority_filter)
     if technician_filter:
         tickets = tickets.filter(technician_id=technician_filter)
+    if client_filter: # Apply client filter
+        tickets = tickets.filter(client_id=client_filter)
 
     # Sorting
     sort_by = request.GET.get('sort_by', 'created_at') # Default sort by created_at
@@ -1049,10 +1118,9 @@ def test_smtp_connection(request):
                 default_from_email,
                 [default_from_email], # Send test email to the configured sender email
                 connection=connection,
-                fail_silently=False,
             )
             email_message.content_subtype = "html" # Main content is now HTML
-            email_message.send()
+            email_message.send(fail_silently=False)
             return JsonResponse({'success': True, 'message': 'SMTP connection successful! Test email sent.'})
         except Exception as e:
             # Log the full exception for debugging purposes

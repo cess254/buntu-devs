@@ -80,7 +80,7 @@ class User(AbstractUser):
     default_ticket_view = models.CharField(max_length=20, default='open') # New
     default_ticket_sorting = models.CharField(max_length=20, default='newest') # New
     default_ticket_priority = models.CharField(max_length=10, choices=[('low', 'Low'), ('medium', 'Medium'), ('high', 'High'), ('urgent', 'Urgent')], default='medium') # New
-    default_ticket_client = models.ForeignKey('Client', on_delete=models.SET_NULL, null=True, blank=True, related_name='default_tickets_for_client') # New
+    default_ticket_admin = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='default_assigned_tickets', limit_choices_to={'role': 'admin'}) # New
     sla_reminder_threshold = models.IntegerField(default=30) # New
 
     # Personalization & Display Preferences

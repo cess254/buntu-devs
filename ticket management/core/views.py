@@ -4,7 +4,10 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone # Import timezone
 from django.template.loader import render_to_string # Import render_to_string
-from .models import SystemSetting, User, Ticket, Comment # Import SystemSetting, User, Ticket, and Comment model
+from .models import SystemSetting, User, Ticket, Comment, Client # Import SystemSetting, User, Ticket, Comment, and Client model
+from django.utils.http import urlsafe_base64_decode
+from django.contrib.auth.tokens import default_token_generator
+from django.utils.encoding import force_str
 
 
 def user_login(request):
@@ -208,3 +211,31 @@ def get_all_comments_for_ticket(request, comment_id): # comment_id is not strict
         ))
     
     return JsonResponse({'updated_comment_items_html': updated_comment_items_html})
+
+def activate_client_account(request, uidb64, token):
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+
+    if user is not None and default_token_generator.check_token(user, token):
+        # Activate the user account
+        user.status = 'active'
+        user.save()
+
+        # Also activate the associated client profile
+        try:
+            client = Client.objects.get(user=user)
+            client.status = 'active'
+            client.save()
+        except Client.DoesNotExist:
+            # Handle case where a user might not have a client profile (e.g., admin/employee)
+            # or if the client profile was somehow deleted.
+            pass
+
+        messages.success(request, 'Your account has been successfully activated. You can now log in.')
+        return redirect('login')
+    else:
+        messages.error(request, 'The activation link is invalid or has expired.')
+        return redirect('login')

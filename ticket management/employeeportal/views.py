@@ -4,13 +4,17 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from core.models import Ticket, Client, Comment, SystemSetting, User # Import SystemSetting and User
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse # Added JsonResponse
 from django.template.loader import get_template
 from xhtml2pdf import pisa
 import io
 from django.conf import settings
 import os
 from django.urls import reverse # Import reverse
+from core.utils.notification_utils import send_global_notification # Moved to top
+import re # Added for mention parsing
+from django.views.decorators.http import require_POST # Added require_POST
+import json # Added json for parsing request body
 
 #employee dashboard
 @login_required
@@ -58,7 +62,39 @@ def employee_tickets(request):
         else:
             tickets = tickets.filter(status=status)
 
-    tickets = tickets.order_by('status', '-created_at')
+    # Apply default sorting preference from user settings
+    default_sorting = user.default_ticket_sorting
+    if default_sorting == 'newest':
+        tickets = tickets.order_by('-created_at')
+    elif default_sorting == 'oldest':
+        tickets = tickets.order_by('created_at')
+    elif default_sorting == 'priority_high':
+        # Assuming 'priority' field has a defined order (e.g., 'urgent', 'high', 'medium', 'low')
+        # You might need a custom ordering if the string values don't sort as expected
+        from django.db.models import Case, When
+        tickets = tickets.order_by(
+            Case(
+                When(priority='urgent', then=0),
+                When(priority='high', then=1),
+                When(priority='medium', then=2),
+                When(priority='low', then=3),
+                default=4
+            )
+        )
+    elif default_sorting == 'priority_low':
+        from django.db.models import Case, When
+        tickets = tickets.order_by(
+            Case(
+                When(priority='low', then=0),
+                When(priority='medium', then=1),
+                When(priority='high', then=2),
+                When(priority='urgent', then=3),
+                default=4
+            )
+        )
+    else:
+        # Fallback to default if no preference or unrecognized preference
+        tickets = tickets.order_by('status', '-created_at')
 
     per_page = request.GET.get('per_page', 10) # Default to 10 entries per page
     try:
@@ -82,7 +118,7 @@ def employee_tickets(request):
     admins = User.objects.filter(role='admin')
 
     return render(request, 'employeeportal/tickets.html', {
-        'tickets': pagigated_tickets,
+        'tickets': paginated_tickets,
         'clients': clients,
         'status': status,
         'filter_option': filter_option,
@@ -128,26 +164,89 @@ def ticket_detail_page(request, pk):
             is_public = request.user.default_comment_visibility == 'public' # Use user's default
 
         if content:
+            parent_comment_id = request.POST.get('parent_comment_id')
+            parent_comment = None
+            if parent_comment_id:
+                try:
+                    parent_comment = Comment.objects.get(pk=parent_comment_id)
+                except Comment.DoesNotExist:
+                    pass # Invalid parent_comment_id, proceed without it
+
             comment = Comment(
                 ticket=ticket,
                 content=content,
-                is_public=is_public # Save the public/private status
+                is_public=is_public, # Save the public/private status
+                parent_comment=parent_comment # Assign parent comment
             )
             if request.user.is_authenticated:
                 comment.user = request.user
             comment.save()
             messages.success(request, 'Comment added successfully.')
             
-            # Send notification for new comment
-            from core.utils.notification_utils import send_global_notification
+            # Send notification for new comment (to the creator of the comment)
+            # This notification is for the comment author, confirming their comment was added.
             send_global_notification(
-                recipient_users=[request.user], # Notify the user who made the comment (or relevant recipients)
+                recipient_users=[request.user],
                 subject=f"New Comment on Ticket #{ticket.id}: {ticket.title}",
-                content=f"A new comment has been added to ticket '{ticket.title}': {content[:100]}...",
+                content=f"Your comment has been added to ticket '{ticket.title}': {content[:100]}...",
                 url=f"/employee/tickets/{ticket.id}/",
                 ticket=ticket,
                 notification_type='new_comment'
             )
+
+            # Notify ticket creator if they are not the comment author and have notifications enabled
+            if ticket.creator and ticket.creator != request.user and ticket.creator.email_new_comment:
+                send_global_notification(
+                    recipient_users=[ticket.creator],
+                    subject=f"New Comment on Your Ticket #{ticket.id}",
+                    content=f"'{comment.user.username}' added a new comment to your ticket '{ticket.title}': {content[:100]}...",
+                    url=f"/employee/tickets/{ticket.id}/",
+                    ticket=ticket,
+                    notification_type='new_comment'
+                )
+
+            # Notify assigned technician if they are not the comment author/creator and have notifications enabled
+            if ticket.technician and ticket.technician != request.user and ticket.technician != ticket.creator and ticket.technician.email_new_comment:
+                send_global_notification(
+                    recipient_users=[ticket.technician],
+                    subject=f"New Comment on Ticket #{ticket.id} (Assigned to You)",
+                    content=f"'{comment.user.username}' added a new comment to ticket '{ticket.title}' assigned to you: {content[:100]}...",
+                    url=f"/employee/tickets/{ticket.id}/",
+                    ticket=ticket,
+                    notification_type='new_comment'
+                )
+
+            # Logic for comment replies
+            if parent_comment and parent_comment.user and parent_comment.user.notify_on_comment_reply:
+                # Ensure the replier is not notifying themselves if they are the parent comment user
+                if parent_comment.user != request.user:
+                    send_global_notification(
+                        recipient_users=[parent_comment.user],
+                        subject=f"New Reply to your Comment on Ticket #{ticket.id}",
+                        content=f"'{comment.user.username}' replied to your comment on ticket '{ticket.title}': {content[:100]}...",
+                        url=f"/employee/tickets/{ticket.id}/",
+                        ticket=ticket,
+                        notification_type='comment_reply'
+                    )
+
+            # Logic for mentions
+            mentioned_usernames = re.findall(r'@(\w+)', content)
+            for username in mentioned_usernames:
+                try:
+                    mentioned_user = User.objects.get(username=username)
+                    # Ensure the mentioned user is not the current user and has mention notifications enabled
+                    if mentioned_user != request.user and mentioned_user.notify_on_mention:
+                        send_global_notification(
+                            recipient_users=[mentioned_user],
+                            subject=f"You were mentioned in a comment on Ticket #{ticket.id}",
+                            content=f"'{comment.user.username}' mentioned you in a comment on ticket '{ticket.title}': {content[:100]}...",
+                            url=f"/employee/tickets/{ticket.id}/",
+                            ticket=ticket,
+                            notification_type='mention'
+                        )
+                except User.DoesNotExist:
+                    pass # Mentioned user not found, do nothing
+
             return redirect('employeeportal:ticket_detail_page', pk=ticket.id)
     
     system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
@@ -163,8 +262,91 @@ def ticket_detail_page(request, pk):
         'comments': comments, # Pass comments to the template
         'system_settings': system_settings, # Pass system settings to context
         'default_comment_visibility': default_comment_visibility, # Pass default comment visibility
+        'current_user_role': request.user.role, # Pass current user role for conditional display
     }
     return render(request, 'employeeportal/ticket_detail.html', context)
+
+
+# New views for comment actions (like, bookmark, pin)
+@require_POST
+@login_required
+def toggle_like_comment(request, pk):
+    try:
+        comment = Comment.objects.get(pk=pk)
+        user = request.user
+        if user in comment.likes.all():
+            comment.likes.remove(user)
+            message = "Comment unliked."
+            is_liked = False
+        else:
+            comment.likes.add(user)
+            message = "Comment liked."
+            is_liked = True
+        return JsonResponse({'success': True, 'message': message, 'is_liked': is_liked, 'likes_count': comment.likes.count()})
+    except Comment.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+@require_POST
+@login_required
+def toggle_bookmark_comment(request, pk):
+    try:
+        comment = Comment.objects.get(pk=pk)
+        user = request.user
+        if user in comment.bookmarked_by.all():
+            comment.bookmarked_by.remove(user)
+            message = "Comment unbookmarked."
+            is_bookmarked = False
+        else:
+            comment.bookmarked_by.add(user)
+            message = "Comment bookmarked."
+            is_bookmarked = True
+        return JsonResponse({'success': True, 'message': message, 'is_bookmarked': is_bookmarked})
+    except Comment.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+@require_POST
+@login_required
+def pin_comment(request, pk):
+    try:
+        comment = Comment.objects.get(pk=pk)
+        # Only allow pinning if the user is an admin or has specific permission
+        # For employee portal, we might restrict this or allow based on system settings
+        # Assuming for now, any logged-in employee can pin if system setting allows
+        system_settings = SystemSetting.objects.first()
+        if not system_settings or not system_settings.enable_comments_pin:
+            return JsonResponse({'success': False, 'message': 'Pinning comments is disabled.'}, status=403)
+
+        comment.is_pinned = True
+        comment.save()
+        return JsonResponse({'success': True, 'message': 'Comment pinned successfully.', 'is_pinned': True})
+    except Comment.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+@require_POST
+@login_required
+def unpin_comment(request, pk):
+    try:
+        comment = Comment.objects.get(pk=pk)
+        system_settings = SystemSetting.objects.first()
+        if not system_settings or not system_settings.enable_comments_pin:
+            return JsonResponse({'success': False, 'message': 'Pinning comments is disabled.'}, status=403)
+
+        comment.is_pinned = False
+        comment.save()
+        return JsonResponse({'success': True, 'message': 'Comment unpinned successfully.', 'is_pinned': False})
+    except Comment.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+#clients dashboard views
+from core.models import Client
 
 
 #clients dashboard views
@@ -206,18 +388,22 @@ def employee_create_ticket(request):
         title = request.POST.get('title')
         description = request.POST.get('description')
         priority = request.POST.get('priority')
+        if not priority: # If no priority was selected in the form
+            priority = request.user.default_ticket_priority # Use the user's default preference
         deadline = request.POST.get('deadline')
         admin_id = request.POST.get('admin')
 
         internal_client, created = Client.objects.get_or_create(name="Internal Employee")
-        admin_user = None
-        if admin_id:
-            from core.models import User
+        
+        # Determine the technician for the new ticket
+        technician_to_assign = None
+        if admin_id: # If a specific admin was selected in the form
             try:
-                # Assuming 'admin' in the context of assigning a ticket means assigning to a technician (employee)
-                technician_user = User.objects.get(id=admin_id, role='employee')
+                technician_to_assign = User.objects.get(id=admin_id, role='admin')
             except User.DoesNotExist:
-                technician_user = None
+                pass # Admin not found, proceed without assigning
+        elif request.user.default_ticket_admin: # Use user's default if no specific admin was selected
+            technician_to_assign = request.user.default_ticket_admin
 
         new_ticket = Ticket.objects.create(
             title=title,
@@ -226,7 +412,7 @@ def employee_create_ticket(request):
             deadline=deadline,
             creator=request.user,
             client=internal_client,
-            technician=technician_user if technician_user else None,
+            technician=technician_to_assign,
         )
 
         # Create notification for the assigned technician (if any)
@@ -463,10 +649,16 @@ def settings_view(request):
             user.default_ticket_view = request.POST.get('defaultTicketView')
             user.default_ticket_sorting = request.POST.get('defaultTicketSorting')
             user.default_ticket_priority = request.POST.get('defaultTicketPriority')
-            # For default_ticket_client, you'd need to fetch the Client object
-            # client_id = request.POST.get('defaultTicketClient')
-            # if client_id:
-            #     user.default_ticket_client = Client.objects.get(id=client_id)
+            
+            default_admin_id = request.POST.get('defaultTicketAdmin')
+            if default_admin_id:
+                try:
+                    user.default_ticket_admin = User.objects.get(id=default_admin_id, role='admin')
+                except User.DoesNotExist:
+                    user.default_ticket_admin = None # Admin not found, set to None
+            else:
+                user.default_ticket_admin = None # No admin selected
+
             user.sla_reminder_threshold = request.POST.get('slaReminderThreshold')
             user.save()
             messages.success(request, "✅ Ticket Management Preferences updated.")
@@ -482,9 +674,11 @@ def settings_view(request):
             messages.success(request, "✅ Personalization & Display settings updated.")
             return redirect(reverse('employeeportal:settings') + '?tab=personalization-display')
 
+    admins = User.objects.filter(role='admin') # Fetch all admin users
     context = {
         'user': user,
         'system_settings': system_settings,
+        'admins': admins, # Pass admins to the template
         # Pass current values for forms in partials
         # Account & Security
         'phone_number': user.phone_number,
@@ -509,7 +703,7 @@ def settings_view(request):
         'default_ticket_view': user.default_ticket_view,
         'default_ticket_sorting': user.default_ticket_sorting,
         'default_ticket_priority': user.default_ticket_priority,
-        'default_ticket_client': user.default_ticket_client,
+        'default_ticket_admin': user.default_ticket_admin.id if user.default_ticket_admin else None, # Export admin ID
         'sla_reminder_threshold': user.sla_reminder_threshold,
 
         # Personalization & Display Preferences

@@ -134,6 +134,9 @@
                             <label class="form-check-label" for="notifyOnCommentReply">Enable Reply Notifications</label>
                         </div>
                         <span class="status-badge {% if user.notify_on_comment_reply %}badge-active{% else %}badge-disabled{% endif %}">{% if user.notify_on_comment_reply %}Enabled{% else %}Disabled{% endif %}</span>
+                        {% if not user.notify_on_comment_reply %}
+                            <button type="button" class="btn btn-danger btn-sm mt-2">Disabled</button>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -154,6 +157,9 @@
                             <label class="form-check-label" for="notifyOnMention">Enable Mention Notifications</label>
                         </div>
                         <span class="status-badge {% if user.notify_on_mention %}badge-active{% else %}badge-disabled{% endif %}">{% if user.notify_on_mention %}Enabled{% else %}Disabled{% endif %}</span>
+                        {% if not user.notify_on_mention %}
+                            <button type="button" class="btn btn-danger btn-sm mt-2">Disabled</button>
+                        {% endif %}
                     </div>
                 </div>
             </div>

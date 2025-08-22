@@ -18,7 +18,7 @@
                 {% if comment.user %}{{ comment.user.username }}{% elif comment.client %}{{ comment.client.name }}{% else %}Anonymous{% endif %}
             </span>
             <span class="comment-meta">· {{ comment.created_at|timesince }} ago</span>
-            {% if request.user.is_authenticated and request.user.role == 'admin' and system_settings.enable_comments_pin %}
+            {% if request.user.is_authenticated and system_settings.enable_comments_pin %}
                 <span class="comment-action pin-comment-button ms-2" data-comment-id="{{ comment.id }}" data-is-pinned="{{ comment.is_pinned|lower }}">
                     {% if comment.is_pinned %}
                         <i class="bi bi-pin-fill text-primary"></i>

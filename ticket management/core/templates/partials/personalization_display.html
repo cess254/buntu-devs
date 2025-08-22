@@ -51,9 +51,6 @@
                         <p class="setting-description">Select the language for the portal interface.</p>
                         <select class="form-select form-control-custom mt-3" id="languageSelect" name="languageSelect">
                             <option value="en" {% if user.language_preference == 'en' %}selected{% endif %}>English</option>
-                            <option value="es" {% if user.language_preference == 'es' %}selected{% endif %}>Spanish</option>
-                            <option value="fr" {% if user.language_preference == 'fr' %}selected{% endif %}>French</option>
-                            <!-- Add more languages as needed -->
                         </select>
                     </div>
                 </div>
@@ -72,6 +69,10 @@
                             <option value="UTC" {% if user.timezone_preference == 'UTC' %}selected{% endif %}>UTC</option>
                             <option value="America/New_York" {% if user.timezone_preference == 'America/New_York' %}selected{% endif %}>America/New York</option>
                             <option value="Europe/London" {% if user.timezone_preference == 'Europe/London' %}selected{% endif %}>Europe/London</option>
+                            <option value="Asia/Tokyo" {% if user.timezone_preference == 'Asia/Tokyo' %}selected{% endif %}>Asia/Tokyo</option>
+                            <option value="Australia/Sydney" {% if user.timezone_preference == 'Australia/Sydney' %}selected{% endif %}>Australia/Sydney</option>
+                            <option value="America/Los_Angeles" {% if user.timezone_preference == 'America/Los_Angeles' %}selected{% endif %}>America/Los Angeles</option>
+                            <option value="Europe/Paris" {% if user.timezone_preference == 'Europe/Paris' %}selected{% endif %}>Europe/Paris</option>
                             <!-- Add more time zones as needed -->
                         </select>
                     </div>

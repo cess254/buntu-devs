@@ -70,6 +70,17 @@
               {% endfor %}
             </select>
           </div>
+          <div class="col-md-4">
+            <label for="client-filter" class="form-label">Client</label>
+            <select name="client" id="client-filter" class="form-select">
+              <option value="">All Clients</option>
+              {% for client_obj in clients %}
+              <option value="{{ client_obj.id }}" {% if request.GET.client == client_obj.id|stringformat:"s" %}selected{% endif %}>
+                {{ client_obj.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
         </div>
         <div class="modal-footer">
           <a href="{% url 'adminportal:tickets' %}" class="btn btn-outline-secondary">Clear Filters</a>
@@ -81,7 +92,7 @@
 </div>
 
 <!-- Applied Filters Display -->
-{% if request.GET.status or request.GET.priority or request.GET.technician %}
+{% if request.GET.status or request.GET.priority or request.GET.technician or request.GET.client %}
 <div class="mb-3">
   <h6 class="d-inline-block me-2">Active Filters:</h6>
   {% if request.GET.status %}
@@ -94,6 +105,13 @@
     {% for tech in technicians %}
       {% if request.GET.technician == tech.id|stringformat:"s" %}
         <span class="badge bg-primary me-2">Technician: {{ tech.username }}</span>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+  {% if request.GET.client %}
+    {% for client_obj in clients %}
+      {% if request.GET.client == client_obj.id|stringformat:"s" %}
+        <span class="badge bg-primary me-2">Client: {{ client_obj.name }}</span>
       {% endif %}
     {% endfor %}
   {% endif %}
@@ -280,7 +298,7 @@
     <ul class="pagination justify-content-center mb-0 custom-pagination">
       {% if tickets.has_previous %}
         <li class="page-item">
-          <a class="page-link" href="?page={{ tickets.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}" aria-label="Previous">
+            <a class="page-link" href="?page={{ tickets.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.client %}&client={{ request.GET.client }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}" aria-label="Previous">
             <span aria-hidden="true">&laquo;</span>
           </a>
         </li>
@@ -295,14 +313,14 @@
           <li class="page-item active"><span class="page-link">{{ i }}</span></li>
         {% else %}
           <li class="page-item">
-            <a class="page-link" href="?page={{ i }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}">{{ i }}</a>
+            <a class="page-link" href="?page={{ i }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.client %}&client={{ request.GET.client }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}">{{ i }}</a>
           </li>
         {% endif %}
       {% endfor %}
 
       {% if tickets.has_next %}
         <li class="page-item">
-          <a class="page-link" href="?page={{ tickets.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}" aria-label="Next">
+          <a class="page-link" href="?page={{ tickets.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.technician %}&technician={{ request.GET.technician }}{% endif %}{% if request.GET.client %}&client={{ request.GET.client }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}{% if request.GET.order %}&order={{ request.GET.order }}{% endif %}" aria-label="Next">
             <span aria-hidden="true">&raquo;</span>
           </a>
         </li>
