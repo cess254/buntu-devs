@@ -1,0 +1,86 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Account Deactivated</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .header img {
+            max-width: 150px;
+            height: auto;
+        }
+        .content {
+            margin-bottom: 20px;
+        }
+        .footer {
+            text-align: center;
+            font-size: 0.8em;
+            color: #777;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+            margin-top: 20px;
+        }
+        .button {
+            display: inline-block;
+            background-color: #dc3545; /* Red for deactivation/reactivation */
+            color: #ffffff;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        .highlight {
+            font-weight: bold;
+            color: #dc3545; /* Red for important status changes */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            {% if system_settings.system_logo %}
+                <img src="{{ request.scheme }}://{{ request.get_host }}{{ system_settings.system_logo.url }}" alt="System Logo">
+            {% else %}
+                <h1>{{ system_settings.system_name|default:"Admin Portal" }}</h1>
+            {% endif %}
+        </div>
+        <div class="content">
+            <p>Dear <span class="highlight">{{ employee_name }}</span>,</p>
+            <p>This email is to inform you that your employee account in the {{ system_settings.system_name|default:"Admin Portal" }} has been <span class="highlight">deactivated</span>.</p>
+            <p>You will no longer be able to log in or access your employee portal.</p>
+            <p>If you believe this is an error or would like to reactivate your account, please contact your administrator.</p>
+            <p>You can use the following link to reactivate your account if it was deactivated by mistake:</p>
+            <p style="text-align: center;">
+                <a href="{{ activation_url }}" class="button">Reactivate Account</a>
+            </p>
+            <p>Thank you,</p>
+            <p>The {{ system_settings.system_name|default:"Admin Portal" }} Team</p>
+        </div>
+        <div class="footer">
+            <p>This is an automated email, please do not reply.</p>
+            <p>&copy; {{ system_settings.system_name|default:"Admin Portal" }}. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>

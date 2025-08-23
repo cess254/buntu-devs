@@ -1079,9 +1079,58 @@ body {
     height: 24px;
 }
 
+/* Custom toggle switch styles */
+.form-switch {
+    padding-left: 0; /* Remove default padding */
+    display: flex;
+    align-items: center;
+}
+
+.form-switch .form-check-input {
+    margin-left: 0; /* Remove default margin */
+    width: 48px;
+    height: 24px;
+    background-color: #e9ecef; /* Default off state background */
+    border-color: #e9ecef;
+    transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+    flex-shrink: 0; /* Prevent input from shrinking */
+    position: relative;
+    cursor: pointer;
+}
+
+.form-switch .form-check-input:focus {
+    box-shadow: 0 0 0 0.25rem rgba(67, 97, 238, 0.25); /* Primary color shadow on focus */
+    outline: 0;
+}
+
 .form-switch .form-check-input:checked {
-    background-color: var(--success);
-    border-color: var(--success);
+    background-color: var(--primary); /* Primary color for on state */
+    border-color: var(--primary);
+}
+
+.form-switch .form-check-label {
+    margin-left: 0.75rem; /* Space between toggle and label */
+    cursor: pointer;
+    color: var(--dark);
+    font-weight: 500;
+    flex-grow: 1; /* Allow label to take available space */
+}
+
+/* Slider specific styles (if using a custom slider within the input) */
+.form-switch .form-check-input::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background-color: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s ease-in-out;
+}
+
+.form-switch .form-check-input:checked::after {
+    transform: translateX(24px); /* Move slider to the right */
 }
 
 

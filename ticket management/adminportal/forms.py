@@ -146,7 +146,8 @@ class TicketCommentsForm(forms.ModelForm):
         fields = [
             'enable_ticket_comments', 'comments_length',
             'mention_clients', 'mention_employees', 'mention_admins',
-            'enable_comments_pin', 'enable_comment_bookmarks', 'enable_comment_likes'
+            'enable_comments_pin', 'enable_comment_bookmarks', 'enable_comment_likes',
+            'comments_public_by_default'
         ]
         widgets = {
             'enable_ticket_comments': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -157,6 +158,7 @@ class TicketCommentsForm(forms.ModelForm):
             'enable_comments_pin': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'enable_comment_bookmarks': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'enable_comment_likes': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'comments_public_by_default': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
         labels = {
             'enable_ticket_comments': 'Enable Ticket Comments',
@@ -167,4 +169,5 @@ class TicketCommentsForm(forms.ModelForm):
             'enable_comments_pin': 'Enable Comment Pinning',
             'enable_comment_bookmarks': 'Enable Comment Bookmarks',
             'enable_comment_likes': 'Enable Comment Likes',
+            'comments_public_by_default': 'Comments Public by Default',
         }

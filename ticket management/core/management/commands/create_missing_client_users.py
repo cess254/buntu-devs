@@ -30,7 +30,8 @@ class Command(BaseCommand):
 
             if existing_user:
                 # If an existing user with the same email is found, link it if it's a client role
-                if existing_user.role == 'client' and existing_user.client_profile is None:
+                # Check if the existing user is a client and is not already linked to a Client object
+                if existing_user.role == 'client' and not Client.objects.filter(user=existing_user).exists():
                     client.user = existing_user
                     client.save()
                     self.stdout.write(self.style.WARNING(f'Linked existing user {existing_user.email} to client {client.name}.'))

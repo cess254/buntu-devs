@@ -38,9 +38,17 @@
                         <div class="character-count mt-1">Max length: {{ system_settings.comments_length }} characters</div>
                         
                         <div class="d-flex justify-content-between align-items-center mt-3">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" id="commentVisibilityToggle" {% if default_comment_visibility == 'public' %}checked{% endif %}>
-                                <label class="form-check-label" for="commentVisibilityToggle">Public Comment</label>
+                            <div class="toggle-container">
+                                <div class="toggle-label">
+                                    <i class="fas fa-lock me-2"></i>Public Comment
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="commentVisibilityToggle" {% if system_settings.comments_public_by_default %}checked{% endif %}>
+                                    <label class="form-check-label" for="commentVisibilityToggle"></label>
+                                    <span class="status-badge {% if system_settings.comments_public_by_default %}badge-active{% else %}badge-disabled{% endif %}">
+                                        {% if system_settings.comments_public_by_default %}<i class="fas fa-check-circle"></i> Public{% else %}<i class="fas fa-times-circle"></i> Private{% endif %}
+                                    </span>
+                                </div>
                             </div>
                             <button class="btn btn-primary add-comment-button">Add Comment</button>
                         </div>

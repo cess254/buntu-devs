@@ -1,0 +1,85 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Account Details Updated</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .header img {
+            max-width: 150px;
+            height: auto;
+        }
+        .content {
+            margin-bottom: 20px;
+        }
+        .footer {
+            text-align: center;
+            font-size: 0.8em;
+            color: #777;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+            margin-top: 20px;
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+        ul li {
+            margin-bottom: 10px;
+        }
+        .highlight {
+            font-weight: bold;
+            color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            {% if system_settings.system_logo %}
+                <img src="{{ request.scheme }}://{{ request.get_host }}{{ system_settings.system_logo.url }}" alt="System Logo">
+            {% else %}
+                <h1>{{ system_settings.system_name|default:"Admin Portal" }}</h1>
+            {% endif %}
+        </div>
+        <div class="content">
+            <p>Dear <span class="highlight">{{ employee_name }}</span>,</p>
+            <p>This email is to inform you that some details of your employee account have been updated in the {{ system_settings.system_name|default:"Admin Portal" }}.</p>
+            <p>The following changes were made:</p>
+            <ul>
+                {% for detail in changed_details %}
+                    <li>{{ detail }}</li>
+                {% endfor %}
+            </ul>
+            <p>If you did not make these changes or believe this is an error, please contact your administrator immediately.</p>
+            <p>Thank you,</p>
+            <p>The {{ system_settings.system_name|default:"Admin Portal" }} Team</p>
+        </div>
+        <div class="footer">
+            <p>This is an automated email, please do not reply.</p>
+            <p>&copy; {{ timestamp|date:"Y" }} {{ system_settings.system_name|default:"Admin Portal" }}. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>

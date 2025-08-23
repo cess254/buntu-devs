@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', function() {
+    console.log('comments.js: DOMContentLoaded fired.'); // Debug: Check if script runs
     // Function to get CSRF token
     function getCookie(name) {
         let cookieValue = null;
@@ -217,7 +218,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 method: 'POST',
                 headers: {
                     'X-CSRFToken': getCookie('csrftoken'),
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest' // Add this header
                 },
                 body: JSON.stringify({
                     ticket_id: ticketId,
@@ -226,6 +228,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     is_public: true // Replies are typically public
                 })
             })
+
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
@@ -684,16 +687,31 @@ document.addEventListener('DOMContentLoaded', function() {
     // Add Comment functionality
     const addCommentButton = document.querySelector('.add-comment-button');
     if (addCommentButton) {
+        console.log('comments.js: Add Comment button found.'); // Debug: Check if button is found
         addCommentButton.addEventListener('click', function(event) {
+            console.log('comments.js: Add Comment button clicked.'); // Debug: Check if click event fires
             event.preventDefault(); // Prevent default form submission
 
             const addCommentTextarea = document.getElementById('addCommentTextarea');
             const commentContent = addCommentTextarea.value.trim();
             const ticketId = addCommentTextarea.dataset.ticketId;
-            const isPublic = document.getElementById('commentVisibilityToggle').checked;
+            let isPublic = true; // Default to true
+
+            const commentVisibilityToggle = document.getElementById('commentVisibilityToggle');
+            if (commentVisibilityToggle) {
+                isPublic = commentVisibilityToggle.checked;
+            } else {
+                console.warn('comments.js: commentVisibilityToggle element not found. Defaulting is_public to true.');
+            }
 
             if (!commentContent) {
                 showToast('Comment content cannot be empty.', 'danger');
+                return;
+            }
+
+            if (!ticketId) {
+                showToast('Ticket ID is missing. Cannot add comment.', 'danger');
+                console.error('comments.js: Ticket ID is missing from addCommentTextarea.dataset.ticketId');
                 return;
             }
 
@@ -701,7 +719,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 method: 'POST',
                 headers: {
                     'X-CSRFToken': getCookie('csrftoken'),
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest' // Add this header
                 },
                 body: JSON.stringify({
                     ticket_id: ticketId,
@@ -709,7 +728,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     is_public: isPublic
                 })
             })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    // If response is not OK, try to parse JSON error message
+                    return response.json().then(errorData => {
+                        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+                    }).catch(() => {
+                        // If JSON parsing fails, throw a generic HTTP error
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    });
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.success) {
                     showToast('Comment added successfully!', 'success');
@@ -717,20 +747,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     
                     // Re-fetch and update comments after adding a new comment
                     const commentsListContainer = document.querySelector('.comments-list');
-                    const ticketId = addCommentTextarea.dataset.ticketId;
-                    fetch(`/comment/${data.comment_id}/get_all_for_ticket/?ticket_id=${ticketId}`) // Assuming a new endpoint to get all comments
-                        .then(response => response.json())
-                        .then(commentData => {
-                            if (commentsListContainer && commentData.updated_comment_items_html) {
-                                commentsListContainer.innerHTML = ''; // Clear existing comments
-                                commentData.updated_comment_items_html.forEach(commentHtml => {
-                                    const tempDiv = document.createElement('div');
-                                    tempDiv.innerHTML = commentHtml;
-                                    commentsListContainer.appendChild(tempDiv.firstElementChild);
-                                });
-                            }
-                        })
-                        .catch(error => console.error('Error fetching comments after adding comment:', error));
+                    // The `data.comment_id` is not returned by `add_comment_ajax` view.
+                    // Instead of fetching a single comment, we should re-render the entire comments section
+                    // or reload the page to ensure all comments are up-to-date and ordered correctly.
+                    // For now, let's reload the page for simplicity and correctness.
+                    location.reload(); 
 
                 } else {
                     showToast(data.message || 'Failed to add comment.', 'danger');
@@ -738,7 +759,7 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(error => {
                 console.error('Error adding comment:', error);
-                showToast('An error occurred while adding comment. Please try again.', 'danger');
+                showToast(`An error occurred while adding comment: ${error.message}. Please try again.`, 'danger');
             });
         });
     }

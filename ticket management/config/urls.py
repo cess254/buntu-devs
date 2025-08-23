@@ -25,7 +25,7 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     
-    path('', include('core.urls')),  # login/logout
+    path('', include(('core.urls', 'core'), namespace='core')),  # login/logout
     path('django-admin/', admin.site.urls),  # Django admin interface
     path('admin/', include(('adminportal.urls', 'adminportal'), namespace='adminportal')),
     path('employee/', include(('employeeportal.urls', 'employeeportal'), namespace='employeeportal')),  # if used

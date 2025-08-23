@@ -304,7 +304,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Auto-close flash messages
   setTimeout(() => {
     document.querySelectorAll('.alert').forEach(alert => {
-      bootstrap.Alert.getOrCreateInstance(alert).close();
+      const bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
+      if (bsAlert) {
+        bsAlert.close();
+      }
     });
   }, 3000);
 
@@ -316,14 +319,19 @@ document.addEventListener('DOMContentLoaded', () => {
     form.addEventListener('submit', function(event) {
       const statusInput = this.querySelector('input[name="status"]');
       const currentStatusButton = this.querySelector('button[type="submit"]');
-      const clientName = currentStatusButton.closest('tr').querySelector('td:first-child').textContent;
+      // Ensure clientName is correctly extracted from the row
+      const clientRow = currentStatusButton.closest('tr');
+      const clientName = clientRow ? clientRow.querySelector('td:first-child').textContent.trim() : 'this client';
 
       if (statusInput && statusInput.value === 'inactive') {
         event.preventDefault(); // Prevent immediate form submission
         currentClientStatusForm = this; // Store reference to the form
 
         // Populate modal with client name
-        document.getElementById('inactivateClientName').textContent = clientName;
+        const inactivateClientNameElement = document.getElementById('inactivateClientName');
+        if (inactivateClientNameElement) {
+          inactivateClientNameElement.textContent = clientName;
+        }
 
         // Show the confirmation modal
         const confirmInactivateModal = new bootstrap.Modal(document.getElementById('confirmInactivateModal'));
@@ -341,10 +349,42 @@ document.addEventListener('DOMContentLoaded', () => {
         // Submit the stored form
         currentClientStatusForm.submit();
         // Hide the modal
-        bootstrap.Modal.getInstance(document.getElementById('confirmInactivateModal')).hide();
+        const confirmInactivateModal = bootstrap.Modal.getInstance(document.getElementById('confirmInactivateModal'));
+        if (confirmInactivateModal) {
+          confirmInactivateModal.hide();
+        }
       }
     });
   }
+
+  // Handle employee status toggle confirmation
+  const toggleEmployeeStatusForms = document.querySelectorAll('form[action*="toggle-employee-status"]');
+  let currentEmployeeStatusForm = null;
+
+  toggleEmployeeStatusForms.forEach(form => {
+    form.addEventListener('submit', function(event) {
+      const statusInput = this.querySelector('input[name="status"]');
+      const currentStatusButton = this.querySelector('button[type="button"]'); // It's a button for active status
+      const employeeRow = currentStatusButton.closest('tr');
+      const employeeName = employeeRow ? employeeRow.querySelector('td:nth-child(2)').textContent.trim() : 'this employee'; // Assuming name is in the second td
+
+      if (statusInput && statusInput.value === 'inactive') {
+        event.preventDefault();
+        currentEmployeeStatusForm = this;
+
+        const deactivateEmployeeNameElement = document.getElementById('deactivate-employee-name');
+        if (deactivateEmployeeNameElement) {
+          deactivateEmployeeNameElement.textContent = employeeName;
+        }
+
+        const confirmDeactivateEmployeeModal = new bootstrap.Modal(document.getElementById('confirmDeactivateEmployeeModal'));
+        confirmDeactivateEmployeeModal.show();
+      }
+    });
+  });
+
+  // The confirm button for employee deactivation is already handled in employees.html's inline script
+  // No need to duplicate here, just ensure the form action is correctly set by the modal's show.bs.modal listener.
 
   // Global variables to track original values for priority changes
   let originalPriority = '';
@@ -733,20 +773,38 @@ document.addEventListener('DOMContentLoaded', () => {
       });
   });
 
-  // Toggle switch functionality for Notifications & Emails
-  document.querySelectorAll('.form-check-input').forEach(switchEl => {
+  // Toggle switch functionality for various settings
+  document.querySelectorAll('.form-check-input[type="checkbox"]').forEach(switchEl => {
     switchEl.addEventListener('change', function() {
       const statusBadge = this.closest('.form-switch').nextElementSibling;
       if (statusBadge) { // Ensure statusBadge exists before manipulating
-        if (this.checked) {
-          statusBadge.textContent = 'Enabled';
-          statusBadge.className = 'status-badge badge-active';
-          statusBadge.innerHTML = '<i class="fas fa-check-circle"></i> Enabled';
+        let text = '';
+        let className = 'status-badge';
+        let icon = '';
+
+        if (this.name === 'comments_public_by_default' || this.id === 'commentVisibilityToggle') {
+          if (this.checked) {
+            text = 'Public';
+            className += ' badge-active';
+            icon = '<i class="fas fa-check-circle"></i>';
+          } else {
+            text = 'Private';
+            className += ' badge-disabled';
+            icon = '<i class="fas fa-times-circle"></i>';
+          }
         } else {
-          statusBadge.textContent = 'Disabled';
-          statusBadge.className = 'status-badge badge-disabled';
-          statusBadge.innerHTML = '<i class="fas fa-times-circle"></i> Disabled';
+          if (this.checked) {
+            text = 'Enabled';
+            className += ' badge-active';
+            icon = '<i class="fas fa-check-circle"></i>';
+          } else {
+            text = 'Disabled';
+            className += ' badge-disabled';
+            icon = '<i class="fas fa-times-circle"></i>';
+          }
         }
+        statusBadge.className = className;
+        statusBadge.innerHTML = `${icon} ${text}`;
       }
     });
   });

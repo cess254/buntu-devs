@@ -239,3 +239,20 @@ def activate_client_account(request, uidb64, token):
     else:
         messages.error(request, 'The activation link is invalid or has expired.')
         return redirect('login')
+
+def activate_employee_account(request, uidb64, token):
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+
+    if user is not None and default_token_generator.check_token(user, token):
+        # Activate the user account
+        user.status = 'active'
+        user.save()
+        messages.success(request, 'Your employee account has been successfully activated. You can now log in.')
+        return redirect('login')
+    else:
+        messages.error(request, 'The activation link is invalid or has expired.')
+        return redirect('login')

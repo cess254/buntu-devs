@@ -592,6 +592,12 @@ def edit_employee(request):
         employee_id = request.POST.get('employee_id')
         employee = get_object_or_404(User, id=employee_id, role='employee')
         
+        # Store old values for comparison BEFORE updating the employee object
+        old_employee_username = employee.username
+        old_employee_email = employee.email
+        old_employee_specialization = employee.specialization
+        old_employee_status = employee.status
+
         employee.username = request.POST.get('name')
         employee.email = request.POST.get('email')
         employee.specialization = request.POST.get('specialization')
@@ -607,13 +613,64 @@ def edit_employee(request):
                 return redirect('adminportal:employees') # Or handle as appropriate
         else:
             # If status management is disabled, ensure status is not changed via this form
-            employee.status = employee.status # Revert to old status if management is disabled
+            employee.status = old_employee_status # Revert to old status if management is disabled
             messages.warning(request, 'User status management is disabled. Employee status was not changed.')
 
         employee.save()
         messages.success(request, 'Employee updated successfully!')
-        return redirect('adminportal:employees')
 
+        # Prepare and send email notification if details changed
+        changed_details = []
+        if old_employee_username != employee.username:
+            changed_details.append(f"Username: From '{old_employee_username}' to '{employee.username}'")
+        if old_employee_email != employee.email:
+            changed_details.append(f"Email: From '{old_employee_email}' to '{employee.email}'")
+        if old_employee_specialization != employee.specialization:
+            changed_details.append(f"Specialization: From '{old_employee_specialization}' to '{employee.specialization}'")
+        if old_employee_status != employee.status:
+            changed_details.append(f"Status: From '{old_employee_status.capitalize()}' to '{employee.status.capitalize()}'")
+
+        if changed_details:
+            email_subject = "Your Employee Account Details Have Been Updated"
+            system_settings = SystemSetting.objects.first() # Ensure system_settings is available for the template
+            email_html_content = render_to_string('emails/employee_details_changed.html', {
+                'employee_name': employee.username,
+                'changed_details': changed_details,
+                'timestamp': timezone.now(),
+                'system_settings': system_settings, # Pass system_settings to the template
+            })
+
+            if system_settings and system_settings.default_from_email:
+                try:
+                    from django.core.mail import get_connection # Import get_connection here
+                    connection_params = {
+                        'host': system_settings.smtp_host,
+                        'port': system_settings.smtp_port,
+                        'use_tls': system_settings.smtp_use_tls,
+                        'use_ssl': system_settings.smtp_use_ssl,
+                    }
+                    if system_settings.smtp_username and system_settings.smtp_password:
+                        connection_params['username'] = system_settings.smtp_username
+                        connection_params['password'] = system_settings.smtp_password
+
+                    connection = get_connection(**connection_params, fail_silently=False)
+
+                    email_message = EmailMessage(
+                        email_subject,
+                        email_html_content,
+                        system_settings.default_from_email, # Use default_from_email from SystemSetting
+                        [employee.email], # Send to the new email if it changed
+                        connection=connection # Pass the explicit connection
+                    )
+                    email_message.content_subtype = "html"
+                    email_message.send(fail_silently=False)
+                    messages.info(request, "Employee update notification email sent.")
+                except Exception as e:
+                    messages.error(request, f"Failed to send employee update notification email: {e}")
+            else:
+                messages.warning(request, "Employee update notification email not sent: Default From Email is not configured in system settings.")
+            
+        return redirect('adminportal:employees')
 @user_passes_test(is_admin)
 def toggle_employee_status(request, employee_id):
     if request.method == 'POST':
@@ -623,15 +680,60 @@ def toggle_employee_status(request, employee_id):
             return redirect('adminportal:employees')
 
         employee = get_object_or_404(User, id=employee_id, role='employee')
+        old_status = employee.status # Store old status for comparison
         new_status = request.POST.get('status')
         if new_status in ['active', 'inactive']:
             employee.status = new_status.lower() # Ensure status is saved in lowercase
             employee.save()
             messages.success(request, f'Employee status updated to {employee.status.capitalize()}.')
+
+            if new_status == 'inactive' and old_status != 'inactive':
+                # Generate activation link
+                uid = urlsafe_base64_encode(force_bytes(employee.pk))
+                token = default_token_generator.make_token(employee)
+                # Assuming your activation URL for employees is similar to clients
+                activation_path = reverse('core:activate_employee_account', kwargs={'uidb64': uid, 'token': token})
+                activation_url = f"{request.scheme}://{request.get_host()}{activation_path}"
+
+                email_subject = "Your Employee Account Has Been Deactivated"
+                email_html_content = render_to_string('emails/employee_deactivated.html', {
+                    'employee_name': employee.username,
+                    'activation_url': activation_url,
+                    'system_settings': system_settings,
+                })
+
+                if system_settings and system_settings.default_from_email:
+                    try:
+                        from django.core.mail import get_connection # Import get_connection here
+                        connection_params = {
+                            'host': system_settings.smtp_host,
+                            'port': system_settings.smtp_port,
+                            'use_tls': system_settings.smtp_use_tls,
+                            'use_ssl': system_settings.smtp_use_ssl,
+                        }
+                        if system_settings.smtp_username and system_settings.smtp_password:
+                            connection_params['username'] = system_settings.smtp_username
+                            connection_params['password'] = system_settings.smtp_password
+
+                        connection = get_connection(**connection_params, fail_silently=False)
+
+                        email_message = EmailMessage(
+                            email_subject,
+                            email_html_content,
+                            system_settings.default_from_email,
+                            [employee.email],
+                            connection=connection
+                        )
+                        email_message.content_subtype = "html"
+                        email_message.send(fail_silently=False)
+                        messages.info(request, f"Deactivation email sent to {employee.email}.")
+                    except Exception as e:
+                        messages.error(request, f"Failed to send deactivation email: {e}")
+                else:
+                    messages.warning(request, "Deactivation email not sent: Default From Email is not configured.")
         else:
             messages.error(request, 'Invalid status provided.')
     return redirect('adminportal:employees')
-
 def tickets_view(request):
     system_settings = SystemSetting.objects.first()
     if system_settings:
@@ -754,6 +856,7 @@ def review_ticket(request, ticket_id):
 
     users = User.objects.all()
     system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
+    system_settings.refresh_from_db() # Ensure latest data
     
     # Fetch all comments and replies for the ticket, ordered for display
     # Order by created_at for main comments, and then by parent_comment's created_at for replies
@@ -1314,7 +1417,7 @@ def settings_view(request):
         elif form_type == 'ticket_comments':
             form = TicketCommentsForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
-                form.save() # Use form.save() directly to persist changes
+                form.save()
                 messages.success(request, "Ticket Comments Settings updated successfully!")
             else:
                 messages.error(request, "Error updating Ticket Comments Settings. Please check the form.")
@@ -1690,73 +1793,82 @@ def comments_view(request):
     }
     return render(request, 'adminportal/comments.html', context)
 
+from django.contrib.auth.decorators import user_passes_test
+from django.views.decorators.http import require_POST
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+import json, re
+
 @user_passes_test(is_admin)
 @require_POST
 def add_comment_ajax(request):
-    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+    if request.headers.get('X-Requested-With') != 'XMLHttpRequest':
+        return JsonResponse({'success': False, 'message': 'Invalid request'}, status=400)
+
+    try:
+        # Parse request body
         try:
             data = json.loads(request.body)
-            ticket_id = data.get('ticket_id')
-            content = data.get('content')
-            parent_comment_id = data.get('parent_comment_id')
-            is_public = data.get('is_public', True) # Get is_public from frontend, default to True
+        except json.JSONDecodeError:
+            return JsonResponse({'success': False, 'message': 'Invalid JSON.'}, status=400)
 
-            if not all([ticket_id, content]):
-                return JsonResponse({'success': False, 'message': 'Missing ticket ID or comment content.'}, status=400)
+        ticket_id = data.get('ticket_id')
+        content = data.get('content', "").strip()
+        parent_comment_id = data.get('parent_comment_id')
 
-            ticket = get_object_or_404(Ticket, id=ticket_id)
-            parent_comment = None
-            if parent_comment_id:
-                parent_comment = get_object_or_404(Comment, id=parent_comment_id)
+        if not ticket_id or not content:
+            return JsonResponse({'success': False, 'message': 'Missing ticket ID or content.'}, status=400)
 
-            comment = Comment(
-                ticket=ticket,
-                content=content,
-                parent_comment=parent_comment,
-                user=request.user # Assign the current user as the comment creator
+        # Default is_public from system settings
+        system_settings = SystemSetting.objects.first()
+        default_is_public = getattr(system_settings, 'comments_public_by_default', True)
+        is_public = data.get('is_public', default_is_public)
+
+        ticket = get_object_or_404(Ticket, id=ticket_id)
+        parent_comment = None
+        if parent_comment_id:
+            parent_comment = get_object_or_404(Comment, id=parent_comment_id)
+
+        # Handle mentions *before* saving
+        mention_pattern = r'@\[(\d+):([^\]]+)\]'
+        mentioned_users = []
+        for match in re.finditer(mention_pattern, content):
+            user_id, username = match.groups()
+            try:
+                mentioned_user = User.objects.get(id=user_id, username=username)
+                mentioned_users.append(mentioned_user)
+                # Replace the custom mention format with @username
+                content = content.replace(match.group(0), f"@{username}")
+            except User.DoesNotExist:
+                continue
+
+        # Create comment with cleaned content
+        comment = Comment.objects.create(
+            ticket=ticket,
+            content=content,
+            parent_comment=parent_comment,
+            user=request.user,
+            is_public=is_public
+        )
+
+        # Notify mentioned users
+        for mentioned_user in mentioned_users:
+            Notification.objects.create(
+                user=mentioned_user,
+                content=f"You were mentioned in a comment on ticket #{ticket.id}: '{ticket.title}' by {request.user.username}.",
+                url=reverse('employeeportal:ticket_detail_page', args=[ticket.id]),
+                target_id=ticket.id,
+                target_type='ticket'
             )
-            comment.save()
 
-            # Process mentions
-            mentioned_users = []
-            # Regex to find @[user_id:username] pattern
-            mention_pattern = r'@\[(\d+):([^\]]+)\]'
-            
-            # Find all mentions in the content
-            import re
-            for match in re.finditer(mention_pattern, content):
-                user_id = match.group(1)
-                username = match.group(2)
-                try:
-                    mentioned_user = User.objects.get(id=user_id, username=username)
-                    mentioned_users.append(mentioned_user)
-                    # Replace the @[user_id:username] with @username for display
-                    content = content.replace(match.group(0), f"@{username}")
-                except User.DoesNotExist:
-                    # If user not found, just keep the original text or log it
-                    pass
-            
-            # Update comment content with display-friendly mentions
-            comment.content = content
-            comment.save()
+        return JsonResponse({'success': True, 'message': 'Comment added successfully!'})
 
-            # Create notifications for mentioned users
-            for mentioned_user in mentioned_users:
-                Notification.objects.create(
-                    user=mentioned_user,
-                    content=f"You were mentioned in a comment on ticket #{ticket.id}: '{ticket.title}' by {request.user.username}.",
-                    url=reverse('employeeportal:ticket_detail_page', args=[ticket.id]),
-                    target_id=ticket.id,
-                    target_type='ticket'
-                )
-
-            messages.success(request, "Comment added successfully!")
-            return JsonResponse({'success': True})
-        except Exception as e:
-            messages.error(request, f"An error occurred: {str(e)}")
-            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
-
+    except Exception as e:
+        # Print traceback in console for debugging
+        import traceback
+        traceback.print_exc()
+        return JsonResponse({'success': False, 'message': f'Unexpected error: {str(e)}'}, status=500)
 
 
 @user_passes_test(is_admin)

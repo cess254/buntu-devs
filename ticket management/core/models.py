@@ -320,6 +320,7 @@ class SystemSetting(models.Model):
     enable_comments_pin = models.BooleanField(default=True)
     enable_comment_bookmarks = models.BooleanField(default=True)
     enable_comment_likes = models.BooleanField(default=True)
+    comments_public_by_default = models.BooleanField(default=True) # New field for default comment visibility
 
     # Users & Authentication Settings
     password_min_length = models.IntegerField(default=8)
@@ -359,10 +360,12 @@ class Comment(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True)
     client = models.ForeignKey(Client, on_delete=models.CASCADE, null=True, blank=True)
     content = models.TextField()
+    is_public = models.BooleanField(default=True) # Added field for public/private comments
     parent_comment = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies') # New field for nested comments
     is_pinned = models.BooleanField(default=False) # New field for pinning comments
     bookmarked_by = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='bookmarked_comments', blank=True)
     likes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='liked_comments', blank=True)
+    likes_count = models.IntegerField(default=0) # Added to match database schema
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
