@@ -89,6 +89,7 @@ class User(AbstractUser):
     language_preference = models.CharField(max_length=10, default="en") # New
     timezone_preference = models.CharField(max_length=50, default="UTC") # New
     date_format_preference = models.CharField(max_length=20, default="Y-m-d") # New
+    profile_picture = models.ImageField(upload_to='profile_pics/', null=True, blank=True) # New field for profile picture
 
     # Account Lockout Fields
     failed_login_attempts = models.IntegerField(default=0)

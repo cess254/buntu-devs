@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from core.models import Ticket, Client, User, Notification, SystemSetting, TicketConfigurationProfile, Comment
 from django.contrib import messages
 from django.views.decorators.http import require_POST
-from django.db.models import Count, Q, Avg, DurationField, ExpressionWrapper, F, Case, When, Value, IntegerField
+from django.db.models import Count, Q, Avg, DurationField, ExpressionWrapper, F, Case, When, Value, IntegerField, CharField
 from datetime import datetime
 from django.http import JsonResponse, HttpResponseBadRequest
 from django.utils import timezone
@@ -1305,14 +1305,32 @@ def test_smtp_connection(request):
 def profile_settings(request):
     user = request.user
     if request.method == 'POST':
-        form = ChangePasswordForm(user, request.POST)
-        if form.is_valid():
-            user = form.save()
-            update_session_auth_hash(request, user)  # Important!
-            messages.success(request, 'Your password was successfully updated!')
+        if 'profile_picture' in request.FILES:
+            # Handle profile picture upload
+            user.profile_picture = request.FILES['profile_picture']
+            user.save()
+            messages.success(request, 'Your profile picture was successfully updated!')
+            return redirect('adminportal:profile_settings')
+        elif 'clear_profile_picture' in request.POST:
+            # Handle clearing profile picture
+            if user.profile_picture:
+                user.profile_picture.delete(save=False) # Delete the file from storage
+                user.profile_picture = None # Clear the field
+                user.save()
+                messages.success(request, 'Your profile picture was successfully removed!')
+            else:
+                messages.info(request, 'You do not have a profile picture to remove.')
             return redirect('adminportal:profile_settings')
         else:
-            messages.error(request, 'Please correct the error below.')
+            # Handle password change form submission
+            form = ChangePasswordForm(user, request.POST)
+            if form.is_valid():
+                user = form.save()
+                update_session_auth_hash(request, user)  # Important!
+                messages.success(request, 'Your password was successfully updated!')
+                return redirect('adminportal:profile_settings')
+            else:
+                messages.error(request, 'Please correct the error below.')
     else:
         form = ChangePasswordForm(user)
 
@@ -1322,16 +1340,58 @@ def profile_settings(request):
     
     completed_tickets = Ticket.objects.filter(creator=user, status='completed').count()
     pending_tickets = Ticket.objects.filter(creator=user, status='pending').count()
+
+    # Fetch additional data for the profile overview
+    total_tickets_overall = Ticket.objects.count()
+    total_clients = Client.objects.count()
+    total_employees = User.objects.filter(role='employee').count()
+
+    # Assuming admin's address and contact email can be retrieved from the current user or system settings
+    # For now, let's use placeholder values or try to get them from the user object if available
+    admin_address = "N/A" # Placeholder, update if there's a field for this in User or SystemSetting
+    admin_contact_email = user.email # Use the admin's email
+
+    # Fetch user's activities
+    user_tickets_created = Ticket.objects.filter(creator=user).annotate(
+        activity_type=Value('ticket_created', output_field=CharField()),
+        activity_date=F('created_at')
+    )
+    user_tickets_assigned = Ticket.objects.filter(technician=user).annotate(
+        activity_type=Value('ticket_assigned', output_field=CharField()),
+        activity_date=F('created_at')
+    )
+    user_comments = Comment.objects.filter(user=user).annotate(
+        activity_type=Value('comment_made', output_field=CharField()),
+        activity_date=F('created_at')
+    )
+    user_notifications = Notification.objects.filter(user=user).annotate(
+        activity_type=Value('notification_received', output_field=CharField()),
+        activity_date=F('created_at')
+    )
+
+    # Combine all activities and order them by date
+    all_activities = list(user_tickets_created) + \
+                     list(user_tickets_assigned) + \
+                     list(user_comments) + \
+                     list(user_notifications)
     
+    all_activities.sort(key=lambda x: x.activity_date, reverse=True) # Sort by activity_date descending
+
     context = {
         'user': user,
         'form': form,
         'completed_tickets': completed_tickets,
         'pending_tickets': pending_tickets,
-        'user_tickets': Ticket.objects.filter(Q(creator=user) | Q(technician=user)).order_by('-created_at'),
+        'user_tickets': Ticket.objects.filter(Q(creator=user) | Q(technician=user)).order_by('-created_at'), # Keep for the 'Tickets' tab
         'date_format': date_format,
         'system_timezone': system_timezone, # Pass system timezone to template
         'now': timezone.now(), # Pass current time for overdue calculation
+        'total_tickets_overall': total_tickets_overall,
+        'total_clients': total_clients,
+        'total_employees': total_employees,
+        'admin_address': admin_address,
+        'admin_contact_email': admin_contact_email,
+        'all_activities': all_activities, # Pass all activities to the template
     }
     return render(request, 'adminportal/profile_settings.html', context)
 
@@ -1341,7 +1401,7 @@ def global_search(request):
     if query:
         tickets = Ticket.objects.filter(
             Q(title__icontains=query) | Q(client__name__icontains=query)
-        )[:5]
+)[:5]
         for t in tickets:
             results.append({
                 'type': 'Ticket',

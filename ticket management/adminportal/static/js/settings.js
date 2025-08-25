@@ -417,4 +417,15 @@ document.addEventListener('DOMContentLoaded', () => {
           }
       });
   });
+
+  // Script for dynamic breadcrumb update on profile_settings page
+  const profileTabs = document.getElementById('profileTabs');
+  const currentProfileTabSpan = document.getElementById('current-profile-tab');
+
+  if (profileTabs && currentProfileTabSpan) {
+    profileTabs.addEventListener('shown.bs.tab', function (event) {
+      const activeTabName = event.target.textContent; // Get the text of the activated tab
+      currentProfileTabSpan.textContent = activeTabName;
+    });
+  }
 });
