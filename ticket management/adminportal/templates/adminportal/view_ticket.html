@@ -12,7 +12,7 @@
 <div class="container-fluid mt-4">
   <div class="row">
     <!-- Left Side: Ticket Content -->
-    <div class="col-lg-8 pe-lg-5" style="overflow-y: auto; max-height: 100vh;">
+    <div class="col-lg-8 pe-lg-5 {% if highlight_id and highlight_id|stringformat:"s" == ticket.id|stringformat:"s" %}highlight-row{% endif %}" id="ticket-detail-{{ ticket.id }}" style="overflow-y: auto; max-height: 100vh;">
       <div class="mb-3">
         <h4 class="fw-bold">{{ ticket.title }}</h4>
         <small class="text-muted">created by {{ ticket.creator.username }} {{ ticket.created_at|timesince }} ago &nbsp; | &nbsp; updated by {{ ticket.updated_by.username }} {{ ticket.updated_at|timesince }} ago</small>
@@ -113,4 +113,26 @@
 
 {% block extra_js %}
   <script src="{% static 'js/comments.js' %}?v=1.2"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const highlightId = "{{ highlight_id }}";
+      const highlightType = "{{ highlight_type }}";
+
+      if (highlightId && highlightType === 'ticket') {
+        const targetElement = document.getElementById(`ticket-detail-${highlightId}`);
+        if (targetElement) {
+          // Scroll to the element
+          targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+          // Add a temporary class for blinking effect
+          targetElement.classList.add('blink-highlight');
+
+          // Remove the blinking class after a few seconds
+          setTimeout(() => {
+            targetElement.classList.remove('blink-highlight');
+          }, 5000); // Blink for 5 seconds
+        }
+      }
+    });
+  </script>
 {% endblock %}

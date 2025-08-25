@@ -146,7 +146,8 @@
     <div class="d-flex align-items-center">
       <label for="bulk-action-select" class="form-label me-2 mb-0">Action:</label>
       <select id="bulk-action-select" name="action" class="form-select w-auto me-2">
-        <option value="assign" selected>Assign selected</option>
+        <option value="" selected>- - - - - - - - - -</option> {# Placeholder option #}
+        <option value="assign">Assign selected</option>
         <option value="reassign_selected">Reassign selected</option>
         <option value="delete">Delete selected</option>
       </select>
@@ -204,7 +205,7 @@
     </thead>
     <tbody>
       {% for ticket in tickets %}
-      <tr class="clickable-row">
+      <tr class="clickable-row {% if highlight_id and highlight_id|stringformat:"s" == ticket.id|stringformat:"s" %}highlight-row{% endif %}" id="ticket-row-{{ ticket.id }}">
         <td><input type="checkbox" class="ticket-checkbox" value="{{ ticket.id }}"></td>
         <td>
           <a href="{% url 'adminportal:view_ticket' ticket.id %}" class="ticket-id-text text-decoration-none fw-bold">
@@ -561,6 +562,29 @@
 
 <script>
   const totalTicketsCountFromDjango = parseInt("{{ tickets.paginator.count|default:0 }}");
+  const validateBulkActionUrl = "{% url 'adminportal:validate_bulk_action' %}";
 </script>
 <script src="{% static 'js/tickets.js' %}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const highlightId = "{{ highlight_id }}";
+    const highlightType = "{{ highlight_type }}";
+
+    if (highlightId && highlightType === 'ticket') {
+      const targetRow = document.getElementById(`ticket-row-${highlightId}`);
+      if (targetRow) {
+        // Scroll to the element
+        targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        // Add a temporary class for blinking effect
+        targetRow.classList.add('blink-highlight');
+
+        // Remove the blinking class after a few seconds
+        setTimeout(() => {
+          targetRow.classList.remove('blink-highlight');
+        }, 5000); // Blink for 5 seconds
+      }
+    }
+  });
+</script>
 {% endblock %}

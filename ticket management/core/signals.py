@@ -2,6 +2,7 @@
 
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from django.urls import reverse # Import reverse
 from .models import Ticket, Client, User, Notification
 from core.utils.email_utils import send_notification_email
 from core.utils.notification_utils import send_global_notification
@@ -17,7 +18,7 @@ def ticket_post_save(sender, instance, created, **kwargs):
             recipient_users=admins,
             subject=f"New Ticket Created: {instance.title}",
             content=f"A new ticket '{instance.title}' has been created.",
-            url=f"/admin/tickets/{instance.id}/",
+            url=reverse('adminportal:view_ticket', args=[instance.id]), # Corrected URL
             ticket=instance,
             notification_type='new_ticket_created_admin'
         )
@@ -26,7 +27,7 @@ def ticket_post_save(sender, instance, created, **kwargs):
                 recipient_users=[instance.technician],
                 subject=f"New Ticket Assigned: {instance.title}",
                 content=f"You have been assigned a new ticket: {instance.title}",
-                url=f"/admin/tickets/{instance.id}/",
+                url=reverse('adminportal:view_ticket', args=[instance.id]), # Corrected URL
                 ticket=instance,
                 notification_type='new_ticket_assigned'
             )
@@ -34,7 +35,7 @@ def ticket_post_save(sender, instance, created, **kwargs):
             recipient_users=[instance.creator],
             subject=f"Ticket Created: {instance.title}",
             content=f"Your ticket '{instance.title}' has been successfully created.",
-            url=f"/admin/tickets/{instance.id}/",
+            url=reverse('adminportal:view_ticket', args=[instance.id]), # Corrected URL
             ticket=instance,
             notification_type='new_ticket_created_employee'
         )
@@ -48,7 +49,7 @@ def ticket_post_save(sender, instance, created, **kwargs):
                 recipient_users=[instance.creator],
                 subject=f"Ticket Status Changed: {instance.title}",
                 content=f"The status of your ticket '{instance.title}' has changed from {old_ticket.status} to {instance.status}.",
-                url=f"/admin/tickets/{instance.id}/",
+                url=reverse('adminportal:view_ticket', args=[instance.id]), # Corrected URL
                 ticket=instance,
                 notification_type='ticket_status_change'
             )
@@ -59,7 +60,7 @@ def ticket_post_save(sender, instance, created, **kwargs):
                     recipient_users=[instance.technician],
                     subject=f"Ticket Approved: {instance.title}",
                     content=f"Your ticket '{instance.title}' has been approved by an admin.",
-                    url=f"/admin/tickets/{instance.id}/",
+                    url=reverse('adminportal:view_ticket', args=[instance.id]), # Corrected URL
                     ticket=instance,
                     notification_type='ticket_status_change'
                 )
@@ -69,7 +70,7 @@ def ticket_post_save(sender, instance, created, **kwargs):
                     recipient_users=[instance.technician],
                     subject=f"Ticket Rejected: {instance.title}",
                     content=f"Your ticket '{instance.title}' has been rejected by an admin and returned to pending.",
-                    url=f"/admin/tickets/{instance.id}/",
+                    url=reverse('adminportal:view_ticket', args=[instance.id]), # Corrected URL
                     ticket=instance,
                     notification_type='ticket_status_change'
             )
@@ -79,7 +80,7 @@ def ticket_post_save(sender, instance, created, **kwargs):
                     recipient_users=admins,
                     subject=f"Ticket Pending Approval: {instance.title}",
                     content=f"Ticket '{instance.title}' has been completed by an employee and is pending your approval.",
-                    url=f"/admin/tickets/{instance.id}/review/", # Changed to review_ticket URL
+                    url=f"/admin/tickets/{instance.id}/review/", # This one was already correct
                     ticket=instance,
                     notification_type='ticket_pending_approval_admin'
                 )
@@ -90,7 +91,7 @@ def ticket_post_save(sender, instance, created, **kwargs):
                 recipient_users=admins,
                 subject=f"Ticket Approved: {instance.title}",
                 content=f"Ticket '{instance.title}' has been approved.",
-                url=f"/admin/tickets/{instance.id}/",
+                url=reverse('adminportal:view_ticket', args=[instance.id]), # Corrected URL
                 ticket=instance,
                 notification_type='ticket_approved_admin'
             )
@@ -99,7 +100,7 @@ def ticket_post_save(sender, instance, created, **kwargs):
                 recipient_users=admins,
                 subject=f"Ticket Rejected: {instance.title}",
                 content=f"Ticket '{instance.title}' has been rejected.",
-                url=f"/admin/tickets/{instance.id}/",
+                url=reverse('adminportal:view_ticket', args=[instance.id]), # Corrected URL
                 ticket=instance,
                 notification_type='ticket_rejected_admin'
             )
@@ -111,7 +112,7 @@ def ticket_post_save(sender, instance, created, **kwargs):
                     recipient_users=[instance.technician],
                     subject=f"Ticket Reassigned: {instance.title}",
                     content=f"Ticket '{instance.title}' has been reassigned to you.",
-                    url=f"/admin/tickets/{instance.id}/",
+                    url=reverse('adminportal:view_ticket', args=[instance.id]), # Corrected URL
                     ticket=instance,
                     notification_type='new_ticket_assigned' # Reusing this type for reassignment
                 )
@@ -120,7 +121,7 @@ def ticket_post_save(sender, instance, created, **kwargs):
                     recipient_users=[old_ticket.technician],
                     subject=f"Ticket Reassigned Away: {instance.title}",
                     content=f"Ticket '{instance.title}' has been reassigned from you.",
-                    url=f"/admin/tickets/{instance.id}/",
+                    url=reverse('adminportal:view_ticket', args=[instance.id]), # Corrected URL
                     ticket=instance,
                     notification_type='ticket_reassigned_away'
                 )

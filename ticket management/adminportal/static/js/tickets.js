@@ -1,5 +1,30 @@
 
 
+// Helper function to show a Bootstrap toast
+function showToast(message, type = 'success') {
+  const toastContainer = document.getElementById('toast-container-fixed');
+  if (toastContainer) {
+    const toastHtml = `
+      <div class="toast align-items-center text-white bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+          <div class="toast-body">
+            ${message}
+          </div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+      </div>
+    `;
+    const toastWrapper = document.createElement('div');
+    toastWrapper.innerHTML = toastHtml;
+    const toastElement = toastWrapper.firstElementChild; // Get the actual toast div
+    toastContainer.appendChild(toastElement);
+    const toast = new bootstrap.Toast(toastElement, { autohide: true, delay: 5000 });
+    toast.show();
+  } else {
+    console.error('Toast container #toast-container-fixed not found!');
+  }
+}
+
 // Handle View and Reassign buttons
 document.addEventListener('DOMContentLoaded', function () {
   // The view-ticket modal functionality is removed as per the new requirement to open as a page.
@@ -143,27 +168,7 @@ if (reassignTicketModalElement) {
         }
       }
 
-      // Show toast
-      const toastContainer = document.getElementById('toast-container-fixed');
-      if (toastContainer) {
-        const toastHtml = `
-          <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="d-flex">
-              <div class="toast-body">
-                ${successMessage}
-              </div>
-              <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-            </div>
-          </div>
-        `;
-        const toastElement = document.createElement('div');
-        toastElement.innerHTML = toastHtml;
-        toastContainer.appendChild(toastElement.firstElementChild);
-        const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
-        toast.show();
-      } else {
-        console.error('Toast container #toast-container-fixed not found!');
-      }
+      showToast(successMessage, 'success');
       // Clear the stored data and flag
       delete window.reassignSuccess;
       delete window.reassignedTicketId;
@@ -203,9 +208,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const selectedAction = bulkActionSelect.value;
     if (selectedAction === 'assign') {
       bulkActionForm.action = "{% url 'adminportal:bulk_assign_tickets' %}";
-      bulkActionGoButton.setAttribute('data-bs-toggle', 'modal');
-      bulkActionGoButton.setAttribute('data-bs-target', '#bulkAssignTicketsModal');
-      bulkActionGoButton.type = 'button'; // Change to button to prevent immediate form submission
+      bulkActionGoButton.removeAttribute('data-bs-toggle'); // Prevent automatic modal opening
+      bulkActionGoButton.removeAttribute('data-bs-target'); // Prevent automatic modal opening
+      bulkActionGoButton.type = 'button'; // Ensure it's a button
     } else if (selectedAction === 'delete') {
       bulkActionForm.action = "{% url 'adminportal:bulk_delete_tickets' %}";
       bulkActionGoButton.removeAttribute('data-bs-toggle');
@@ -253,14 +258,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
       if (selectedTicketIds.length === 0) {
         event.preventDefault(); // Prevent submission if no tickets are selected
-        showToast('Please select at least one ticket to perform this action.', 'danger');
+        window.location.href = `/tickets?message=no_tickets_selected&action=${selectedAction}`;
         return;
       }
 
       if (selectedAction === 'assign' || selectedAction === 'reassign_selected') {
         event.preventDefault(); // Prevent form submission for assign/reassign to allow validation
 
-        fetch("{% url 'adminportal:validate_bulk_action' %}", {
+        fetch(validateBulkActionUrl, {
           method: 'POST',
           headers: {
             'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
@@ -268,22 +273,50 @@ document.addEventListener('DOMContentLoaded', function() {
           },
           body: JSON.stringify({
             ticket_ids: selectedTicketIds,
-            action_type: selectedAction
+            action: selectedAction
           })
         })
         .then(response => response.json())
         .then(data => {
+          console.log('Response from validate_bulk_action:', data); // Debug log
           if (data.success) {
+            const eligibleTicketIds = data.eligible_ticket_ids;
+            console.log('Eligible Ticket IDs:', eligibleTicketIds); // Debug log
+
             if (selectedAction === 'assign') {
-              document.getElementById('bulkAssignTicketIds').value = JSON.stringify(selectedTicketIds);
-              document.getElementById('bulkAssignCount').textContent = selectedTicketIds.length;
-              const bulkAssignModal = new bootstrap.Modal(document.getElementById('bulkAssignTicketsModal'));
-              bulkAssignModal.show();
+              if (eligibleTicketIds && eligibleTicketIds.length > 0) {
+                document.getElementById('bulkAssignTicketIds').value = JSON.stringify(eligibleTicketIds);
+                document.getElementById('bulkAssignCount').textContent = eligibleTicketIds.length;
+                const bulkAssignModal = new bootstrap.Modal(document.getElementById('bulkAssignTicketsModal'));
+                bulkAssignModal.show();
+
+                // Show an info toast if some tickets were filtered out
+                if (data.message && eligibleTicketIds.length < selectedTicketIds.length) {
+                showToast(data.message, 'info');
+              }
+            } else {
+              // If no eligible tickets after validation, show a danger toast and do not open the modal
+              showToast(data.message || 'No eligible tickets found for assignment. They might already be assigned.', 'danger');
+              // Reset the bulk action select dropdown to its default placeholder
+              const bulkActionSelect = document.getElementById('bulk-action-select');
+              if (bulkActionSelect) {
+                bulkActionSelect.selectedIndex = 0;
+                bulkActionSelect.dispatchEvent(new Event('change')); // Trigger change to update Go button state
+              }
+            }
             } else if (selectedAction === 'reassign_selected') {
-              document.getElementById('bulkReassignTicketIds').value = JSON.stringify(selectedTicketIds);
-              document.getElementById('bulkReassignCount').textContent = selectedTicketIds.length;
-              const bulkReassignModal = new bootstrap.Modal(document.getElementById('bulkReassignTicketsModal'));
-              bulkReassignModal.show();
+              if (eligibleTicketIds && eligibleTicketIds.length > 0) {
+                document.getElementById('bulkReassignTicketIds').value = JSON.stringify(eligibleTicketIds);
+                document.getElementById('bulkReassignCount').textContent = eligibleTicketIds.length;
+                const bulkReassignModal = new bootstrap.Modal(document.getElementById('bulkReassignTicketsModal'));
+                bulkReassignModal.show();
+                // Show a toast message if some tickets were filtered out
+                if (data.message && eligibleTicketIds.length < selectedTicketIds.length) {
+                  showToast(data.message, 'info');
+                }
+              } else {
+                showToast(data.message || 'No eligible tickets found for re-assignment.', 'danger');
+              }
             }
           } else {
             showToast(data.message, 'danger');
@@ -341,6 +374,12 @@ document.addEventListener('DOMContentLoaded', function() {
           }
           // Store success message in sessionStorage before reloading
           sessionStorage.setItem('bulkDeleteSuccessMessage', data.message);
+          // Reset the bulk action select dropdown to its default placeholder
+          const bulkActionSelect = document.getElementById('bulk-action-select');
+          if (bulkActionSelect) {
+            bulkActionSelect.selectedIndex = 0;
+            bulkActionSelect.dispatchEvent(new Event('change')); // Trigger change to update Go button state
+          }
           location.reload(); // Reload the page to reflect the deletion
         } else {
           // This block should ideally not be reached if response.ok is checked,
@@ -480,29 +519,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
       if (window.bulkAssignSuccess) {
         const successMessage = `${window.bulkAssignedCount} tickets have been successfully assigned to ${window.bulkAssignedEmployeeName}.`;
-        const toastContainer = document.getElementById('toast-container-fixed');
-        if (toastContainer) {
-          const toastHtml = `
-            <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
-              <div class="d-flex">
-                <div class="toast-body">
-                  ${successMessage}
-                </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-              </div>
-            </div>
-          `;
-          const toastElement = document.createElement('div');
-          toastElement.innerHTML = toastHtml;
-          toastContainer.appendChild(toastElement.firstElementChild);
-          const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
-          toast.show();
-        } else {
-          console.error('Toast container #toast-container-fixed not found!');
-        }
+        showToast(successMessage, 'success');
         delete window.bulkAssignSuccess;
         delete window.bulkAssignedCount;
         delete window.bulkAssignedEmployeeName;
+      }
+      // Reset the bulk action select dropdown to its default placeholder
+      const bulkActionSelect = document.getElementById('bulk-action-select');
+      if (bulkActionSelect) {
+        bulkActionSelect.selectedIndex = 0;
+        bulkActionSelect.dispatchEvent(new Event('change')); // Trigger change to update Go button state
       }
     });
   }
@@ -516,29 +542,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
       if (window.bulkReassignSuccess) {
         const successMessage = `${window.bulkReassignedCount} tickets have been successfully reassigned to ${window.bulkReassignedEmployeeName}.`;
-        const toastContainer = document.getElementById('toast-container-fixed');
-        if (toastContainer) {
-          const toastHtml = `
-            <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
-              <div class="d-flex">
-                <div class="toast-body">
-                  ${successMessage}
-                </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-              </div>
-            </div>
-          `;
-          const toastElement = document.createElement('div');
-          toastElement.innerHTML = toastHtml;
-          toastContainer.appendChild(toastElement.firstElementChild);
-          const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
-          toast.show();
-        } else {
-          console.error('Toast container #toast-container-fixed not found!');
-        }
+        showToast(successMessage, 'success');
         delete window.bulkReassignSuccess;
         delete window.bulkReassignedCount;
         delete window.bulkReassignedEmployeeName;
+      }
+      // Reset the bulk action select dropdown to its default placeholder
+      const bulkActionSelect = document.getElementById('bulk-action-select');
+      if (bulkActionSelect) {
+        bulkActionSelect.selectedIndex = 0;
+        bulkActionSelect.dispatchEvent(new Event('change')); // Trigger change to update Go button state
       }
     });
   }
@@ -567,27 +580,9 @@ document.addEventListener('DOMContentLoaded', function() {
   // Check for bulk delete success message in sessionStorage after page load
   const bulkDeleteSuccessMessage = sessionStorage.getItem('bulkDeleteSuccessMessage');
   if (bulkDeleteSuccessMessage) {
-    const toastContainer = document.getElementById('toast-container-fixed');
-    if (toastContainer) {
-      const toastHtml = `
-        <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
-          <div class="d-flex">
-            <div class="toast-body">
-              ${bulkDeleteSuccessMessage}
-            </div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-            </div>
-        </div>
-      `;
-      const toastElement = document.createElement('div');
-      toastElement.innerHTML = toastHtml;
-      toastContainer.appendChild(toastElement.firstElementChild);
-      const toast = new bootstrap.Toast(toastElement.firstElementChild, { autohide: true, delay: 5000 });
-      toast.show();
-    } else {
-      console.error('Toast container #toast-container-fixed not found!');
-    }
-    sessionStorage.removeItem('bulkDeleteSuccessMessage'); // Clear the message after showing
+    sessionStorage.removeItem('bulkDeleteSuccessMessage'); // Clear the message immediately
+
+    showToast(bulkDeleteSuccessMessage, 'success');
   }
 
   // Comment box visibility toggle

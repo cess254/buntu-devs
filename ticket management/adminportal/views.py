@@ -252,7 +252,7 @@ def handle_add_client_submission(request):
     token = default_token_generator.make_token(user)
     # Assuming your password reset URL is named 'password_reset_confirm' in core/urls.py
     # You might need to adjust this URL name based on your project's actual URL configuration
-    reset_password_path = reverse('password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
+    reset_password_path = reverse('account:account_reset_password_from_key', kwargs={'uidb36': uid, 'key': token})
     # Construct the full URL. Replace 'http://127.0.0.1:8000' with your actual domain in production
     # Consider adding SITE_URL to your settings.py for production
     reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
@@ -537,7 +537,7 @@ def handle_add_employee_submission(request):
     # Generate password reset link
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
-    reset_password_path = reverse('password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
+    reset_password_path = reverse('account:account_reset_password_from_key', kwargs={'uidb36': uid, 'key': token})
     reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
 
     # Render email content from template
@@ -747,12 +747,12 @@ def tickets_view(request):
     system_settings = SystemSetting.objects.first()
     if system_settings:
         system_settings.refresh_from_db() # Ensure latest data
-    tickets = Ticket.objects.select_related('creator', 'technician', 'client')
+    tickets_list = Ticket.objects.select_related('creator', 'technician', 'client')
 
     # Global Search
     query = request.GET.get('q', '').strip()
     if query:
-        tickets = tickets.filter(Q(title__icontains=query) | Q(description__icontains=query))
+        tickets_list = tickets_list.filter(Q(title__icontains=query) | Q(description__icontains=query))
 
     # Filter by Status, Priority, Assignee (from modal)
     status_filter = request.GET.get('status')
@@ -762,15 +762,15 @@ def tickets_view(request):
 
     if status_filter:
         if status_filter == 'overdue':
-            tickets = tickets.filter(deadline__lt=timezone.now()).exclude(status__in=['completed', 'rejected'])
+            tickets_list = tickets_list.filter(deadline__lt=timezone.now()).exclude(status__in=['completed', 'rejected'])
         else:
-            tickets = tickets.filter(status=status_filter)
+            tickets_list = tickets_list.filter(status=status_filter)
     if priority_filter:
-        tickets = tickets.filter(priority=priority_filter)
+        tickets_list = tickets_list.filter(priority=priority_filter)
     if technician_filter:
-        tickets = tickets.filter(technician_id=technician_filter)
+        tickets_list = tickets_list.filter(technician_id=technician_filter)
     if client_filter: # Apply client filter
-        tickets = tickets.filter(client_id=client_filter)
+        tickets_list = tickets_list.filter(client_id=client_filter)
 
     # Sorting
     sort_by = request.GET.get('sort_by', 'created_at') # Default sort by created_at
@@ -778,17 +778,40 @@ def tickets_view(request):
 
     if sort_by in ['id', 'title', 'created_at', 'deadline']:
         if order == 'desc':
-            tickets = tickets.order_by(f'-{sort_by}')
+            tickets_list = tickets_list.order_by(f'-{sort_by}')
         else:
-            tickets = tickets.order_by(sort_by)
+            tickets_list = tickets_list.order_by(sort_by)
     else:
         # Fallback for invalid sort_by parameters
-        tickets = tickets.order_by('-created_at')
+        tickets_list = tickets_list.order_by('-created_at')
     
     # Pagination
     page = request.GET.get('page', 1)
-    per_page = request.GET.get('per_page', 10) # Get per_page from request, default to 10
-    paginator = Paginator(tickets, per_page)
+    per_page = int(request.GET.get('per_page', 10)) # Get per_page from request, default to 10
+    paginator = Paginator(tickets_list, per_page)
+
+    highlight_id = request.GET.get('highlight_id')
+    highlight_type = request.GET.get('highlight_type')
+
+    # If highlight_id is present, calculate the correct page
+    if highlight_id and highlight_type == 'ticket':
+        try:
+            target_ticket = Ticket.objects.get(id=highlight_id)
+            all_ticket_ids = list(tickets_list.values_list('id', flat=True))
+            if target_ticket.id in all_ticket_ids:
+                target_index = all_ticket_ids.index(target_ticket.id)
+                target_page_number = (target_index // per_page) + 1
+                page = str(target_page_number)
+            else:
+                highlight_id = None
+                highlight_type = None
+        except Ticket.DoesNotExist:
+            highlight_id = None
+            highlight_type = None
+        except Exception as e:
+            print(f"Error calculating page for highlight_id: {e}")
+            highlight_id = None
+            highlight_type = None
 
     try:
         tickets = paginator.page(page)
@@ -804,6 +827,8 @@ def tickets_view(request):
         'tickets': tickets,
         'clients': clients,
         'technicians': technicians,
+        'highlight_id': highlight_id, # Pass highlight_id to template
+        'highlight_type': highlight_type, # Pass highlight_type to template
     })
 
 
@@ -849,6 +874,13 @@ def handle_create_ticket_submission(request):
     default_priority = active_ticket_profile.default_priority if active_ticket_profile else 'medium'
     default_status = active_ticket_profile.default_status if active_ticket_profile else 'pending'
 
+    if technician_id:
+        technician = get_object_or_404(User, id=technician_id)
+        if technician.status == 'inactive':
+            messages.error(request, "Ticket cannot be assigned to an inactive employee.")
+            # Stay on the same page by redirecting back to the create_ticket_page
+            return redirect('adminportal:create_ticket_page')
+
     ticket = Ticket(
         title=title,
         description=description,
@@ -859,7 +891,7 @@ def handle_create_ticket_submission(request):
         creator=request.user
     )
     if technician_id:
-        ticket.technician = get_object_or_404(User, id=technician_id)
+        ticket.technician = technician # Assign the fetched technician
     ticket.save()
     messages.success(request, "Ticket created successfully.")
     return redirect('adminportal:tickets')
@@ -907,6 +939,9 @@ def view_ticket(request, ticket_id):
     
     comments = ticket.comments.all().order_by('-is_pinned', '-created_at')
 
+    highlight_id = request.GET.get('highlight_id')
+    highlight_type = request.GET.get('highlight_type')
+
     context = {
         'ticket': ticket,
         'comments': comments,
@@ -914,6 +949,8 @@ def view_ticket(request, ticket_id):
         'system_settings': system_settings,
         'current_user_role': request.user.role,
         'show_approval_buttons': False, # Explicitly set to False for this view
+        'highlight_id': highlight_id, # Pass highlight_id to template
+        'highlight_type': highlight_type, # Pass highlight_type to template
     }
     return render(request, 'adminportal/view_ticket.html', context)
 
@@ -1175,24 +1212,30 @@ def validate_bulk_action(request):
         tickets = Ticket.objects.filter(id__in=ticket_ids)
         
         if action == 'assign':
-            # For 'assign', all selected tickets must be unassigned
-            assigned_tickets_in_selection = tickets.exclude(technician=None)
-            if assigned_tickets_in_selection.exists():
-                assigned_info = [{'id': t.id, 'technician_id': t.technician_id} for t in assigned_tickets_in_selection]
-                return JsonResponse({'success': False, 'message': f'Cannot assign tickets that are already assigned. Details: {assigned_info}. Please use \'Reassign selected\' for these tickets.'}, status=400)
+            # For 'assign', we only process unassigned tickets from the selection
+            eligible_tickets = tickets.filter(technician=None)
+            eligible_ticket_ids = list(eligible_tickets.values_list('id', flat=True))
             
-            unassigned_info = [{'id': t.id, 'technician_id': t.technician_id} for t in tickets.filter(technician=None)]
-            return JsonResponse({'success': True, 'message': f'Tickets are ready for assignment. Unassigned: {unassigned_info}'})
+            message = f'{len(eligible_ticket_ids)} ticket(s) are ready for assignment.'
+            if len(eligible_ticket_ids) == 0:
+                message = 'No unassigned tickets selected for assignment.'
+            elif len(eligible_ticket_ids) < len(ticket_ids):
+                message += f' Note: {len(ticket_ids) - len(eligible_ticket_ids)} selected ticket(s) were already assigned and excluded.'
+            
+            return JsonResponse({'success': True, 'message': message, 'eligible_ticket_ids': eligible_ticket_ids})
         
         elif action == 'reassign_selected':
-            # For 'reassign', all selected tickets must be assigned
-            unassigned_tickets_in_selection = tickets.filter(technician=None)
-            if unassigned_tickets_in_selection.exists():
-                unassigned_info = [{'id': t.id, 'technician_id': t.technician_id} for t in unassigned_tickets_in_selection]
-                return JsonResponse({'success': False, 'message': f'Cannot reassign unassigned tickets. Details: {unassigned_info}. Please use \'Assign selected\' for these tickets.'}, status=400)
-            
-            assigned_info = [{'id': t.id, 'technician_id': t.technician_id} for t in tickets.exclude(technician=None)]
-            return JsonResponse({'success': True, 'message': f'Tickets are ready for re-assignment. Assigned: {assigned_info}'})
+            # For 'reassign', we only process assigned tickets from the selection
+            eligible_tickets = tickets.exclude(technician=None)
+            eligible_ticket_ids = list(eligible_tickets.values_list('id', flat=True))
+
+            message = f'{len(eligible_ticket_ids)} ticket(s) are ready for re-assignment.'
+            if len(eligible_ticket_ids) == 0:
+                message = 'No assigned tickets selected for re-assignment.'
+            elif len(eligible_ticket_ids) < len(ticket_ids):
+                message += f' Note: {len(ticket_ids) - len(eligible_ticket_ids)} selected ticket(s) were unassigned and excluded.'
+
+            return JsonResponse({'success': True, 'message': message, 'eligible_ticket_ids': eligible_ticket_ids})
         
         else:
             return JsonResponse({'success': False, 'message': 'Invalid action specified for validation.'}, status=400)
