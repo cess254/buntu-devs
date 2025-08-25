@@ -122,9 +122,9 @@
 <!-- Header Section -->
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h4 class="fw-bold mb-1">Tickets Overview</h4>
-  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTicketModal">
+  <a href="{% url 'adminportal:create_ticket' %}" class="btn btn-primary">
     <i class="bi bi-plus-lg me-2"></i> Create New Ticket
-  </button>
+  </a>
 </div>
 
 <!-- Top Controls Section -->
@@ -433,69 +433,6 @@
 </div>
 
 
-<!-- Create Ticket Modal -->
-<div class="modal fade" id="createTicketModal" tabindex="-1" aria-labelledby="createTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <form method="POST" action="{% url 'adminportal:create_ticket' %}">
-        {% csrf_token %}
-        <div class="modal-header">
-          <h5 class="modal-title" id="createTicketModalLabel">Create New Ticket</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body row g-3">
-          <div class="col-md-6">
-            <label for="title" class="form-label">Title <span class="text-danger">*</span></label>
-            <input type="text" name="title" id="title" class="form-control" required placeholder="Enter ticket title">
-          </div>
-          <div class="col-md-6">
-            <label for="deadline" class="form-label">Deadline</label>
-            <input type="datetime-local" name="deadline" id="deadline" class="form-control">
-          </div>
-          <div class="col-12">
-            <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
-            <textarea name="description" id="description" class="form-control" rows="3" required placeholder="Provide a detailed description of the issue..."></textarea>
-          </div>
-          <div class="col-md-4">
-            <label for="priority" class="form-label">Priority <span class="text-danger">*</span></label>
-            <select name="priority" id="priority" class="form-select" required>
-              <option value="high" {% if active_ticket_profile.default_priority == 'high' %}selected{% endif %}>High</option>
-              <option value="medium" {% if active_ticket_profile.default_priority == 'medium' %}selected{% endif %}>Medium</option>
-              <option value="low" {% if active_ticket_profile.default_priority == 'low' %}selected{% endif %}>Low</option>
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
-            <p class="text-danger fw-bold mb-1">Default</p>
-            <input type="text" id="status" class="form-control" value="{{ active_ticket_profile.default_status|default:'pending'|capfirst }}" readonly>
-            <input type="hidden" name="status" value="{{ active_ticket_profile.default_status|default:'pending' }}">
-          </div>
-          <div class="col-md-4">
-            <label for="client" class="form-label">Client <span class="text-danger">*</span></label>
-            <select name="client" id="client" class="form-select" required>
-              {% for client in clients %}
-              <option value="{{ client.id }}">{{ client.name }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="col-md-6">
-            <label for="technician" class="form-label">Technician</label>
-            <select name="technician" id="technician" class="form-select">
-              <option value="">-- Unassigned --</option>
-              {% for tech in technicians %}
-              <option value="{{ tech.id }}">{{ tech.username }}</option>
-              {% endfor %}
-            </select>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Create Ticket</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
 
 
 

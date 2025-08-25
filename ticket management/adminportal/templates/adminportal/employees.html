@@ -31,9 +31,9 @@
         <li><a class="dropdown-item" href="#" onclick="filterEmployees('Inactive')">Inactive Only</a></li>
       </ul>
     </div>
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
+    <a href="{% url 'adminportal:add_employee' %}" class="btn btn-primary">
       <i class="bi bi-plus-lg me-2"></i>Add New Employee
-    </button>
+    </a>
   </div>
 </div>
 
@@ -236,40 +236,6 @@
   </div>
 </div>
 
-<!-- Add Employee Modal -->
-<div class="modal fade" id="addEmployeeModal" tabindex="-1" aria-labelledby="addEmployeeModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <form method="POST" action="{% url 'adminportal:add_employee' %}">
-        {% csrf_token %}
-        <div class="modal-header">
-          <h5 class="modal-title" id="addEmployeeModalLabel">Add Employee</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <div class="mb-3">
-            <label for="name" class="form-label">Name</label>
-            <input type="text" class="form-control" id="name" name="name" required>
-          </div>
-          <div class="mb-3">
-            <label for="email" class="form-label">Email</label>
-            <input type="email" class="form-control" id="email" name="email" required>
-          </div>
-          <div class="mb-3">
-            <label for="specialization" class="form-label">Specialization</label>
-            <input type="text" class="form-control" id="specialization" name="specialization" required>
-          </div>
-          <p class="text-muted mb-3">A default password will be generated for the new employee.</p>
-          <input type="hidden" name="role" value="employee">
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Add Employee</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
 
 <!-- Edit Employee Modal -->
 <div class="modal fade" id="editEmployeeModal" tabindex="-1" aria-labelledby="editEmployeeModalLabel" aria-hidden="true">

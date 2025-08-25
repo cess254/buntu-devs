@@ -21,9 +21,9 @@
     <p class="text-muted mb-0">Manage your client database and contact information</p>
   </div>
   <div class="d-flex gap-2">
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addClientModal">
+    <a href="{% url 'adminportal:add_client' %}" class="btn btn-primary">
       <i class="bi bi-plus-lg me-2"></i>Add New Client
-    </button>
+    </a>
   </div>
 </div>
 
@@ -185,49 +185,6 @@
   </div>
 </div>
 
-<!-- Add Client Modal -->
-<div class="modal fade" id="addClientModal" tabindex="-1" aria-labelledby="addClientModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <form method="POST" action="{% url 'adminportal:add_client' %}">
-        {% csrf_token %}
-        <div class="modal-header">
-          <h5 class="modal-title">Add Client</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <div class="mb-3">
-            <label for="name" class="form-label">Client Name</label>
-            <input type="text" class="form-control" id="name" name="name" required>
-          </div>
-          <div class="mb-3">
-            <label for="email" class="form-label">Email</label>
-            <input type="email" class="form-control" id="email" name="email" required>
-          </div>
-          <div class="mb-3">
-            <label for="phone" class="form-label">Phone</label>
-            <input type="text" class="form-control" id="phone" name="phone" required>
-          </div>
-          <div class="mb-3"> {# New status field for Add Client Modal #}
-            <label for="status" class="form-label">Status</label>
-            <select class="form-select" id="status" name="status" required>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </div>
-          <!-- Password fields for new client - will be auto-generated -->
-          <div class="mb-3">
-            <p class="text-muted">A default password will be generated for the new client.</p>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Add Client</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
 
 <!-- Inactivate Client Confirmation Modal -->
 <div class="modal fade" id="confirmInactivateModal" tabindex="-1" aria-labelledby="confirmInactivateModalLabel" aria-hidden="true">

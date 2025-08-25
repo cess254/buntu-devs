@@ -1,0 +1,78 @@
+{% extends 'adminportal/base.html' %}
+{% load static %}
+
+{% block head %}
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="card shadow-sm p-3 mb-4 rounded-3">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item text-muted"><a href="{% url 'adminportal:tickets' %}" class="text-decoration-none text-muted">Ticket</a></li>
+      <li class="breadcrumb-item active text-primary" aria-current="page">Create Ticket</li>
+    </ol>
+  </nav>
+</div>
+
+<h1 class="mb-4">Create New Ticket</h1>
+
+<div class="card">
+  <div class="card-body">
+    <form method="POST" action="{% url 'adminportal:handle_create_ticket_submission' %}">
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="title" class="form-label">Title <span class="text-danger">*</span></label>
+          <input type="text" name="title" id="title" class="form-control" required placeholder="Enter ticket title">
+        </div>
+        <div class="col-md-6">
+          <label for="deadline" class="form-label">Deadline</label>
+          <input type="datetime-local" name="deadline" id="deadline" class="form-control">
+        </div>
+        <div class="col-12">
+          <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
+          <textarea name="description" id="description" class="form-control" rows="3" required placeholder="Provide a detailed description of the issue..."></textarea>
+        </div>
+        <div class="col-md-4">
+          <label for="priority" class="form-label">Priority <span class="text-danger">*</span></label>
+          <select name="priority" id="priority" class="form-select" required>
+            <option value="high" {% if active_ticket_profile.default_priority == 'high' %}selected{% endif %}>High</option>
+            <option value="medium" {% if active_ticket_profile.default_priority == 'medium' %}selected{% endif %}>Medium</option>
+            <option value="low" {% if active_ticket_profile.default_priority == 'low' %}selected{% endif %}>Low</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+          <p class="text-danger fw-bold mb-1">Default</p>
+          <input type="text" id="status" class="form-control" value="{{ active_ticket_profile.default_status|default:'pending'|capfirst }}" readonly>
+          <input type="hidden" name="status" value="{{ active_ticket_profile.default_status|default:'pending' }}">
+        </div>
+        <div class="col-md-4">
+          <label for="client" class="form-label">Client <span class="text-danger">*</span></label>
+          <select name="client" id="client" class="form-select" required>
+            {% for client in clients %}
+            <option value="{{ client.id }}">{{ client.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label for="technician" class="form-label">Technician</label>
+          <select name="technician" id="technician" class="form-select">
+            <option value="">-- Unassigned --</option>
+            {% for tech in technicians %}
+            <option value="{{ tech.id }}">{{ tech.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="mt-4">
+        <button type="submit" class="btn btn-primary">Submit</button>
+        <a href="{% url 'adminportal:tickets' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

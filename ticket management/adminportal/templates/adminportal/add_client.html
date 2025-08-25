@@ -1,0 +1,50 @@
+{% extends 'adminportal/base.html' %}
+{% load static %}
+
+{% block head %}
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="card shadow-sm p-3 mb-4 rounded-3">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item text-muted"><a href="{% url 'adminportal:clients' %}" class="text-decoration-none text-muted">Clients</a></li>
+      <li class="breadcrumb-item active text-primary" aria-current="page">Add New Client</li>
+    </ol>
+  </nav>
+</div>
+
+<h1 class="mb-4">Add New Client</h1>
+
+<div class="card">
+  <div class="card-body">
+    <form method="POST" action="{% url 'adminportal:handle_add_client_submission' %}">
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
+          <input type="text" name="name" id="name" class="form-control" required placeholder="Enter client name">
+        </div>
+        <div class="col-md-6">
+          <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+          <input type="email" name="email" id="email" class="form-control" required placeholder="Enter client email">
+        </div>
+        <div class="col-md-6">
+          <label for="phone" class="form-label">Phone</label>
+          <input type="text" name="phone" id="phone" class="form-control" placeholder="Enter client phone number">
+        </div>
+        <div class="col-12">
+          <p class="text-muted">Client passwords and login details will be sent to them.</p>
+        </div>
+      </div>
+      <div class="mt-4">
+        <button type="submit" class="btn btn-primary">Add Client</button>
+        <a href="{% url 'adminportal:clients' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

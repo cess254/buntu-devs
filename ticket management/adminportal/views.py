@@ -193,107 +193,111 @@ def toggle_client_status(request, client_id):
     return redirect('adminportal:clients') # Redirect for GET requests or if not POST
 
 @user_passes_test(is_admin)
-def add_client(request):
-    if request.method == 'POST':
-        name = request.POST.get('name')
-        email = request.POST.get('email')
-        phone = request.POST.get('phone')
+def add_client_page(request):
+    return render(request, 'adminportal/add_client.html')
 
-        if not (name and email and phone):
-            messages.error(request, "Please fill in all required fields (Name, Email, Phone).")
-            return redirect('adminportal:clients')
+@user_passes_test(is_admin)
+@require_POST
+def handle_add_client_submission(request):
+    name = request.POST.get('name')
+    email = request.POST.get('email')
+    phone = request.POST.get('phone')
 
-        if User.objects.filter(email=email).exists():
-            messages.error(request, "A user with this email already exists.")
-            return redirect('adminportal:clients')
+    if not (name and email and phone):
+        messages.error(request, "Please fill in all required fields (Name, Email, Phone).")
+        return redirect('adminportal:add_client') # Redirect back to the form page
 
-        # Generate a random password for the new client
-        characters = string.ascii_letters + string.digits + string.punctuation
-        default_password = ''.join(secrets.choice(characters) for i in range(12)) # 12-character random password
+    if User.objects.filter(email=email).exists():
+        messages.error(request, "A user with this email already exists.")
+        return redirect('adminportal:add_client') # Redirect back to the form page
 
-        system_settings = SystemSetting.objects.first()
-        initial_status = 'active'
-        if system_settings and system_settings.user_status_management_enabled:
-            # If status management is enabled, new users are active by default, but could be changed later.
-            # For now, we'll keep it active as there's no setting for default new user status other than role.
-            pass 
+    # Generate a random password for the new client
+    characters = string.ascii_letters + string.digits + string.punctuation
+    default_password = ''.join(secrets.choice(characters) for i in range(12)) # 12-character random password
 
-        # Create the User object for the client
-        user = User.objects.create(
-            email=email,
-            username=name, # Using client name as username
-            role='client',
-            password=make_password(default_password),
-            status=initial_status, # Set initial status based on setting
-        )
-        user.save()
+    system_settings = SystemSetting.objects.first()
+    initial_status = 'active'
+    if system_settings and system_settings.user_status_management_enabled:
+        # If status management is enabled, new users are active by default, but could be changed later.
+        # For now, we'll keep it active as there's no setting for default new user status other than role.
+        pass 
 
-        # Create the Client object and link it to the User
-        client_obj = Client.objects.create(user=user, name=name, email=email, phone=phone, status=initial_status) # Set initial status for client
-        
-        # Construct the URL for the client's page with a highlight parameter
-        client_url = reverse('adminportal:clients') + f'?highlight_id={client_obj.id}&highlight_type=client'
+    # Create the User object for the client
+    user = User.objects.create(
+        email=email,
+        username=name, # Using client name as username
+        role='client',
+        password=make_password(default_password),
+        status=initial_status, # Set initial status based on setting
+    )
+    user.save()
 
-        # Create a notification for the new client creation
-        Notification.objects.create(
-            user=request.user, # The admin who created the client
-            content=f"New Client Created: {name}",
-            url=client_url,
-            target_id=client_obj.id, # Use client_obj.id here
-            target_type='client'
-        )
+    # Create the Client object and link it to the User
+    client_obj = Client.objects.create(user=user, name=name, email=email, phone=phone, status=initial_status) # Set initial status for client
+    
+    # Construct the URL for the client's page with a highlight parameter
+    client_url = reverse('adminportal:clients') + f'?highlight_id={client_obj.id}&highlight_type=client'
 
-        # Generate password reset link
-        uid = urlsafe_base64_encode(force_bytes(user.pk))
-        token = default_token_generator.make_token(user)
-        # Assuming your password reset URL is named 'password_reset_confirm' in core/urls.py
-        # You might need to adjust this URL name based on your project's actual URL configuration
-        reset_password_path = reverse('password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
-        # Construct the full URL. Replace 'http://127.0.0.1:8000' with your actual domain in production
-        # Consider adding SITE_URL to your settings.py for production
-        reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
+    # Create a notification for the new client creation
+    Notification.objects.create(
+        user=request.user, # The admin who created the client
+        content=f"New Client Created: {name}",
+        url=client_url,
+        target_id=client_obj.id, # Use client_obj.id here
+        target_type='client'
+    )
 
-        # Render email content from template
-        email_subject = "Welcome to Our Service - Your New Account Details"
-        email_html_content = render_to_string('emails/client_welcome.html', {
-            'client_name': name,
-            'client_email': email,
-            'default_password': default_password,
-            'reset_password_url': reset_password_url,
-        })
+    # Generate password reset link
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    # Assuming your password reset URL is named 'password_reset_confirm' in core/urls.py
+    # You might need to adjust this URL name based on your project's actual URL configuration
+    reset_password_path = reverse('password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
+    # Construct the full URL. Replace 'http://127.0.0.1:8000' with your actual domain in production
+    # Consider adding SITE_URL to your settings.py for production
+    reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
 
-        # Send email only if send_new_user_welcome_email is enabled
-        if system_settings and system_settings.send_new_user_welcome_email:
-            try:
-                # Create an explicit connection using SystemSetting values
-                connection_params = {
-                    'host': system_settings.smtp_host,
-                    'port': system_settings.smtp_port,
-                    'use_tls': system_settings.smtp_use_tls,
-                    'use_ssl': system_settings.smtp_use_ssl,
-                }
-                if system_settings.smtp_username and system_settings.smtp_password:
-                    connection_params['username'] = system_settings.smtp_username
-                    connection_params['password'] = system_settings.smtp_password
+    # Render email content from template
+    email_subject = "Welcome to Our Service - Your New Account Details"
+    email_html_content = render_to_string('emails/client_welcome.html', {
+        'client_name': name,
+        'client_email': email,
+        'default_password': default_password,
+        'reset_password_url': reset_password_url,
+    })
 
-                connection = get_connection(**connection_params, fail_silently=False)
+    # Send email only if send_new_user_welcome_email is enabled
+    if system_settings and system_settings.send_new_user_welcome_email:
+        try:
+            # Create an explicit connection using SystemSetting values
+            connection_params = {
+                'host': system_settings.smtp_host,
+                'port': system_settings.smtp_port,
+                'use_tls': system_settings.smtp_use_tls,
+                'use_ssl': system_settings.smtp_use_ssl,
+            }
+            if system_settings.smtp_username and system_settings.smtp_password:
+                connection_params['username'] = system_settings.smtp_username
+                connection_params['password'] = system_settings.smtp_password
 
-                email_message = EmailMessage(
-                    email_subject,
-                    email_html_content,
-                    system_settings.default_from_email, # Use default_from_email from SystemSetting
-                    [email],
-                    connection=connection # Pass the explicit connection
-                )
-                email_message.content_subtype = "html" # Main content is now HTML
-                email_message.send(fail_silently=False)
-                messages.success(request, f"Client '{name}' was successfully added. An email with login details has been sent to {email}.")
-            except Exception as e:
-                messages.error(request, f"Client '{name}' was added, but failed to send welcome email: {e}")
-        else:
-            messages.success(request, f"Client '{name}' was successfully added. Welcome email sending is disabled.")
+            connection = get_connection(**connection_params, fail_silently=False)
 
-        return redirect('adminportal:clients')
+            email_message = EmailMessage(
+                email_subject,
+                email_html_content,
+                system_settings.default_from_email, # Use default_from_email from SystemSetting
+                [email],
+                connection=connection # Pass the explicit connection
+            )
+            email_message.content_subtype = "html" # Main content is now HTML
+            email_message.send(fail_silently=False)
+            messages.success(request, f"Client '{name}' was successfully added. An email with login details has been sent to {email}.")
+        except Exception as e:
+            messages.error(request, f"Client '{name}' was added, but failed to send welcome email: {e}")
+    else:
+        messages.success(request, f"Client '{name}' was successfully added. Welcome email sending is disabled.")
+
+    return redirect('adminportal:clients')
 
 @user_passes_test(is_admin)
 def edit_client(request):
@@ -476,102 +480,107 @@ def employees_view(request):
     
     return render(request, 'adminportal/employees.html', context)
 
-def add_employee(request):
-    if request.method == 'POST':
-        name = request.POST.get('name')
-        email = request.POST.get('email')
-        specialization = request.POST.get('specialization')
-        role = request.POST.get('role')
+@user_passes_test(is_admin)
+def add_employee_page(request):
+    return render(request, 'adminportal/add_employee.html')
 
-        if not (name and email and specialization and role):
-            messages.error(request, "Please fill in all required fields (Name, Email, Specialization, Role).")
-            return redirect('adminportal:employees')
+@user_passes_test(is_admin)
+@require_POST
+def handle_add_employee_submission(request):
+    name = request.POST.get('name')
+    email = request.POST.get('email')
+    specialization = request.POST.get('specialization')
+    role = request.POST.get('role')
 
-        if User.objects.filter(email=email).exists():
-            messages.error(request, 'A user with this email already exists.')
-            return redirect('adminportal:employees')
-        
-        # Generate a random password for the new employee
-        characters = string.ascii_letters + string.digits + string.punctuation
-        default_password = ''.join(secrets.choice(characters) for i in range(12)) # 12-character random password
+    if not (name and email and specialization and role):
+        messages.error(request, "Please fill in all required fields (Name, Email, Specialization, Role).")
+        return redirect('adminportal:add_employee') # Redirect back to the form page
 
-        system_settings = SystemSetting.objects.first()
-        initial_status = 'active'
-        if system_settings and system_settings.user_status_management_enabled:
-            # If status management is enabled, new users are active by default, but could be changed later.
-            # For now, we'll keep it active as there's no setting for default new user status other than role.
-            pass
+    if User.objects.filter(email=email).exists():
+        messages.error(request, 'A user with this email already exists.')
+        return redirect('adminportal:add_employee') # Redirect back to the form page
+    
+    # Generate a random password for the new employee
+    characters = string.ascii_letters + string.digits + string.punctuation
+    default_password = ''.join(secrets.choice(characters) for i in range(12)) # 12-character random password
 
-            # Create the User object for the employee
-            user = User.objects.create_user(
-                username=name,
-                email=email,
-                role=role,
-                specialization=specialization,
-                password=default_password, # create_user handles hashing
-                status=initial_status, # Set initial status based on setting
+    system_settings = SystemSetting.objects.first()
+    initial_status = 'active'
+    if system_settings and system_settings.user_status_management_enabled:
+        # If status management is enabled, new users are active by default, but could be changed later.
+        # For now, we'll keep it active as there's no setting for default new user status other than role.
+        pass
+
+        # Create the User object for the employee
+        user = User.objects.create_user(
+            username=name,
+            email=email,
+            role=role,
+            specialization=specialization,
+            password=default_password, # create_user handles hashing
+            status=initial_status, # Set initial status based on setting
+        )
+        # No need for user.save() here as create_user already saves
+
+        # Construct the URL for the employee's page with a highlight parameter
+        employee_url = reverse('adminportal:employees') + f'?highlight_id={user.id}'
+
+        # Create a notification for the new employee creation
+        Notification.objects.create(
+            user=request.user, # The admin who created the employee
+            content=f"New Employee Created: {name}",
+            url=employee_url,
+            target_id=user.id,
+            target_type='employee'
+        )
+
+    # Generate password reset link
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    reset_password_path = reverse('password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
+    reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
+
+    # Render email content from template
+    email_subject = "Welcome to Our Service - Your Employee Account Details"
+    email_html_content = render_to_string('emails/employee_welcome.html', {
+        'employee_name': name,
+        'employee_email': email,
+        'default_password': default_password,
+        'reset_password_url': reset_password_url,
+    })
+
+    # Send email only if send_new_user_welcome_email is enabled
+    if system_settings and system_settings.send_new_user_welcome_email:
+        try:
+            # Create an explicit connection using SystemSetting values
+            connection_params = {
+                'host': system_settings.smtp_host,
+                'port': system_settings.smtp_port,
+                'use_tls': system_settings.smtp_use_tls,
+                'use_ssl': system_settings.smtp_use_ssl,
+            }
+            if system_settings.smtp_username and system_settings.smtp_password:
+                connection_params['username'] = system_settings.smtp_username
+                connection_params['password'] = system_settings.smtp_password
+
+            connection = get_connection(**connection_params, fail_silently=False)
+
+            email_message = EmailMessage(
+                email_subject,
+                email_html_content,
+                system_settings.default_from_email, # Use default_from_email from SystemSetting
+                [email],
+                connection=connection # Pass the explicit connection
             )
-            # No need for user.save() here as create_user already saves
+            email_message.content_subtype = "html" # Main content is now HTML
+            email_message.send(fail_silently=False)
+            messages.success(request, f"Employee '{name}' was successfully added. An email with login details has been sent to {email}.")
+        except Exception as e:
+            messages.error(request, f"Employee '{name}' was added, but failed to send welcome email: {e}")
+    else:
+        messages.success(request, f"Employee '{name}' was successfully added. Welcome email sending is disabled.")
 
-            # Construct the URL for the employee's page with a highlight parameter
-            employee_url = reverse('adminportal:employees') + f'?highlight_id={user.id}'
-
-            # Create a notification for the new employee creation
-            Notification.objects.create(
-                user=request.user, # The admin who created the employee
-                content=f"New Employee Created: {name}",
-                url=employee_url,
-                target_id=user.id,
-                target_type='employee'
-            )
-
-        # Generate password reset link
-        uid = urlsafe_base64_encode(force_bytes(user.pk))
-        token = default_token_generator.make_token(user)
-        reset_password_path = reverse('password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
-        reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
-
-        # Render email content from template
-        email_subject = "Welcome to Our Service - Your Employee Account Details"
-        email_html_content = render_to_string('emails/employee_welcome.html', {
-            'employee_name': name,
-            'employee_email': email,
-            'default_password': default_password,
-            'reset_password_url': reset_password_url,
-        })
-
-        # Send email only if send_new_user_welcome_email is enabled
-        if system_settings and system_settings.send_new_user_welcome_email:
-            try:
-                # Create an explicit connection using SystemSetting values
-                connection_params = {
-                    'host': system_settings.smtp_host,
-                    'port': system_settings.smtp_port,
-                    'use_tls': system_settings.smtp_use_tls,
-                    'use_ssl': system_settings.smtp_use_ssl,
-                }
-                if system_settings.smtp_username and system_settings.smtp_password:
-                    connection_params['username'] = system_settings.smtp_username
-                    connection_params['password'] = system_settings.smtp_password
-
-                connection = get_connection(**connection_params, fail_silently=False)
-
-                email_message = EmailMessage(
-                    email_subject,
-                    email_html_content,
-                    system_settings.default_from_email, # Use default_from_email from SystemSetting
-                    [email],
-                    connection=connection # Pass the explicit connection
-                )
-                email_message.content_subtype = "html" # Main content is now HTML
-                email_message.send(fail_silently=False)
-                messages.success(request, f"Employee '{name}' was successfully added. An email with login details has been sent to {email}.")
-            except Exception as e:
-                messages.error(request, f"Employee '{name}' was added, but failed to send welcome email: {e}")
-        else:
-            messages.success(request, f"Employee '{name}' was successfully added. Welcome email sending is disabled.")
-
-        return redirect('adminportal:employees')
+    return redirect('adminportal:employees')
 
 def delete_employee(request, employee_id):
     system_settings = SystemSetting.objects.first()
@@ -809,34 +818,50 @@ def delete_ticket(request):
         messages.success(request, "Ticket deleted successfully.")
     return redirect('adminportal:tickets')
 
-def create_ticket(request):
-    system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
+@user_passes_test(is_admin)
+def create_ticket_page(request):
+    clients = Client.objects.all()
+    technicians = User.objects.filter(role='employee')
+    system_settings = SystemSetting.objects.get_or_create(pk=1)[0]
+    active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
+
+    context = {
+        'clients': clients,
+        'technicians': technicians,
+        'system_settings': system_settings,
+        'active_ticket_profile': active_ticket_profile,
+    }
+    return render(request, 'adminportal/create_ticket.html', context)
+
+@user_passes_test(is_admin)
+@require_POST
+def handle_create_ticket_submission(request):
+    active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
     
-    if request.method == 'POST':
-        title = request.POST.get('title')
-        description = request.POST.get('description')
-        priority = request.POST.get('priority')
-        deadline = request.POST.get('deadline')
-        client_id = request.POST.get('client')
-        technician_id = request.POST.get('technician')
+    title = request.POST.get('title')
+    description = request.POST.get('description')
+    priority = request.POST.get('priority')
+    deadline = request.POST.get('deadline')
+    client_id = request.POST.get('client')
+    technician_id = request.POST.get('technician')
 
-        # Use default priority and status from SystemSetting
-        default_priority = system_settings.default_ticket_priority
-        default_status = system_settings.default_ticket_status
+    # Use default priority and status from active_ticket_profile
+    default_priority = active_ticket_profile.default_priority if active_ticket_profile else 'medium'
+    default_status = active_ticket_profile.default_status if active_ticket_profile else 'pending'
 
-        ticket = Ticket(
-            title=title,
-            description=description,
-            priority=priority if priority else default_priority, # Use form value or default
-            status=default_status, # Always use default status from system settings for new tickets
-            deadline=deadline if deadline else None,
-            client=get_object_or_404(Client, id=client_id),
-            creator=request.user
-        )
-        if technician_id:
-            ticket.technician = get_object_or_404(User, id=technician_id)
-        ticket.save()
-        messages.success(request, "Ticket created successfully.")
+    ticket = Ticket(
+        title=title,
+        description=description,
+        priority=priority if priority else default_priority, # Use form value or default
+        status=default_status, # Always use default status from active ticket profile for new tickets
+        deadline=deadline if deadline else None,
+        client=get_object_or_404(Client, id=client_id),
+        creator=request.user
+    )
+    if technician_id:
+        ticket.technician = get_object_or_404(User, id=technician_id)
+    ticket.save()
+    messages.success(request, "Ticket created successfully.")
     return redirect('adminportal:tickets')
 
 @user_passes_test(is_admin)
