@@ -14,4 +14,5 @@ urlpatterns = [
 
     path('activate/client/<uidb64>/<token>/', views.activate_client_account, name='activate_client_account'),
     path('activate/employee/<uidb64>/<token>/', views.activate_employee_account, name='activate_employee_account'),
+    
 ]

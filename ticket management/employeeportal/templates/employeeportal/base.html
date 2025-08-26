@@ -95,7 +95,7 @@
     </ul>
     <hr class="text-white-50">
     <div class="mt-auto">
-      <a href="{% url 'logout' %}" class="nav-link py-1 text-white" data-bs-toggle="tooltip" data-bs-placement="right" title="Logout">
+      <a href="{% url 'core:logout' %}" class="nav-link py-1 text-white" data-bs-toggle="tooltip" data-bs-placement="right" title="Logout">
         <i class="bi bi-box-arrow-right fs-5 me-2"></i> <span class="sidebar-text">Logout</span>
       </a>
     </div>
@@ -151,7 +151,7 @@
       </ul>
       <hr class="text-white-50">
       <div class="mt-auto">
-        <a href="{% url 'logout' %}" class="nav-link py-1 text-white">
+        <a href="{% url 'core:logout' %}" class="nav-link py-1 text-white">
           <i class="bi bi-box-arrow-right fs-5 me-2"></i> <span>Logout</span>
         </a>
       </div>
@@ -243,7 +243,7 @@
               <li><a class="dropdown-item" href="{% url 'employeeportal:profile' %}"><i class="bi bi-person-circle me-2"></i>Profile Settings</a></li>
               <li><a class="dropdown-item" href="{% url 'employeeportal:settings' %}"><i class="bi bi-sliders me-2"></i>Settings</a></li>
               <li><hr class="dropdown-divider" /></li>
-              <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+              <li><a class="dropdown-item text-danger" href="{% url 'core:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
             </ul>
           </li>
         </ul>

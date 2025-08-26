@@ -51,7 +51,7 @@ INSTALLED_APPS = [
     'allauth.socialaccount.providers.google', # Google provider
 ]
 
-SITE_ID = 1 # Required for django.contrib.sites
+SITE_ID = 2 # Required for django.contrib.sites
 
 AUTH_USER_MODEL = 'core.User'
 
@@ -109,7 +109,6 @@ ACCOUNT_SIGNUP_FIELDS = [
     'password1*',    # required password field
     'password2*',    # required confirm-password field
 ]
-SITE_ID = 2
 
 ACCOUNT_SESSION_REMEMBER = True
 ACCOUNT_UNIQUE_EMAIL = True
@@ -155,7 +154,7 @@ DATABASES = {
         'NAME': 'ticket_management',
         'USER': 'sa',
         'PASSWORD': '1212password',
-        'HOST': '192.168.0.45',
+        'HOST': '192.168.0.44',
         'PORT': '1433',
         'OPTIONS': {
             'driver': 'ODBC Driver 17 for SQL Server',

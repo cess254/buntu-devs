@@ -235,7 +235,15 @@
 
               <div class="text-center mb-4">
                 <p>or sign in with:</p>
-                <a href="{% provider_login_url 'google' process='login' %}" class="btn btn-link btn-floating mx-1" style="color: white;">
+<a href="{% provider_login_url 'google' %}" class="btn btn-link btn-floating mx-1" style="color: white;">
+  <i class="fab fa-google"></i>
+</a>
+              </div>
+
+              <div class="text-center">
+<p>Don't have an account? <a href="{% url 'core:signup_client' %}">Register</a></p>
+              </div>
+            </form>
   <i class="fab fa-google"></i>
 </a>
               </div>

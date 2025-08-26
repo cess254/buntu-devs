@@ -69,10 +69,7 @@
           <!-- Action Buttons (hidden for this view) -->
           {% if show_approval_buttons %}
           <div class="d-flex gap-2 mt-4">
-            <form method="POST" action="{% url 'adminportal:approve_ticket' ticket.id %}">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-success w-100">Approve</button>
-            </form>
+            <button type="button" class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#approveTicketModal">Approve</button>
             <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#rejectTicketModal">Reject</button>
           </div>
           {% endif %}
@@ -84,6 +81,29 @@
 
 <!-- Reject Modal (only if show_approval_buttons is true) -->
 {% if show_approval_buttons %}
+<!-- Approve Modal -->
+<div class="modal fade" id="approveTicketModal" tabindex="-1" aria-labelledby="approveTicketModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{% url 'adminportal:approve_ticket' ticket.id %}">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title" id="approveTicketModalLabel">Approve Ticket</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p>Are you sure you want to approve ticket "<strong>{{ ticket.title }}</strong>"?</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">Confirm Approval</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal (only if show_approval_buttons is true) -->
 <div class="modal fade" id="rejectTicketModal" tabindex="-1" aria-labelledby="rejectTicketModalLabel" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">

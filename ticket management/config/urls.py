@@ -29,7 +29,8 @@ urlpatterns = [
     path('django-admin/', admin.site.urls),  # Django admin interface
     path('admin/', include(('adminportal.urls', 'adminportal'), namespace='adminportal')),
     path('employee/', include(('employeeportal.urls', 'employeeportal'), namespace='employeeportal')),  # if used
-    path('accounts/', include(('allauth.urls', 'account'), namespace='account')), # Allauth URLs with explicit namespace
+    path('accounts/', include('allauth.urls'))
+ # Allauth URLs with explicit namespace
 ]
 
 if settings.DEBUG:
