@@ -364,54 +364,52 @@ document.addEventListener('DOMContentLoaded', () => {
     form.action = `/admin/toggle-employee-status/${employeeId}/`;
     document.getElementById('deactivate-employee-name').textContent = employeeName;
   });
-});
 
-// Filter employees by status
-function filterEmployees(status) {
-  const rows = document.querySelectorAll('tbody tr[id^="employee-"]');
-  const dropdownButton = document.getElementById('statusFilterDropdown');
-  
-  rows.forEach(row => {
-    if (status === 'all') {
-      row.style.display = '';
-    } else {
-      const statusBadge = row.querySelector('.badge');
-      const employeeStatus = statusBadge ? statusBadge.textContent.trim() : '';
-      
-      if (employeeStatus === status) {
+  // Filter employees by status
+  function filterEmployees(status) {
+    const rows = document.querySelectorAll('tbody tr[id^="employee-"]');
+    const dropdownButton = document.getElementById('statusFilterDropdown');
+    
+    rows.forEach(row => {
+      if (status === 'all') {
         row.style.display = '';
       } else {
-        row.style.display = 'none';
+        const statusBadge = row.querySelector('.badge');
+        const employeeStatus = statusBadge ? statusBadge.textContent.trim() : '';
+        
+        if (employeeStatus === status) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      }
+    });
+    
+    // Update dropdown button text
+    if (status === 'all') {
+      dropdownButton.innerHTML = '<i class="bi bi-funnel me-1"></i>Filter by Status';
+    } else {
+      dropdownButton.innerHTML = `<i class="bi bi-funnel me-1"></i>${status} Only`;
+    }
+  }
+
+  // Global function for scrolling and highlighting based on URL hash
+  function scrollToHashElement() {
+    const hash = window.location.hash;
+    if (hash) {
+      const targetElement = document.querySelector(hash);
+      if (targetElement) {
+        targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetElement.classList.add('highlight-row');
+        setTimeout(() => {
+          targetElement.classList.remove('highlight-row');
+        }, 5000);
       }
     }
-  });
-  
-  // Update dropdown button text
-  if (status === 'all') {
-    dropdownButton.innerHTML = '<i class="bi bi-funnel me-1"></i>Filter by Status';
-  } else {
-    dropdownButton.innerHTML = `<i class="bi bi-funnel me-1"></i>${status} Only`;
   }
-}
-</script>
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const highlightId = urlParams.get('highlight_id');
-  const highlightType = urlParams.get('highlight_type');
-
-  if (highlightId && highlightType === 'employee') {
-    const employeeRow = document.getElementById(`employee-${highlightId}`);
-    if (employeeRow) {
-      employeeRow.classList.add('highlight-row');
-
-      // Remove highlight after 5 seconds
-      setTimeout(() => {
-        employeeRow.classList.remove('highlight-row');
-      }, 5000); // 5000 milliseconds = 5 seconds
-    }
-  }
+  // Call scrollToHashElement on page load
+  scrollToHashElement();
 });
 </script>
 {% endblock %}

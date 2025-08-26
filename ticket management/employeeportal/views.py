@@ -504,8 +504,7 @@ def complete_ticket(request):
         send_global_notification(
             recipient_users=[technician],
             subject=f"Confirmation: Ticket #{ticket.id} Completed",
-            content=f"You have successfully completed Ticket #{ticket.id} - '{ticket.title}'.\n\n"
-                    f"Issue: {issue_description}\n"
+            content=f"You have successfully completed Ticket #{ticket.id} - '{ticket.title}'."
                     f"Solution: {solution}\n\n"
                     f"Thank you for your effort!",
             url=f"/employee/tickets/{ticket.id}/",
