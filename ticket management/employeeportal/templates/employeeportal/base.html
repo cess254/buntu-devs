@@ -10,10 +10,13 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> {# Added Font Awesome #}
   <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  {% if request.user.is_authenticated and request.user.theme_preference == 'dark' %}
+    <link rel="stylesheet" href="{% static 'css/employee_dark.css' %}">
+  {% endif %}
   {% block extra_css %}{% endblock %}
 </head>
 
-<body class="bg-light d-flex">
+<body class="{% if request.user.is_authenticated and request.user.theme_preference == 'dark' %}dark-theme{% else %}bg-light{% endif %} d-flex">
 
   <!-- Toast Messages Container -->
   <div aria-live="polite" aria-atomic="true" class="position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 1050;">

@@ -4,7 +4,7 @@
 {% block content %}
 <div class="container-fluid px-4">
   
-  <p class="mb-4 text-black">Welcome, {{ request.user.username }}!</p>
+  <p class="mb-4 text-dark">Welcome, {{ request.user.username }}!</p>
   <h1 class="mb-4">Dashboard</h1>
 
   <!-- Metric Cards -->
@@ -37,7 +37,7 @@
               <div>
                 <h5 class="card-title mb-1">Completed</h5>
                 <h3 class="mb-0">{{ completed_tickets }}</h3>
-                <small class="text-success">+6 from last week</small>
+                <small class="text-success" style="color: var(--success-color) !important;">+6 from last week</small>
               </div>
               <div class="stats-icon completed-tickets">
                 <i class="fa-solid fa-check-circle"></i>
@@ -79,7 +79,7 @@
               <div>
                 <h5 class="card-title mb-1">High Priority</h5>
                 <h3 class="mb-0">{{ high_priority_tickets }}</h3>
-                <small class="text-danger">Require immediate attention</small>
+                <small class="text-danger" style="color: var(--danger-color) !important;">Require immediate attention</small>
               </div>
               <div class="stats-icon high-priority-tickets">
                 <i class="fa-solid fa-triangle-exclamation"></i>

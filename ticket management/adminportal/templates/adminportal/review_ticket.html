@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid mt-4">
+<div class="container-fluid mt-4 {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
   <div class="row">
     <!-- Left Side: Ticket Content -->
     <div class="col-lg-8 pe-lg-5" style="overflow-y: auto; max-height: 100vh;">
@@ -18,13 +18,13 @@
       </div>
 
       <!-- Description Section -->
-      <div class="mb-4">
+      <div class="mb-4 ticket-detail-card">
         <h6 class="text-primary fw-bold">Ticket Description</h6>
         <p class="text-body">{{ ticket.description }}</p>
       </div>
 
       <!-- Solution Provided Section -->
-      <div class="mb-4 scrollable-solution">
+      <div class="mb-4 scrollable-solution ticket-detail-card">
         <h6 class="text-primary fw-bold">Solution Provided</h6>
         <p class="text-body">{{ ticket.solution|default:'Not provided' }}</p>
       </div>
@@ -38,7 +38,7 @@
     <!-- Right Side: Sticky Meta Info Card -->
     <div class="col-lg-4">
       <div class="position-sticky top-0" style="z-index: 1000;">
-        <div class="bg-custom-light-blue p-4 rounded shadow-sm">
+        <div class="bg-body-tertiary p-4 rounded shadow-sm">
           <ul class="list-unstyled">
             <li class="mb-3"><span class="text-muted">Ticket</span><br><strong>{{ ticket.title }}</strong></li>
             <li class="mb-3"><span class="text-muted">Technician</span><br><strong class="text-primary">{{ ticket.technician.username|default:'Unassigned' }}</strong></li>
@@ -68,7 +68,7 @@
 <!-- Approve Modal -->
 <div class="modal fade" id="approveTicketModal" tabindex="-1" aria-labelledby="approveTicketModalLabel" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form method="POST" action="{% url 'adminportal:approve_ticket' ticket.id %}">
         {% csrf_token %}
         <div class="modal-header">
@@ -90,7 +90,7 @@
 <!-- Reject Modal -->
 <div class="modal fade" id="rejectTicketModal" tabindex="-1" aria-labelledby="rejectTicketModalLabel" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form method="POST" action="{% url 'adminportal:reject_ticket' ticket.id %}">
         {% csrf_token %}
         <div class="modal-header">

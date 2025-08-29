@@ -664,14 +664,18 @@ def settings_view(request):
             return redirect(reverse('employeeportal:settings') + '?tab=ticket-management')
 
         if 'save_personalization' in request.POST:
-            user.theme_preference = request.POST.get('themeSelect')
-            user.accent_color = request.POST.get('accentColor')
-            user.language_preference = request.POST.get('languageSelect')
-            user.timezone_preference = request.POST.get('timeZoneSelect')
-            user.date_format_preference = request.POST.get('dateFormat')
+            user.theme_preference = request.POST.get('theme_preference')
+            user.accent_color = request.POST.get('accentColor') # This name is consistent
+            user.language_preference = request.POST.get('languageSelect') # This name is consistent
+            user.timezone_preference = request.POST.get('timeZoneSelect') # This name is consistent
+            user.date_format_preference = request.POST.get('dateFormat') # This name is consistent
             user.save()
             messages.success(request, "✅ Personalization & Display settings updated.")
             return redirect(reverse('employeeportal:settings') + '?tab=personalization-display')
+        
+        # If no specific form type was matched, it's an invalid submission
+        messages.error(request, "Invalid form submission.")
+        return redirect(reverse('employeeportal:settings'))
 
     admins = User.objects.filter(role='admin') # Fetch all admin users
     context = {

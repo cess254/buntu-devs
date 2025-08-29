@@ -1,0 +1,193 @@
+:root {
+    --primary-color: #343a40; /* Dark grey for primary elements */
+    --secondary-color: #454d55; /* Slightly lighter dark grey for secondary elements */
+    --background-light: #212529; /* Very dark background */
+    --text-dark: #f8f9fa; /* Light text for dark backgrounds */
+    --text-light: #ced4da; /* Slightly darker light text */
+    --border-color: #6c757d; /* Grey border color */
+    --table-header-bg: #495057; /* Darker grey for table headers */
+    --table-row-hover-bg: #3a4047; /* Hover background for table rows */
+    --card-bg: #2c3034; /* Dark background for cards */
+    --input-bg: #3a4047; /* Dark background for input fields */
+    --input-border: #5a6268; /* Dark border for input fields */
+    --button-primary-bg: #007bff; /* Blue for primary buttons */
+    --button-primary-hover-bg: #0056b3; /* Darker blue on hover */
+    --button-secondary-bg: #6c757d; /* Grey for secondary buttons */
+    --button-secondary-hover-bg: #545b62; /* Darker grey on hover */
+    --success-color: #28a745; /* Green for success messages */
+    --info-color: #17a2b8; /* Cyan for info messages */
+    --warning-color: #ffc107; /* Yellow for warning messages */
+    --danger-color: #dc3545; /* Red for danger messages */
+    --link-color: #8ab4f8; /* Light blue for links */
+    --link-hover-color: #a2c4fa; /* Lighter blue on link hover */
+    --sidebar-bg: #2c3034; /* Dark background for sidebar */
+    --sidebar-link-color: #f8f9fa; /* Light text for sidebar links */
+    --sidebar-link-hover-bg: #495057; /* Darker grey on sidebar link hover */
+    --header-bg: #343a40; /* Dark background for header */
+    --header-text-color: #f8f9fa; /* Light text for header */
+    --dropdown-bg: #343a40; /* Dark background for dropdowns */
+    --dropdown-item-hover-bg: #495057; /* Darker grey on dropdown item hover */
+    --modal-bg: #2c3034; /* Dark background for modals */
+    --modal-header-bg: #343a40; /* Dark header for modals */
+    --modal-border-color: #6c757d; /* Grey border for modals */
+}
+
+body {
+    background-color: var(--background-light);
+    color: var(--text-dark);
+}
+
+.navbar, .sidebar {
+    background-color: var(--sidebar-bg);
+}
+
+.navbar-brand, .sidebar .nav-link {
+    color: var(--sidebar-link-color);
+}
+
+.navbar-brand:hover, .sidebar .nav-link:hover {
+    background-color: var(--sidebar-link-hover-bg);
+}
+
+.card {
+    background-color: var(--card-bg);
+    border-color: var(--border-color);
+    color: var(--text-dark);
+}
+
+.card-header {
+    background-color: var(--header-bg);
+    color: var(--header-text-color);
+    border-bottom-color: var(--border-color);
+}
+
+.table {
+    color: var(--text-dark);
+}
+
+.table thead th {
+    background-color: var(--table-header-bg);
+    color: var(--header-text-color);
+    border-color: var(--border-color);
+}
+
+.table tbody tr {
+    background-color: var(--card-bg);
+}
+
+.table tbody tr:hover {
+    background-color: var(--table-row-hover-bg);
+}
+
+.form-control {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--input-border);
+}
+
+.form-control:focus {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--button-primary-bg);
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+.btn-primary {
+    background-color: var(--button-primary-bg);
+    border-color: var(--button-primary-bg);
+    color: var(--text-dark);
+}
+
+.btn-primary:hover {
+    background-color: var(--button-primary-hover-bg);
+    border-color: var(--button-primary-hover-bg);
+}
+
+.btn-secondary {
+    background-color: var(--button-secondary-bg);
+    border-color: var(--button-secondary-bg);
+    color: var(--text-dark);
+}
+
+.btn-secondary:hover {
+    background-color: var(--button-secondary-hover-bg);
+    border-color: var(--button-secondary-hover-bg);
+}
+
+a {
+    color: var(--link-color);
+}
+
+a:hover {
+    color: var(--link-hover-color);
+}
+
+.dropdown-menu {
+    background-color: var(--dropdown-bg);
+    border-color: var(--border-color);
+}
+
+.dropdown-item {
+    color: var(--text-dark);
+}
+
+.dropdown-item:hover {
+    background-color: var(--dropdown-item-hover-bg);
+    color: var(--text-dark);
+}
+
+.modal-content {
+    background-color: var(--modal-bg);
+    border-color: var(--modal-border-color);
+    color: var(--text-dark);
+}
+
+.modal-header {
+    background-color: var(--modal-header-bg);
+    border-bottom-color: var(--modal-border-color);
+    color: var(--header-text-color);
+}
+
+.modal-footer {
+    border-top-color: var(--modal-border-color);
+}
+
+/* Specific styles for employee portal elements */
+.employee-dashboard-card {
+    background-color: var(--card-bg);
+    color: var(--text-dark);
+    border-color: var(--border-color);
+}
+
+.employee-dashboard-card .card-title {
+    color: var(--header-text-color);
+}
+
+.employee-dashboard-card .card-text {
+    color: var(--text-light);
+}
+
+.ticket-status-badge {
+    /* Default badge styles, will be overridden by specific status classes */
+    color: var(--text-dark);
+    padding: .25em .4em;
+    border-radius: .25rem;
+}
+
+/* Example status colors (adjust as needed) */
+.status-open { background-color: var(--info-color); }
+.status-in-progress { background-color: var(--warning-color); }
+.status-resolved { background-color: var(--success-color); }
+.status-closed { background-color: var(--secondary-color); }
+.status-reopened { background-color: var(--danger-color); }
+
+/* Adjustments for specific elements if needed */
+.main-content {
+    background-color: var(--background-light);
+}
+
+.footer {
+    background-color: var(--header-bg);
+    color: var(--header-text-color);
+    border-top-color: var(--border-color);
+}

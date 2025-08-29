@@ -572,7 +572,7 @@ body.modal-open {
     border-radius: 10px;
     box-shadow: var(--card-shadow);
     margin-bottom: 25px;
-    border: none;
+    border: 1px solid rgba(65, 63, 63, 0.02); /* Very faint black border for light theme */
     overflow: hidden;
     display: flex; /* Added for flexbox layout */
     flex-direction: column; /* Stack content vertically */

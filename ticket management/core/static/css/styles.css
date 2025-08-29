@@ -1,23 +1,91 @@
 /* Variables for a modern color palette */
 :root {
-  --primary-color: #4361ee; /* Set to admin portal primary color */
-  --primary-dark: #3a0ca3; /* Set to admin portal primary dark color */
-  --secondary-color: #6B7280; /* A muted grey for secondary elements */
-  --background-light: #F8F9FA; /* Very light grey for backgrounds */
-  --background-medium: #E9ECEF; /* Slightly darker grey for subtle contrast */
-  --text-dark: #212529; /* Dark text for readability */
-  --text-medium: #495057; /* Medium grey for secondary text */
-  --text-light: #ADB5BD; /* Light grey for subtle text */
-  --border-color: #DEE2E6; /* Light border color */
+  /* Light Theme Variables */
+  --primary-color: #4361ee;
+  --primary-dark: #3a0ca3;
+  --secondary-color: #6B7280;
+  --background-light: #F8F9FA;
+  --background-medium: #E9ECEF;
+  --text-dark: #212529;
+  --text-medium: #495057;
+  --text-light: #ADB5BD;
+  --border-color: #DEE2E6;
   --success-color: #28A745;
   --danger-color: #DC3545;
   --warning-color: #FFC107;
   --info-color: #17A2B8;
   --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   --card-hover-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  --body-bg: #f0f2f5; /* Default body background */
+  --card-bg: #ffffff; /* Default card background */
+  --navbar-bg: #ffffff; /* Default navbar background */
+  --sidebar-bg: #0f172a; /* Default sidebar background */
+  --sidebar-text: #cbd5e1; /* Default sidebar text */
+  --sidebar-active-bg: #0d6efd; /* Default sidebar active background */
+  --sidebar-active-text: #ffffff; /* Default sidebar active text */
+  --sidebar-hover-bg: rgba(203, 213, 225, 0.1); /* Default sidebar hover background */
+  --table-header-bg: #e2e8f0; /* Default table header background */
+  --table-header-text: #334155; /* Default table header text */
+  --table-row-even-bg: #f8fafc; /* Default even row background */
+  --table-row-hover-bg: #eef2f6; /* Default row hover background */
+  --dropdown-bg: #ffffff; /* Default dropdown background */
+  --dropdown-item-hover-bg: rgba(0, 0, 0, 0.03); /* Default dropdown item hover */
+  --search-input-bg: rgba(255, 255, 255, 0.8); /* Default search input background */
+  --search-dropdown-bg: #ffffff; /* Default search dropdown background */
+  --search-dropdown-item-hover-bg: var(--background-medium); /* Default search dropdown item hover */
+  --toast-bg-success: #d4edda;
+  --toast-text-success: #155724;
+  --toast-bg-danger: #f8d7da;
+  --toast-text-danger: #721c24;
+  --toast-bg-warning: #fff3cd;
+  --toast-text-warning: #856404;
+  --toast-bg-info: #d1ecf1;
+  --toast-text-info: #0c5460;
+  --notification-unread-bg: #e0f7fa;
+  --notification-unread-border: var(--info-color);
 }
 
-
+/* Dark Theme Variables */
+body.dark-theme {
+  --primary-color: #66b3ff; /* Lighter blue for dark theme primary */
+  --primary-dark: #3385ff; /* Slightly darker blue for dark theme primary dark */
+  --secondary-color: #9CA3AF; /* Lighter grey for secondary elements */
+  --background-light: #1A202C; /* Dark background */
+  --background-medium: #2D3748; /* Slightly lighter dark background */
+  --text-dark: #E2E8F0; /* Light text for readability */
+  --text-medium: #A0AEC0; /* Medium grey for secondary text */
+  --text-light: #718096; /* Darker grey for subtle text */
+  --border-color: #4A5568; /* Dark border color */
+  --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --card-hover-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  --body-bg: #121212; /* Darkest background for the body */
+  --card-bg: #1E1E1E; /* Dark card background */
+  --navbar-bg: #1E1E1E; /* Dark navbar background */
+  --sidebar-bg: #1A202C; /* Dark sidebar background */
+  --sidebar-text: #E2E8F0; /* Light sidebar text */
+  --sidebar-active-bg: #3385ff; /* Dark theme sidebar active background */
+  --sidebar-active-text: #ffffff; /* Dark theme sidebar active text */
+  --sidebar-hover-bg: rgba(226, 232, 240, 0.1); /* Dark theme sidebar hover background */
+  --table-header-bg: #2D3748; /* Dark table header background */
+  --table-header-text: #E2E8F0; /* Light table header text */
+  --table-row-even-bg: #1A202C; /* Dark even row background */
+  --table-row-hover-bg: #2D3748; /* Dark row hover background */
+  --dropdown-bg: #2D3748; /* Dark dropdown background */
+  --dropdown-item-hover-bg: rgba(226, 232, 240, 0.1); /* Dark dropdown item hover */
+  --search-input-bg: rgba(45, 55, 72, 0.8); /* Dark search input background */
+  --search-dropdown-bg: #2D3748; /* Dark search dropdown background */
+  --search-dropdown-item-hover-bg: #4A5568; /* Dark search dropdown item hover */
+  --toast-bg-success: #1E3A24;
+  --toast-text-success: #A7F3D0;
+  --toast-bg-danger: #450A0A;
+  --toast-text-danger: #FECACA;
+  --toast-bg-warning: #4B3A08;
+  --toast-text-warning: #FCD34D;
+  --toast-bg-info: #0B4F6C;
+  --toast-text-info: #90CDF4;
+  --notification-unread-bg: #1A365D;
+  --notification-unread-border: #63B3ED;
+}
 
 /* Headings */
 h1, h2, h3, h4, h5, h6 {
@@ -467,7 +535,7 @@ body {
   font-family: 'Inter', sans-serif;
   color: var(--text-dark);
   line-height: 1.6;
-  background-color: #f0f2f5;
+  background-color: var(--body-bg); /* Use variable for body background */
   min-height: 100vh; /* Ensure body takes full viewport height */
   display: flex; /* Enable flexbox for main layout */
   overflow-x: hidden; /* Prevent horizontal scrolling */

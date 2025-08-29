@@ -29,8 +29,8 @@
 
 <!-- Filter Modal -->
 <div class="modal fade" id="filterModal" tabindex="-1" aria-labelledby="filterModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
+<div class="modal-dialog modal-lg">
+    <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form method="GET" action="{% url 'adminportal:tickets' %}" id="filter-form">
         <div class="modal-header">
           <h5 class="modal-title" id="filterModalLabel">Apply Filters</h5>
@@ -162,7 +162,7 @@
   <table class="table table-hover table-striped">
     <thead>
       <tr>
-        <th><input type="checkbox" id="select-all-tickets"></th>
+        <th><input type="checkbox" id="select-all-tickets" class="form-check-input"></th>
         <th>
           <a href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}sort_by=id&order={% if request.GET.sort_by == 'id' and request.GET.order == 'asc' %}desc{% else %}asc{% endif %}" class="text-decoration-none text-dark">
             Ticket ID
@@ -170,7 +170,7 @@
               {% if request.GET.order == 'asc' %}<i class="bi bi-arrow-up"></i>{% else %}<i class="bi bi-arrow-down"></i>{% endif %}
             {% endif %}
           </a>
-        </th>
+        </th>h
         <th>
           <a href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}sort_by=title&order={% if request.GET.sort_by == 'title' and request.GET.order == 'asc' %}desc{% else %}asc{% endif %}" class="text-decoration-none text-dark">
             Title
@@ -206,7 +206,7 @@
     <tbody>
       {% for ticket in tickets %}
       <tr class="clickable-row {% if highlight_id and highlight_id|stringformat:"s" == ticket.id|stringformat:"s" %}highlight-row{% endif %}" id="ticket-row-{{ ticket.id }}">
-        <td><input type="checkbox" class="ticket-checkbox" value="{{ ticket.id }}"></td>
+        <td><input type="checkbox" class="ticket-checkbox form-check-input" value="{{ ticket.id }}"></td>
         <td>
           <a href="{% url 'adminportal:view_ticket' ticket.id %}" class="ticket-id-text text-decoration-none fw-bold">
             {{ ticket.id }}
@@ -338,7 +338,7 @@
 <!-- Assign Ticket Modal -->
 <div class="modal fade" id="assignTicketModal" tabindex="-1" aria-labelledby="assignTicketModalLabel" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form id="assignTicketForm" method="post" action="{% url 'adminportal:assign_ticket' %}">
         {% csrf_token %}
         <div class="modal-header">
@@ -370,7 +370,7 @@
 <!-- Bulk Assign Tickets Modal -->
 <div class="modal fade" id="bulkAssignTicketsModal" tabindex="-1" aria-labelledby="bulkAssignTicketsModalLabel" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form id="bulkAssignTicketsForm" method="post" action="{% url 'adminportal:bulk_assign_tickets' %}">
         {% csrf_token %}
         <input type="hidden" id="bulkAssignTicketIds" name="ticket_ids">
@@ -403,7 +403,7 @@
 <!-- Bulk Reassign Tickets Modal -->
 <div class="modal fade" id="bulkReassignTicketsModal" tabindex="-1" aria-labelledby="bulkReassignTicketsModalLabel" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form id="bulkReassignTicketsForm" method="post" action="{% url 'adminportal:bulk_reassign_tickets' %}">
         {% csrf_token %}
         <input type="hidden" id="bulkReassignTicketIds" name="ticket_ids">
@@ -441,7 +441,7 @@
 <!-- Reassign Ticket Modal -->
 <div class="modal fade" id="reassignTicketModal" tabindex="-1" aria-labelledby="reassignTicketModalLabel" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form method="POST" action="{% url 'adminportal:reassign_ticket' %}" id="reassign-ticket-form">
         {% csrf_token %}
         <input type="hidden" name="ticket_id" id="reassign-ticket-id">
@@ -475,7 +475,7 @@
 <!-- Delete Confirmation Modal -->
 <div class="modal fade" id="deleteConfirmationModal" tabindex="-1" aria-labelledby="deleteConfirmationModalLabel" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <div class="modal-header">
         <h5 class="modal-title" id="deleteConfirmationModalLabel">Confirm Deletion</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -496,7 +496,7 @@
 <!-- Reject Ticket Modal -->
 <div class="modal fade" id="rejectTicketModal" tabindex="-1" aria-labelledby="rejectTicketModalLabel" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form method="POST" action="{% url 'adminportal:reject_ticket' 0 %}" id="reject-ticket-form">
         {% csrf_token %}
         <input type="hidden" name="ticket_id" id="reject-ticket-id">
@@ -530,7 +530,7 @@
 <!-- Priority Change Confirmation Modal -->
 <div class="modal fade" id="priorityChangeModal" tabindex="-1" aria-labelledby="priorityChangeModalLabel" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <div class="modal-header">
         <h5 class="modal-title">Confirm Priority Change</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

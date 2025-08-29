@@ -9,11 +9,11 @@
                         <i class="fas fa-adjust"></i>
                     </div>
                     <div class="flex-grow-1">
-                        <h5 class="mb-1">Choose Theme</h5>
-                        <p class="setting-description">Select your preferred visual theme for the portal.</p>
-                        <select class="form-select form-control-custom mt-3" id="themeSelect" name="themeSelect">
-                            <option value="light" {% if user.theme_preference == 'light' %}selected{% endif %}>Light Mode</option>
-                            <option value="dark" {% if user.theme_preference == 'dark' %}selected{% endif %}>Dark Mode</option>
+                        <h5 class="mb-1">Theme Preference</h5>
+                        <p class="setting-description">Choose your preferred visual theme for the application.</p>
+                        <select class="form-select form-control-custom mt-3" name="theme_preference">
+                            <option value="light" {% if user.theme_preference == 'light' %}selected{% endif %}>Light</option>
+                            <option value="dark" {% if user.theme_preference == 'dark' %}selected{% endif %}>Dark</option>
                         </select>
                     </div>
                 </div>

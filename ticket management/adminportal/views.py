@@ -1481,6 +1481,9 @@ def settings_view(request):
         system_settings_instance.refresh_from_db() # Ensure latest data
     ticket_profiles = TicketConfigurationProfile.objects.all().order_by('created_at') # Order by creation date for new profiles to appear at the bottom
     active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
+    
+    user_theme_preference = request.user.theme_preference if request.user.is_authenticated else 'light'
+
     if request.method == 'POST':
         form_type = request.POST.get('form_type')
 
@@ -1550,6 +1553,9 @@ def settings_view(request):
             else:
                 messages.error(request, "Error updating Ticket Comments Settings. Please check the form.")
                 ticket_comments_form = form # Pass the invalid form back to context
+        elif form_type == 'personalization_display':
+            # Handle Personalization & Display form submission
+            user = request.user
         elif form_type == 'integrations':
             messages.error(request, "Integrations Settings are not available.")
         else:
@@ -1586,6 +1592,11 @@ def settings_view(request):
         'ticket_comments_form': ticket_comments_form, # Add to context
         'ticket_profiles': ticket_profiles,
         'active_ticket_profile': active_ticket_profile,
+        'user_theme_preference': system_settings_instance.default_theme, # Use system default theme
+        'user_accent_color': request.user.accent_color if request.user.is_authenticated else '#007bff', # Keep user's accent color
+        'user_language_preference': request.user.language_preference if request.user.is_authenticated else 'en', # Keep user's language preference
+        'user_timezone_preference': request.user.timezone_preference if request.user.is_authenticated else 'UTC', # Keep user's timezone preference
+        'user_date_format_preference': request.user.date_format_preference if request.user.is_authenticated else 'Y-m-d', # Keep user's date format preference
     }
     return render(request, 'adminportal/settings.html', context)
 

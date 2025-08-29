@@ -16,7 +16,7 @@
   </nav>
 </div>
 
-<h1 class="mb-4">Add New Client</h1>
+<h1 class="mb-4 text-dark">Add New Client</h1>
 
 <div class="card">
   <div class="card-body">
@@ -24,15 +24,15 @@
       {% csrf_token %}
       <div class="row g-3">
         <div class="col-md-6">
-          <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
+          <label for="name" class="form-label text-dark">Name <span class="text-danger">*</span></label>
           <input type="text" name="name" id="name" class="form-control" required placeholder="Enter client name">
         </div>
         <div class="col-md-6">
-          <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+          <label for="email" class="form-label text-dark">Email <span class="text-danger">*</span></label>
           <input type="email" name="email" id="email" class="form-control" required placeholder="Enter client email">
         </div>
         <div class="col-md-6">
-          <label for="phone" class="form-label">Phone</label>
+          <label for="phone" class="form-label text-dark">Phone</label>
           <input type="text" name="phone" id="phone" class="form-control" placeholder="Enter client phone number">
         </div>
         <div class="col-12">

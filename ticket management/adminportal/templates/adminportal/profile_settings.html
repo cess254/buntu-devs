@@ -26,7 +26,7 @@
                 </div>
               {% endif %}
               <label for="profile-picture-upload" class="btn btn-primary btn-sm rounded-circle position-absolute bottom-0 end-0 translate-middle-x" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; right: 15%;">
-                <i class="bi bi-pencil-fill text-white" style="font-size: 0.8rem;"></i>
+                <i class="bi bi-pencil-fill" style="font-size: 0.8rem;"></i>
                 <input type="file" id="profile-picture-upload" name="profile_picture" accept="image/*" hidden onchange="this.form.submit()">
               </label>
             </form>
@@ -35,7 +35,7 @@
               {% csrf_token %}
               <input type="hidden" name="clear_profile_picture" value="true">
               <button type="submit" class="btn btn-danger btn-sm rounded-circle" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer;">
-                <i class="bi bi-trash-fill text-white" style="font-size: 0.8rem;"></i>
+                <i class="bi bi-trash-fill" style="font-size: 0.8rem;"></i>
               </button>
             </form>
             {% endif %}

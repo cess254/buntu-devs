@@ -1,6 +1,6 @@
 {% load comment_filters %}
 
-<div class="comments-section mt-4">
+<div class="comments-section mt-4 {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
     <details open>
         <summary class="d-flex align-items-center">
             <span class="comments-toggle fw-bold text-primary">
