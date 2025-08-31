@@ -20,7 +20,7 @@
       </div>
 
       <!-- Description Section -->
-      <div class="mb-4">
+      <div class="mb-4 ticket-detail-card">
         <h6 class="text-primary fw-bold">Ticket Description</h6>
         <p class="text-body">{{ ticket.description }}</p>
       </div>
@@ -28,14 +28,14 @@
       <form method="POST" enctype="multipart/form-data" id="ticketDetailForm">
         {% csrf_token %}
         <!-- Solution Provided Section -->
-        <div class="mb-4">
+        <div class="mb-4 ticket-detail-card">
           
           <h6 class="text-primary fw-bold">Solution</h6>
           <textarea name="solution" id="solution" class="form-control" rows="4" {% if ticket.status != 'pending' %}readonly{% endif %} placeholder="Describe the solution...">{{ ticket.solution|default:'' }}</textarea>
         </div>
 
         <!-- Issue Description Section -->
-        <div class="mb-4">
+        <div class="mb-4 ticket-detail-card">
           <h6 class="text-primary fw-bold">Issue Description</h6>
           <textarea name="issue_description" id="issue-description" class="form-control" rows="4" {% if ticket.status != 'pending' %}readonly{% endif %} placeholder="Describe the issue...">{{ ticket.issue_description|default:'' }}</textarea>
         </div>
@@ -66,7 +66,7 @@
 
       <!-- Comments (Optional) -->
       <div class="mb-4">
-        {% include 'partials/comments.html' %}
+        {% include 'partials/comments.html' with ticket=ticket system_settings=system_settings %}
       </div>
     </div>
 

@@ -552,7 +552,7 @@ body {
 }
 
 #mainContent.collapsed {
-  margin-left: 60px; /* Shift for collapsed sidebar */
+  margin-left: 80px; /* Shift for collapsed sidebar with a 20px gap */
 }
 
 .sidebar .nav-link {
@@ -943,7 +943,7 @@ body.modal-open {
 }
 
 .comment-action i {
-    margin-right: 0.3rem;
+    margin-right: 5px;
     font-size: 1rem;
 }
 
@@ -1310,4 +1310,277 @@ body.modal-open {
 
 .badge-disabled {
   background-color: var(--danger-color);
+}
+/* Comment Section Styles from admin.css */
+.comments-section {
+    background: var(--card-bg);
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: var(--card-shadow);
+}
+
+.comments-toggle {
+    cursor: pointer;
+    padding: 10px 0;
+    display: flex;
+    align-items: center;
+    font-size: 1.1rem;
+    transition: all 0.3s;
+}
+
+.comments-toggle:hover {
+    color: var(--primary-dark);
+}
+
+.arrow {
+    transition: transform 0.3s;
+}
+
+.comments-toggle[aria-expanded="true"] .arrow {
+    transform: rotate(90deg);
+}
+
+.comment {
+    position: relative;
+    padding: 20px;
+    border-radius: 8px;
+    background: var(--card-bg);
+    margin-bottom: 15px;
+    border: 1px solid var(--border-color);
+    transition: all 0.3s;
+}
+
+.comment:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border-color: #d0d7e0;
+}
+
+.reply {
+    margin-left: 40px;
+    border-left: 3px solid var(--border-color); /* Using existing border-color variable */
+    padding-left: 15px;
+}
+
+.user-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 14px;
+    color: white;
+    flex-shrink: 0;
+}
+
+.avatar-wavy-teal {
+    background-color: #00796b; /* A teal color similar to the image */
+    border-radius: 50%; /* Circular shape */
+    width: 30px; /* Reduced by a quarter */
+    height: 30px; /* Reduced by a quarter */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 13.5px; /* Reduced by a quarter */
+    color: white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); /* Subtle shadow for depth */
+}
+
+.comment-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.comment-user {
+    font-weight: 600;
+    margin-right: 8px;
+}
+
+.comment-meta {
+    font-size: 0.85rem;
+    color: var(--text-medium);
+}
+
+.comment-badge {
+    font-size: 0.75rem;
+    padding: 3px 8px;
+    border-radius: 12px;
+    margin-left: 8px;
+}
+
+.badge-public {
+    background-color: rgba(13, 110, 253, 0.1);
+    color: var(--primary-color);
+}
+
+.badge-private {
+    background-color: rgba(108, 117, 125, 0.1);
+    color: var(--secondary-color);
+}
+
+.comment-content {
+    line-height: 1.6;
+    color: var(--text-dark);
+    margin-bottom: 15px;
+}
+
+.comment-actions {
+    display: flex;
+    gap: 15px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+}
+
+.comment-action {
+    display: flex;
+    align-items: center;
+    color: var(--text-medium);
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+
+.comment-action:hover {
+    color: var(--primary-color);
+}
+
+.comment-action i {
+    margin-right: 5px;
+    font-size: 1rem;
+}
+
+.add-comment-form {
+    background: var(--background-light);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 25px;
+}
+
+.visibility-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+}
+
+.character-count {
+    font-size: 0.85rem;
+    color: var(--text-medium);
+    text-align: right;
+}
+
+.mention-results {
+    position: absolute; /* Ensure absolute positioning */
+    max-height: 200px;
+    overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border-radius: 6px;
+    background-color: var(--card-bg); /* Ensure it has a background */
+    z-index: 1052; /* Higher than modals and other elements */
+}
+
+.list-group-item {
+    cursor: pointer;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    padding: 10px 15px;
+}
+
+.list-group-item:last-child {
+    border-bottom: none;
+}
+
+.list-group-item:hover {
+    background-color: var(--background-medium);
+}
+
+.replies-toggle {
+    font-size: 0.85rem;
+    color: var(--primary-color);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    margin-top: 5px;
+}
+
+.replies-toggle i {
+    margin-right: 5px;
+    transition: transform 0.3s;
+}
+
+.replies-toggle[aria-expanded="true"] i {
+    transform: rotate(90deg);
+}
+
+.reply-form {
+    margin-top: 15px;
+    padding: 15px;
+    background: var(--background-light);
+    border-radius: 8px;
+    border: 1px dashed var(--border-color);
+}
+
+@media (max-width: 768px) {
+    .reply {
+        margin-left: 20px;
+    }
+    
+    .replies-container {
+        margin-left: 10px;
+        padding-left: 15px;
+    }
+    
+    .comment-actions {
+        gap: 10px;
+    }
+}
+
+.response-username {
+    color: var(--primary-color); /* Use the primary color for the username */
+    font-weight: 600; /* Make it bold for emphasis */
+}
+
+/* New style for pinned comments */
+.pinned-comment-border {
+    border: 2px solid #8B4513 !important; /* Brown color */
+    box-shadow: 0 4px 15px rgba(139, 69, 19, 0.2); /* Subtle brown shadow */
+}
+
+/* Styles for ticket detail cards (description, solution, issue) */
+.ticket-detail-card {
+    background: var(--card-bg);
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: var(--card-shadow);
+    margin-bottom: 20px;
+    border: 1px solid var(--border-color);
+}
+
+.ticket-detail-card h6 {
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.ticket-detail-card p {
+    margin-bottom: 0;
+    line-height: 1.6;
+}
+
+/* Style for readonly textareas to look like plain text */
+textarea[readonly].form-control {
+    background-color: transparent; /* No background */
+    border: none; /* No border */
+    box-shadow: none; /* No shadow */
+    resize: none; /* Prevent resizing */
+    padding: 0; /* Remove padding */
+    color: var(--text-dark); /* Inherit text color */
+    font-size: 1rem; /* Match paragraph font size */
+    line-height: 1.6; /* Match paragraph line height */
+    height: auto; /* Adjust height to content */
+    min-height: 50px; /* Minimum height for readability */
+    overflow: hidden; /* Prevent scrolling */
 }

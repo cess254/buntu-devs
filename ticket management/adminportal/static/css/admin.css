@@ -269,11 +269,11 @@ body.has-toast-messages {
   flex-grow: 1; /* Allow main content to grow and fill space */
   overflow-y: auto; /* Enable vertical scrolling for main content */
   height: 100vh; /* Ensure main content takes full viewport height */
-  padding-top: 0; /* Remove default padding-top if any */
+  padding-top: 0; /* Remove padding-top as sticky-top handles it */
 }
 
 #mainContent.collapsed {
-  margin-left: 60px; /* Shift for collapsed sidebar */
+  margin-left: 90px; /* Shift for collapsed sidebar with a 20px gap */
 }
 
 /* Sidebar collapsible styles */
@@ -850,8 +850,7 @@ body.modal-open {
 @media (max-width: 768px) {
 .admin-header {
         left: 0;
-        top: 0; /* Ensure header is always at the top */
-        position: sticky; /* Ensure it respects the top: 0 */
+        /* Removed top: 0 and position: sticky as it's now handled globally */
     }
     
     .main-content {
@@ -1347,3 +1346,5 @@ input::placeholder, textarea::placeholder {
   /* Apply background to table cells to ensure full row highlight */
   animation: blink-highlight 0.5s ease-in-out 5; /* 1s duration, 5 iterations for 5 seconds total */
 }
+
+/* Removed custom sticky header styles as Bootstrap's sticky-top class will be used */

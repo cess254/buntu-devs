@@ -161,7 +161,7 @@
   <div class="main-content w-100 flex-grow-1" id="mainContent">
 
     <!-- Topbar -->
-    <nav class="navbar navbar-expand-lg shadow-sm px-4 py-2 admin-header">
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm px-4 py-2 admin-header sticky-top">
       <form class="d-flex position-relative me-auto w-50" method="get" action="{% url 'adminportal:global_search_results' %}">
         <input id="globalSearchInput" class="form-control w-100" type="search" name="q" placeholder="Search tickets, clients, employees..." autocomplete="off" value="{{ request.GET.q|default:'' }}">
         <div id="searchDropdown" class="dropdown-menu shadow" style="max-height: 300px; overflow-y: auto; display: none; position: absolute; z-index: 999;"></div>
