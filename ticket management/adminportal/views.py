@@ -960,7 +960,60 @@ def approve_ticket(request, ticket_id):
     if ticket.status == 'pending_approval':
         ticket.status = 'completed'
         ticket.save()
-        messages.success(request, "Ticket approved successfully.")
+
+        if ticket.technician:
+            # Create in-app notification
+            Notification.objects.create(
+                user=ticket.technician,
+                content=f"Ticket #{ticket.id} was approved and marked as completed.",
+                url=reverse('employeeportal:ticket_detail_page', args=[ticket.id]),
+                target_id=ticket.id,
+                target_type='ticket'
+            )
+
+            # Send email notification
+            system_settings = SystemSetting.objects.first()
+            if system_settings and system_settings.default_from_email:
+                view_ticket_url = f"{request.scheme}://{request.get_host()}{reverse('employeeportal:ticket_detail_page', args=[ticket.id])}"
+                email_subject = f"Ticket #{ticket.id} Approved: Completed"
+                email_html_content = render_to_string('emails/ticket_approved.html', {
+                    'ticket': ticket,
+                    'technician_name': ticket.technician.username,
+                    'view_ticket_url': view_ticket_url,
+                    'system_settings': system_settings,
+                    'request': request, # Pass request for scheme and host in email template
+                })
+
+                try:
+                    from django.core.mail import get_connection
+                    connection_params = {
+                        'host': system_settings.smtp_host,
+                        'port': system_settings.smtp_port,
+                        'use_tls': system_settings.smtp_use_tls,
+                        'use_ssl': system_settings.smtp_use_ssl,
+                    }
+                    if system_settings.smtp_username and system_settings.smtp_password:
+                        connection_params['username'] = system_settings.smtp_username
+                        connection_params['password'] = system_settings.smtp_password
+
+                    connection = get_connection(**connection_params, fail_silently=False)
+
+                    email_message = EmailMessage(
+                        email_subject,
+                        email_html_content,
+                        system_settings.default_from_email,
+                        [ticket.technician.email],
+                        connection=connection
+                    )
+                    email_message.content_subtype = "html"
+                    email_message.send(fail_silently=False)
+                    messages.success(request, "Ticket approved successfully. Email notification sent to technician.")
+                except Exception as e:
+                    messages.error(request, f"Ticket approved, but failed to send email notification: {e}")
+            else:
+                messages.warning(request, "Ticket approved successfully. Email not sent: Default From Email is not configured.")
+        else:
+            messages.success(request, "Ticket approved successfully. No technician assigned to notify.")
     else:
         messages.warning(request, "Only tickets pending approval can be approved.")
     return redirect('adminportal:tickets')
@@ -970,17 +1023,66 @@ def reject_ticket(request, ticket_id):
     ticket = get_object_or_404(Ticket, id=ticket_id)
     rejection_reason = request.POST.get('rejection_reason', 'No reason provided.')
     if ticket.status == 'pending_approval':
+        # Store the current technician before changing status
+        previous_technician = ticket.technician
+        
         ticket.status = 'pending'
         ticket.save()
-        if ticket.technician:
+
+        if previous_technician:
+            # Create in-app notification
             Notification.objects.create(
-                user=ticket.technician,
+                user=previous_technician,
                 content=f"Ticket #{ticket.id} was rejected. Reason: {rejection_reason}",
                 url=reverse('employeeportal:ticket_detail_page', args=[ticket.id]), # Link to employee portal ticket detail
                 target_id=ticket.id,
                 target_type='ticket'
             )
-        messages.warning(request, "Ticket has been rejected and returned to the technician.")
+
+            # Send email notification
+            system_settings = SystemSetting.objects.first()
+            if system_settings and system_settings.default_from_email:
+                redo_ticket_url = f"{request.scheme}://{request.get_host()}{reverse('employeeportal:ticket_detail_page', args=[ticket.id])}"
+                email_subject = f"Ticket #{ticket.id} Rejected: Please Redo"
+                email_html_content = render_to_string('emails/ticket_rejected.html', {
+                    'ticket': ticket,
+                    'technician_name': previous_technician.username,
+                    'rejection_reason': rejection_reason,
+                    'redo_ticket_url': redo_ticket_url,
+                    'system_settings': system_settings,
+                    'request': request, # Pass request for scheme and host in email template
+                })
+
+                try:
+                    from django.core.mail import get_connection
+                    connection_params = {
+                        'host': system_settings.smtp_host,
+                        'port': system_settings.smtp_port,
+                        'use_tls': system_settings.smtp_use_tls,
+                        'use_ssl': system_settings.smtp_use_ssl,
+                    }
+                    if system_settings.smtp_username and system_settings.smtp_password:
+                        connection_params['username'] = system_settings.smtp_username
+                        connection_params['password'] = system_settings.smtp_password
+
+                    connection = get_connection(**connection_params, fail_silently=False)
+
+                    email_message = EmailMessage(
+                        email_subject,
+                        email_html_content,
+                        system_settings.default_from_email,
+                        [previous_technician.email],
+                        connection=connection
+                    )
+                    email_message.content_subtype = "html"
+                    email_message.send(fail_silently=False)
+                    messages.warning(request, "Ticket has been rejected and returned to the technician. Email notification sent.")
+                except Exception as e:
+                    messages.error(request, f"Ticket rejected, but failed to send email notification: {e}")
+            else:
+                messages.warning(request, "Ticket has been rejected and returned to the technician. Email not sent: Default From Email is not configured.")
+        else:
+            messages.warning(request, "Ticket has been rejected and returned to pending status. No technician assigned to notify.")
     else:
         messages.error(request, "Only tickets pending approval can be rejected.")
     return redirect('adminportal:tickets')
@@ -1038,6 +1140,7 @@ def assign_ticket(request):
             ticket.save()
 
             # Create notification for the assigned employee
+            # Create in-app notification
             Notification.objects.create(
                 user=employee,
                 content=f"You have been assigned a new ticket: {ticket.title}",
@@ -1046,7 +1149,47 @@ def assign_ticket(request):
                 target_type='ticket'
             )
 
-            messages.success(request, f"✅ Ticket {ticket.id} assigned to {employee.username} successfully.")
+            # Send email notification
+            system_settings = SystemSetting.objects.first()
+            if system_settings and system_settings.default_from_email:
+                view_ticket_url = f"{request.scheme}://{request.get_host()}{reverse('employeeportal:ticket_detail_page', args=[ticket.id])}"
+                email_subject = f"New Ticket Assigned: #{ticket.id} - {ticket.title}"
+                email_html_content = render_to_string('emails/ticket_assigned.html', {
+                    'ticket': ticket,
+                    'technician_name': employee.username,
+                    'view_ticket_url': view_ticket_url,
+                    'system_settings': system_settings,
+                    'request': request, # Pass request for scheme and host in email template
+                })
+
+                try:
+                    from django.core.mail import get_connection
+                    connection_params = {
+                        'host': system_settings.smtp_host,
+                        'port': system_settings.smtp_port,
+                        'use_tls': system_settings.smtp_use_tls,
+                        'use_ssl': system_settings.smtp_use_ssl,
+                    }
+                    if system_settings.smtp_username and system_settings.smtp_password:
+                        connection_params['username'] = system_settings.smtp_username
+                        connection_params['password'] = system_settings.smtp_password
+
+                    connection = get_connection(**connection_params, fail_silently=False)
+
+                    email_message = EmailMessage(
+                        email_subject,
+                        email_html_content,
+                        system_settings.default_from_email,
+                        [employee.email],
+                        connection=connection
+                    )
+                    email_message.content_subtype = "html"
+                    email_message.send(fail_silently=False)
+                    messages.success(request, f"✅ Ticket {ticket.id} assigned to {employee.username} successfully. Email notification sent.")
+                except Exception as e:
+                    messages.error(request, f"⚠️ Ticket {ticket.id} assigned to {employee.username}, but failed to send email notification: {e}")
+            else:
+                messages.warning(request, f"✅ Ticket {ticket.id} assigned to {employee.username} successfully. Email not sent: Default From Email is not configured.")
         except Ticket.DoesNotExist:
             messages.error(request, "⚠️ Ticket not found.")
         except User.DoesNotExist:
@@ -1074,12 +1217,71 @@ def reassign_ticket(request):
 
             new_technician = get_object_or_404(User, id=new_technician_id, role='employee')
             
-            if ticket.technician == new_technician:
+            old_technician = ticket.technician # Store the old technician before reassignment
+
+            if old_technician == new_technician:
                 return JsonResponse({'success': False, 'message': 'Ticket is already assigned to this technician.'})
 
             ticket.technician = new_technician
             ticket.save()
-            return JsonResponse({'success': True, 'message': f'The ticket reassigned to {new_technician.username} successfully.'})
+
+            # Send notification and email if reassigned to a new technician
+            if new_technician:
+                # Create in-app notification for the new technician
+                Notification.objects.create(
+                    user=new_technician,
+                    content=f"Ticket #{ticket.id} was reassigned to you: {ticket.title}",
+                    url=reverse('employeeportal:ticket_detail_page', args=[ticket.id]),
+                    target_id=ticket.id,
+                    target_type='ticket'
+                )
+
+                # Send email notification to the new technician
+                system_settings = SystemSetting.objects.first()
+                if system_settings and system_settings.default_from_email:
+                    view_ticket_url = f"{request.scheme}://{request.get_host()}{reverse('employeeportal:ticket_detail_page', args=[ticket.id])}"
+                    email_subject = f"Ticket #{ticket.id} Reassigned: {ticket.title}"
+                    email_html_content = render_to_string('emails/ticket_reassigned.html', {
+                        'ticket': ticket,
+                        'technician_name': new_technician.username,
+                        'view_ticket_url': view_ticket_url,
+                        'system_settings': system_settings,
+                        'request': request,
+                    })
+
+                    try:
+                        from django.core.mail import get_connection
+                        connection_params = {
+                            'host': system_settings.smtp_host,
+                            'port': system_settings.smtp_port,
+                            'use_tls': system_settings.smtp_use_tls,
+                            'use_ssl': system_settings.smtp_use_ssl,
+                        }
+                        if system_settings.smtp_username and system_settings.smtp_password:
+                            connection_params['username'] = system_settings.smtp_username
+                            connection_params['password'] = system_settings.smtp_password
+
+                        connection = get_connection(**connection_params, fail_silently=False)
+
+                        email_message = EmailMessage(
+                            email_subject,
+                            email_html_content,
+                            system_settings.default_from_email,
+                            [new_technician.email],
+                            connection=connection
+                        )
+                        email_message.content_subtype = "html"
+                        email_message.send(fail_silently=False)
+                        messages.success(request, f"✅ Ticket {ticket.id} reassigned to {new_technician.username} successfully. Email notification sent.")
+                    except Exception as e:
+                        messages.error(request, f"⚠️ Ticket {ticket.id} reassigned to {new_technician.username}, but failed to send email notification: {e}")
+                else:
+                    messages.warning(request, f"✅ Ticket {ticket.id} reassigned to {new_technician.username} successfully. Email not sent: Default From Email is not configured.")
+            elif not new_technician and old_technician:
+                # If ticket was unassigned
+                messages.success(request, 'Ticket unassigned successfully.')
+            
+            return JsonResponse({'success': True, 'message': f'The ticket reassigned to {new_technician.username} successfully.' if new_technician else 'Ticket unassigned successfully.'})
         except Ticket.DoesNotExist:
             return JsonResponse({'success': False, 'message': 'Ticket not found.'}, status=404)
         except User.DoesNotExist:
@@ -1174,10 +1376,53 @@ def bulk_reassign_tickets(request):
             for ticket in tickets_to_reassign:
                 # Only reassign if currently assigned and different from new technician
                 if ticket.technician is not None and ticket.technician != new_technician:
+                    old_technician = ticket.technician # Store old technician for notification if needed
                     ticket.technician = new_technician
                     ticket.save()
                     reassigned_count += 1
-            
+
+                    # Send email notification to the new technician
+                    if new_technician:
+                        system_settings = SystemSetting.objects.first()
+                        if system_settings and system_settings.default_from_email:
+                            view_ticket_url = f"{request.scheme}://{request.get_host()}{reverse('employeeportal:ticket_detail_page', args=[ticket.id])}"
+                            email_subject = f"Ticket #{ticket.id} Reassigned: {ticket.title}"
+                            email_html_content = render_to_string('emails/ticket_reassigned.html', {
+                                'ticket': ticket,
+                                'technician_name': new_technician.username,
+                                'view_ticket_url': view_ticket_url,
+                                'system_settings': system_settings,
+                                'request': request, # Pass request for scheme and host in email template
+                            })
+
+                            try:
+                                from django.core.mail import get_connection
+                                connection_params = {
+                                    'host': system_settings.smtp_host,
+                                    'port': system_settings.smtp_port,
+                                    'use_tls': system_settings.smtp_use_tls,
+                                    'use_ssl': system_settings.smtp_use_ssl,
+                                }
+                                if system_settings.smtp_username and system_settings.smtp_password:
+                                    connection_params['username'] = system_settings.smtp_username
+                                    connection_params['password'] = system_settings.smtp_password
+
+                                connection = get_connection(**connection_params, fail_silently=False)
+
+                                email_message = EmailMessage(
+                                    email_subject,
+                                    email_html_content,
+                                    system_settings.default_from_email,
+                                    [new_technician.email],
+                                    connection=connection
+                                )
+                                email_message.content_subtype = "html"
+                                email_message.send(fail_silently=False)
+                                # No message.success here, as it's handled below for the overall bulk action
+                            except Exception as e:
+                                # Log error but don't fail the entire bulk operation
+                                print(f"Error sending reassignment email for ticket {ticket.id} to {new_technician.email}: {e}")
+                
             if reassigned_count > 0:
                 technician_name = new_technician.username if new_technician else 'Unassigned'
                 messages.success(request, f'✅ Successfully re-assigned {reassigned_count} ticket(s) to {technician_name}.')
