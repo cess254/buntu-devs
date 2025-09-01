@@ -157,8 +157,8 @@
   </form>
 </div>
 
-<!-- Tickets Table -->
-<div class="table-responsive">
+<!-- Tickets Table (Desktop View) -->
+<div class="table-responsive d-none d-md-block">
   <table class="table table-hover table-striped">
     <thead>
       <tr>
@@ -293,6 +293,93 @@
       {% endfor %}
     </tbody>
   </table>
+</div>
+
+<!-- Tickets Cards (Mobile View) -->
+<div class="d-block d-md-none">
+  {% for ticket in tickets %}
+  <div class="card mb-3 shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title d-flex justify-content-between align-items-center">
+        {% if ticket.status == 'pending_approval' %}
+          <a href="{% url 'adminportal:review_ticket' ticket.id %}" class="text-decoration-none fw-bold">
+            Ticket #{{ ticket.id }}
+          </a>
+        {% else %}
+          <a href="{% url 'adminportal:view_ticket' ticket.id %}" class="text-decoration-none fw-bold">
+            Ticket #{{ ticket.id }}
+          </a>
+        {% endif %}
+        <span class="badge rounded-pill fw-bold" style="background-color: {{ ticket.status|get_status_color }};">
+          {{ ticket.status|capfirst }}
+        </span>
+      </h5>
+      <h6 class="card-subtitle mb-2 text-muted">{{ ticket.title }}</h6>
+      <p class="card-text">
+        <strong>Client:</strong> {{ ticket.client.name }}<br>
+        <strong>Priority:</strong> <span class="badge rounded-pill fw-bold" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.priority|capfirst }}</span><br>
+        <strong>Technician:</strong> {{ ticket.technician.username|default:'Unassigned' }}<br>
+        <strong>Created:</strong> {{ ticket.created_at|date:date_format }}<br>
+        <strong>Deadline:</strong> 
+        {% if ticket.deadline %}
+          {% now "Y-m-d H:i" as current_time %}
+          {% if ticket.deadline|date:"Y-m-d H:i" < current_time %}
+            <span class="text-danger fw-bold">Overdue</span>
+          {% else %}
+            {{ ticket.deadline|date:date_format }}
+          {% endif %}
+        {% else %}
+          No deadline
+        {% endif %}
+      </p>
+      <div class="d-flex justify-content-end">
+        {% if ticket.status == 'pending_approval' %}
+          <a class="btn btn-sm btn-success review-ticket me-2" href="{% url 'adminportal:review_ticket' ticket.id %}">
+            <i class="bi bi-check-circle me-1"></i>Review
+          </a>
+        {% endif %}
+        {% if ticket.technician %}
+          {% if ticket.status == 'pending_approval' or ticket.status == 'completed' %}
+            <button class="btn btn-sm btn-outline-primary" disabled>Reassign</button>
+          {% else %}
+            <button class="btn btn-sm btn-outline-primary reassign-ticket" 
+                    data-id="{{ ticket.id }}" 
+                    data-title="{{ ticket.title }}"
+                    data-technician="{{ ticket.technician.id }}"
+                    data-technician-name="{{ ticket.technician.username }}"
+                    data-bs-toggle="modal" 
+                    data-bs-target="#reassignTicketModal">
+              Reassign
+            </button>
+          {% endif %}
+        {% else %}
+          {% if ticket.status == 'pending_approval' or ticket.status == 'completed' %}
+            <button class="btn btn-sm btn-outline-primary" disabled>Assign</button>
+          {% else %}
+            <button class="btn btn-sm btn-outline-primary assign-ticket-btn" 
+                    data-id="{{ ticket.id }}"
+                    data-title="{{ ticket.title }}" 
+                    data-bs-toggle="modal" 
+                    data-bs-target="#assignTicketModal">
+              Assign
+            </button>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="card mb-3 shadow-sm">
+    <div class="card-body text-center py-5">
+      <i class="bi bi-ticket-perforated display-1 text-muted"></i>
+      <h5 class="text-muted mt-3">No tickets found</h5>
+      <p class="text-muted">Create a new ticket to get started</p>
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTicketModal">
+        <i class="bi bi-plus-lg me-1"></i> Create Ticket
+      </button>
+    </div>
+  </div>
+  {% endfor %}
 </div>
 
 <!-- Pagination -->
