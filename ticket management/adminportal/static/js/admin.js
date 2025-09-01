@@ -201,11 +201,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const searchInput = document.getElementById('globalSearchInput');
   const dropdown = document.getElementById('searchDropdown');
+  const searchForm = searchInput ? searchInput.closest('form') : null; // Get the parent form
 
   let debounceTimeout;
 
   // Ensure searchInput and dropdown exist before adding event listeners
-  if (searchInput && dropdown) {
+  if (searchInput && dropdown && searchForm) {
     searchInput.addEventListener('input', function () {
       clearTimeout(debounceTimeout);
 
@@ -222,6 +223,22 @@ document.addEventListener('DOMContentLoaded', () => {
             renderDropdown(data);
           });
       }, 300);
+    });
+
+    // Add submit event listener to the form
+    searchForm.addEventListener('submit', function(event) {
+      const query = searchInput.value.trim();
+      if (query.length === 0) {
+        event.preventDefault(); // Prevent default form submission
+        if (window.location.search.includes('q=')) {
+          const currentUrl = new URL(window.location.href);
+          currentUrl.searchParams.delete('q');
+          window.location.href = currentUrl.toString(); // Navigate to the current page without the search query
+        } else {
+          // If no 'q' parameter and input is empty, just hide dropdown
+          dropdown.style.display = 'none';
+        }
+      }
     });
   }
 

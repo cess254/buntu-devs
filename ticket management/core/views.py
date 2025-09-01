@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone # Import timezone
 from django.template.loader import render_to_string # Import render_to_string
+from django.urls import reverse # Import reverse
 from .models import SystemSetting, User, Ticket, Comment, Client # Import SystemSetting, User, Ticket, Comment, and Client model
 from django.utils.http import urlsafe_base64_decode
 from django.contrib.auth.tokens import default_token_generator
@@ -76,7 +77,7 @@ def user_login(request):
 def user_logout(request):
     logout(request)
     messages.success(request, '✅ You have been logged out successfully.')
-    return redirect('login')
+    return redirect(reverse('core:login'))
 
 
 from django.shortcuts import render, redirect, get_object_or_404

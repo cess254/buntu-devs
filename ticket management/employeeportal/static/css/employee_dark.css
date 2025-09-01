@@ -41,6 +41,7 @@ body {
     background-color: #2c2c2c !important; /* Soft light dark change for body background */
     color: var(--text-dark);
     font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; /* Consistent font */
+    font-size: 0.7rem; /* Reduced by 20% from assumed 1rem base */
 }
 
 .navbar, .sidebar {
@@ -226,7 +227,8 @@ body {
     border-width: 1px;
     border-style: solid;
     border-radius: 0.375rem; /* Consistent rounded corners */
-    padding: 0.5rem 1rem; /* Consistent padding */
+    padding: 0.4rem 0.8rem; /* Reduced by 20% */
+    font-size: 0.8rem; /* Reduced by 20% */
 }
 
 .form-control:focus {
@@ -241,7 +243,8 @@ body {
     color: var(--text-dark);
     border-color: transparent; /* Remove default border */
     border-radius: 0.375rem; /* Slightly more rounded corners for a smoother look */
-    padding: 0.5rem 1rem; /* Consistent padding */
+    padding: 0.4rem 0.8rem; /* Reduced by 20% */
+    font-size: 0.8rem; /* Reduced by 20% */
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23f8f9fa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
 }
 
@@ -799,6 +802,8 @@ body.dark-theme .card-footer {
     background-color: var(--input-bg);
     color: var(--text-dark);
     border-color: var(--input-border);
+    padding: 0.3rem 0.6rem; /* Reduced by 20% from typical .form-control-sm padding */
+    font-size: 0.7rem; /* Reduced by 20% from typical .form-control-sm font-size */
 }
 
 .dark-theme .form-control-sm:focus {

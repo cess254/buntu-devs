@@ -95,12 +95,12 @@ h1, h2, h3, h4, h5, h6 {
   margin-bottom: 1rem;
 }
 
-h1 { font-size: 2.5rem; }
-h2 { font-size: 2rem; }
-h3 { font-size: 1.75rem; }
-h4 { font-size: 1.5rem; }
-h5 { font-size: 1.25rem; }
-h6 { font-size: 1rem; }
+h1 { font-size: 1.8rem; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.3rem; }
+h4 { font-size: 1.15rem; }
+h5 { font-size: 0.9rem; }
+h6 { font-size: 0.7rem; }
 
 /* Links */
 a {
@@ -174,8 +174,8 @@ a:hover {
 .form-control {
   border-radius: 0.5rem;
   border: 1px solid var(--border-color);
-  padding: 0.75rem 1rem;
-  font-size: 1rem;
+  padding: 0.6rem 0.8rem; /* Reduced by 20% */
+  font-size: 0.8rem; /* Reduced by 20% */
   color: var(--text-dark);
 }
 
@@ -187,7 +187,8 @@ a:hover {
 .form-label {
   font-weight: 500;
   color: var(--text-medium);
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.4rem; /* Reduced by 20% */
+  font-size: 0.8rem; /* Added font-size for consistency */
 }
 
 /* Login Container (specific to login page) */
@@ -224,7 +225,7 @@ a:hover {
   margin-bottom: 0.75rem;
 }
 .card .card-text {
-  font-size: 1rem;
+  font-size: 0.8rem; /* Reduced by 20% */
   color: var(--text-medium);
 }
 .card .card-footer {
@@ -533,6 +534,7 @@ html {
 
 body {
   font-family: 'Inter', sans-serif;
+  font-size: 0.8rem; /* Reduced by 20% from assumed 1rem base */
   color: var(--text-dark);
   line-height: 1.6;
   background-color: var(--body-bg); /* Use variable for body background */
@@ -1018,6 +1020,7 @@ body.modal-open {
 
 .settings-header .settings-subtitle {
     color: rgba(255, 255, 255, 0.85); /* Slightly transparent white for subtitle */
+    font-size: 0.72em; /* Reduced by 20% from 0.9em */
 }
 
 /* Dashboard Specific Styles */

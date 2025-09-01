@@ -170,7 +170,7 @@
               {% if request.GET.order == 'asc' %}<i class="bi bi-arrow-up"></i>{% else %}<i class="bi bi-arrow-down"></i>{% endif %}
             {% endif %}
           </a>
-        </th>h
+        </th>
         <th>
           <a href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}sort_by=title&order={% if request.GET.sort_by == 'title' and request.GET.order == 'asc' %}desc{% else %}asc{% endif %}" class="text-decoration-none text-dark">
             Title
