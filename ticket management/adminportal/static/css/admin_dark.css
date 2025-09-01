@@ -1386,6 +1386,50 @@ a:hover {
     color: var(--danger-color);
 }
 
+/* Dark theme styles for the header icon area */
+.dark-theme .admin-header .header-icon-area {
+    background-color: var(--secondary-color); /* Use a slightly different dark grey for subtle difference */
+    border-radius: 25px; /* Rounded corners */
+    padding: 5px 10px; /* Adjust padding as needed */
+    margin-left: 15px; /* Space from the search bar */
+}
+
+.dark-theme .admin-header .header-icon-area .nav-item {
+    margin-right: 0 !important; /* Remove default right margin from nav-items within this area */
+}
+
+.dark-theme .admin-header .header-icon-area .nav-link {
+    padding: 8px 12px; /* Adjust padding for icons */
+    border-radius: 20px; /* Make individual icon backgrounds rounded */
+    transition: background-color 0.2s ease;
+    color: var(--text-dark); /* Ensure icons are visible in dark mode */
+}
+
+.dark-theme .admin-header .header-icon-area .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.05); /* Subtle hover effect with light tint */
+}
+
+.dark-theme .admin-header .header-icon-area .nav-link i {
+    color: var(--text-dark); /* Ensure icon color is correct */
+}
+
+@keyframes blink-highlight-search {
+  0%, 100% {
+    box-shadow: none;
+  }
+  70% {
+    box-shadow: 0 0 0 2000px #b78160 inset; /* fills the whole row with red */
+  }
+}
+
+.highlight-blink {
+  animation: blink-highlight-search 0.5s ease-in-out 6 !important;
+  position: relative;
+  z-index: 1;
+}
+
+
+
 /* Scrollbar styles for dark theme */
 ::-webkit-scrollbar {
     width: 12px;

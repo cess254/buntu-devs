@@ -59,6 +59,7 @@ urlpatterns = [
     path('compose_message/', views.compose_message, name='compose_message'),
     path('message_thread/<int:thread_id>/', views.message_thread, name='message_thread'),
     path('mark_notification_read/<int:notification_id>/', views.mark_notification_read, name='mark_notification_read'),
+    path('mark_notification_read_ajax/<int:notification_id>/', views.mark_notification_read_ajax, name='mark_notification_read_ajax'),
     path('delete_notification/<int:notification_id>/', views.delete_notification, name='delete_notification'),
     path('comments/', views.comments_view, name='comments'), # New comments page
     path('comments/search_suggestions/', views.comment_search_suggestions, name='comment_search_suggestions'),
@@ -66,8 +67,7 @@ urlpatterns = [
     path('get-mentionable-users-json/', views.get_mentionable_users_json, name='get_mentionable_users_json'),
     path('share-comment/<int:comment_id>/', views.share_comment, name='share_comment'),
     path('comments/bulk-delete/', views.bulk_delete_comments, name='bulk_delete_comments'),
-    path('comments/bulk-make-visible/', views.bulk_make_comments_visible, name='bulk_make_comments_visible'),
-    path('comments/bulk-make-hidden/', views.bulk_make_comments_hidden, name='bulk_make_comments_hidden'),
     path('comments/bulk-pin/', views.bulk_pin_comments, name='bulk_pin_comments'),
     path('comments/bulk-unpin/', views.bulk_unpin_comments, name='bulk_unpin_comments'),
+    path('comments/<int:comment_id>/delete/', views.delete_comment_ajax, name='delete_comment_ajax'),
 ]

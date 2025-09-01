@@ -272,30 +272,39 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  console.log('clients.html: DOMContentLoaded fired.');
-  const urlParams = new URLSearchParams(window.location.search);
-  const highlightId = urlParams.get('highlight_id');
-  const highlightType = urlParams.get('highlight_type');
-
-  console.log('clients.html: highlightId =', highlightId, ', highlightType =', highlightType);
-
-  if (highlightId && highlightType === 'client') {
-    const clientRow = document.getElementById(`client-${highlightId}`);
-    if (clientRow) {
-      console.log('clients.html: Found client row, adding highlight-row class:', clientRow);
-      clientRow.classList.add('highlight-row');
-
-      // Remove highlight after 5 seconds
+  // Function to apply highlight and scroll
+  function applyHighlightAndScroll(elementId, className, duration) {
+    const element = document.getElementById(elementId);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element.classList.add(className);
       setTimeout(() => {
-        console.log('clients.html: Removing highlight-row from client element:', clientRow);
-        clientRow.classList.remove('highlight-row');
-      }, 5000); // 5000 milliseconds = 5 seconds
-    } else {
-      console.log('clients.html: No client row found for highlightId:', highlightId);
+        element.classList.remove(className);
+      }, duration);
     }
-  } else {
-    console.log('clients.html: No highlightId or highlightType is not "client".');
   }
+
+  // Handle highlighting from URL parameter (for global search results)
+  const urlParams = new URLSearchParams(window.location.search);
+  const highlightIdFromParam = urlParams.get('highlight');
+  if (highlightIdFromParam) {
+    applyHighlightAndScroll(highlightIdFromParam, 'highlight-blink', 3000);
+  }
+
+  // Handle highlighting from hash (for notifications)
+  function highlightRowFromHash() {
+    const hash = window.location.hash;
+    if (hash) {
+      const targetId = hash.substring(1); // Remove the '#'
+      applyHighlightAndScroll(targetId, 'highlight-row', 2500); // Existing notification highlight
+    }
+  }
+
+  // Call highlight function on page load for hash
+  highlightRowFromHash();
+
+  // Re-call highlight function if hash changes without full page reload
+  window.addEventListener('hashchange', highlightRowFromHash);
 });
 </script>
 

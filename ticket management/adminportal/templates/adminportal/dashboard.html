@@ -143,7 +143,11 @@
           <ul class="list-group list-group-flush">
             {% for ticket in recent_activity %}
             <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-              <a href="{% url 'adminportal:tickets' %}?highlight_id={{ ticket.id }}&highlight_type=ticket" class="d-flex justify-content-between align-items-center text-decoration-none text-dark w-100">
+              {% if ticket.status == 'pending_approval' %}
+                <a href="{% url 'adminportal:review_ticket' ticket.id %}" class="d-flex justify-content-between align-items-center text-decoration-none text-dark w-100">
+              {% else %}
+                <a href="{% url 'adminportal:view_ticket' ticket.id %}" class="d-flex justify-content-between align-items-center text-decoration-none text-dark w-100">
+              {% endif %}
                 <div>
                   <span class="badge me-2" style="background-color: {{ ticket.status|get_status_color }};">{{ ticket.get_status_display|capfirst }}</span>
                   <strong>{{ ticket.title }}</strong> - <span class="text-muted">{{ ticket.client.name }}</span>

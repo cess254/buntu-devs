@@ -135,7 +135,7 @@ SOCIALACCOUNT_PROVIDERS = {
 
 
 SOCIALACCOUNT_AUTO_SIGNUP = True
-ACCOUNT_EMAIL_VERIFICATION = "none"
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_AUTHENTICATION_METHOD = "email"
 ACCOUNT_EMAIL_REQUIRED = True
 SOCIALACCOUNT_ADAPTER = 'core.adapters.MySocialAccountAdapter'
@@ -216,6 +216,9 @@ STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.ManifestStaticFilesSto
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Allauth password reset timeout (in seconds) - 1 day
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
 
 # Session settings for timeout
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False # Session will not expire when browser closes

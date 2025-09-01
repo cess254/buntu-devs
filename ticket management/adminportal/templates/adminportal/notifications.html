@@ -3,14 +3,17 @@
 <div class="container py-4">
   <h3>Notifications</h3>
   <div class="d-flex justify-content-end mb-2">
-    <form method="post" action="{% url 'adminportal:delete_all_notifications' %}">{% csrf_token %}
-      <button class="btn btn-outline-danger btn-sm ms-2">Delete all</button>
+    <form method="post" action="{% url 'adminportal:mark_all_notifications_read' %}" class="d-inline">{% csrf_token %}
+      <button class="btn btn-outline-primary btn-sm me-2">Mark all as read</button>
+    </form>
+    <form method="post" action="{% url 'adminportal:delete_all_notifications' %}" class="d-inline">{% csrf_token %}
+      <button class="btn btn-outline-danger btn-sm">Delete all</button>
     </form>
   </div>
   <ul class="list-group">
     {% for notif in notifications %}
       <li class="list-group-item d-flex justify-content-between align-items-center {% if not notif.is_read %}notification-unread{% else %}notification-read{% endif %}">
-        <a href="{{ notif.url }}{% if notif.target_id %}#{{ notif.target_type }}-{{ notif.target_id }}{% endif %}" class="btn btn-link text-decoration-none p-0 text-start {% if not notif.is_read %}fw-bold{% endif %}">{{ notif.content }}</a>
+        <a href="{{ notif.url }}{% if notif.target_id %}#{{ notif.target_type }}-{{ notif.target_id }}{% endif %}" class="btn btn-link text-decoration-none p-0 text-start {% if not notif.is_read %}fw-bold{% endif %}" data-notification-id="{{ notif.id }}">{{ notif.content }}</a>
         <div>
           <form method="post" action="{% url 'adminportal:delete_notification' notif.id %}" class="d-inline">{% csrf_token %}
             <button type="submit" class="btn btn-sm btn-link text-danger"><i class="bi bi-trash"></i></button>

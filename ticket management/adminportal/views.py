@@ -252,7 +252,7 @@ def handle_add_client_submission(request):
     token = default_token_generator.make_token(user)
     # Assuming your password reset URL is named 'password_reset_confirm' in core/urls.py
     # You might need to adjust this URL name based on your project's actual URL configuration
-    reset_password_path = reverse('account:account_reset_password_from_key', kwargs={'uidb36': uid, 'key': token})
+    reset_password_path = reverse('account_reset_password_from_key', kwargs={'uidb36': uid, 'key': token})
     # Construct the full URL. Replace 'http://127.0.0.1:8000' with your actual domain in production
     # Consider adding SITE_URL to your settings.py for production
     reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
@@ -537,7 +537,7 @@ def handle_add_employee_submission(request):
     # Generate password reset link
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
-    reset_password_path = reverse('account:account_reset_password_from_key', kwargs={'uidb36': uid, 'key': token})
+    reset_password_path = reverse('account_reset_password_from_key', kwargs={'uidb36': uid, 'key': token})
     reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
 
     # Render email content from template
@@ -1793,6 +1793,21 @@ def mark_notification_read(request, notification_id):
 
 @user_passes_test(is_admin)
 @require_POST
+def mark_notification_read_ajax(request, notification_id):
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        try:
+            notif = Notification.objects.get(id=notification_id, user=request.user)
+            notif.is_read = True
+            notif.save()
+            return JsonResponse({'success': True, 'message': 'Notification marked as read.'})
+        except Notification.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Notification not found.'}, status=404)
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
+    return JsonResponse({'success': False, 'message': 'Invalid request method or not an AJAX request.'}, status=400)
+
+@user_passes_test(is_admin)
+@require_POST
 def delete_notification(request, notification_id):
     from core.models import Notification
     notif = Notification.objects.get(id=notification_id, user=request.user)
@@ -2141,51 +2156,6 @@ def bulk_delete_comments(request):
         return JsonResponse({'success': False, 'message': f'An error occurred while deleting comments: {str(e)}'}, status=500)
     return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
 
-@user_passes_test(is_admin)
-@require_POST
-def bulk_make_comments_visible(request):
-    """
-    Handle bulk making selected comments visible.
-    Expects a list of comment IDs in the request body as JSON.
-    """
-    try:
-        data = json.loads(request.body)
-        comment_ids = data.get('comment_ids', [])
-
-        if not comment_ids:
-            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
-        
-        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_public=True)
-        return JsonResponse({'success': True, 'message': f'Successfully made {updated_count} comment(s) visible.'})
-            
-    except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
-    except Exception as e:
-        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
-
-@user_passes_test(is_admin)
-@require_POST
-def bulk_make_comments_hidden(request):
-    """
-    Handle bulk making selected comments hidden.
-    Expects a list of comment IDs in the request body as JSON.
-    """
-    try:
-        data = json.loads(request.body)
-        comment_ids = data.get('comment_ids', [])
-
-        if not comment_ids:
-            return JsonResponse({'success': False, 'message': 'No comments selected.'}, status=400)
-        
-        updated_count = Comment.objects.filter(id__in=comment_ids).update(is_public=False)
-        return JsonResponse({'success': True, 'message': f'Successfully made {updated_count} comment(s) hidden.'})
-            
-    except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
-    except Exception as e:
-        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
 
 @user_passes_test(is_admin)
 @require_POST
@@ -2232,6 +2202,23 @@ def bulk_unpin_comments(request):
     except Exception as e:
         return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
     return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+@user_passes_test(is_admin)
+@require_POST
+def delete_comment_ajax(request, comment_id):
+    if request.headers.get('X-Requested-With') != 'XMLHttpRequest':
+        return JsonResponse({'success': False, 'message': 'Invalid request'}, status=400)
+    
+    try:
+        comment = get_object_or_404(Comment, id=comment_id)
+        comment.delete()
+        return JsonResponse({'success': True, 'message': 'Comment deleted successfully!'})
+    except Comment.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
 
 
 def get_users_json(request):
@@ -2298,14 +2285,14 @@ def comment_search_suggestions(request):
     if query:
         # Search for comments where content, ticket title, or user username contains the query
         comments = Comment.objects.filter(
-            Q(content__istartswith=query) |
-            Q(ticket__title__istartswith=query) |
-            Q(user__username__istartswith=query)
+            Q(content__icontains=query) |
+            Q(ticket__title__icontains=query) |
+            Q(user__username__icontains=query)
         ).values_list('content', flat=True).distinct()[:10] # Limit to 10 suggestions
         
         # Add ticket titles and usernames as suggestions if they match
-        ticket_titles = Ticket.objects.filter(title__istartswith=query).values_list('title', flat=True).distinct()[:5]
-        user_usernames = User.objects.filter(username__istartswith=query).values_list('username', flat=True).distinct()[:5]
+        ticket_titles = Ticket.objects.filter(title__icontains=query).values_list('title', flat=True).distinct()[:5]
+        user_usernames = User.objects.filter(username__icontains=query).values_list('username', flat=True).distinct()[:5]
 
         suggestions = list(comments) + list(ticket_titles) + list(user_usernames)
         suggestions = sorted(list(set(suggestions)), key=lambda x: x.lower()) # Remove duplicates and sort

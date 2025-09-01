@@ -28,6 +28,46 @@ document.addEventListener('DOMContentLoaded', () => {
     initializeTooltips();
   }
 
+  // Notification marking logic
+  const notificationLinks = document.querySelectorAll('.list-group-item a[data-notification-id]');
+  notificationLinks.forEach(link => {
+    link.addEventListener('click', function(event) {
+      const notificationId = this.dataset.notificationId;
+      const listItem = this.closest('.list-group-item');
+
+      if (listItem && listItem.classList.contains('notification-unread')) {
+        event.preventDefault(); 
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        fetch(`/admin/mark_notification_read_ajax/${notificationId}/`, {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+          },
+          body: JSON.stringify({ notification_id: notificationId })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            listItem.classList.remove('notification-unread');
+            listItem.classList.add('notification-read');
+            link.classList.remove('fw-bold');
+            window.location.href = link.href;
+          } else {
+            console.error('Failed to mark notification as read:', data.message);
+            window.location.href = link.href;
+          }
+        })
+        .catch(error => {
+          console.error('Error marking notification as read:', error);
+          window.location.href = link.href;
+        });
+      }
+    });
+  });
+
   if (sidebarToggle && sidebar && mainContent) {
     const sidebarToggleIcon = sidebarToggle.querySelector('i');
     const ticketsNavLink = document.querySelector('a[data-bs-toggle="collapse"][href="#tickets-collapse"]');

@@ -37,6 +37,8 @@ from django.utils.translation import gettext_lazy as _
 
 import datetime # Add this import at the top of the file
 
+
+
 class User(AbstractUser):
     ROLE_CHOICES = (
         ('admin', 'Admin'),
@@ -49,7 +51,7 @@ class User(AbstractUser):
         ('locked', 'Locked'), # Added 'locked' status
     )
 
-    username = models.CharField(max_length=150, unique=False, blank=True)
+    username = models.CharField(max_length=150, unique=False, blank=True, null=True)
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=10, choices=ROLE_CHOICES)
     specialization = models.CharField(max_length=100, blank=True, null=True)

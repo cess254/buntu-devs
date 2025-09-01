@@ -167,79 +167,81 @@
         <div id="searchDropdown" class="dropdown-menu shadow" style="max-height: 300px; overflow-y: auto; display: none; position: absolute; z-index: 999;"></div>
       </form>
 
-      <ul class="navbar-nav ms-auto">
-        <!-- Notification Dropdown -->
-        <li class="nav-item dropdown me-3">
-          <a class="nav-link position-relative" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-bell fs-5"></i>
-            {% if header_unread_count > 0 %}
-              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ header_unread_count }}</span>
-            {% endif %}
-          </a>
-          <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="notificationDropdown" style="min-width: 320px;">
-            <li class="dropdown-header">Notifications</li>
-            {% for notif in header_notifications %}
-              <li>
-                <form method="post" action="{% url 'adminportal:mark_notification_read' notif.id %}" class="d-inline">{% csrf_token %}
-                  <button type="submit" class="dropdown-item {% if not notif.is_read %}notification-unread{% else %}notification-read{% endif %}">
-                    {{ notif.content|truncatechars:50 }}
-                  </button>
-                </form>
+      <div class="d-flex align-items-center header-icon-area">
+        <ul class="navbar-nav ms-auto flex-row">
+          <!-- Notification Dropdown -->
+          <li class="nav-item dropdown me-3">
+            <a class="nav-link position-relative" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-bell fs-5"></i>
+              {% if header_unread_count > 0 %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ header_unread_count }}</span>
+              {% endif %}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="notificationDropdown" style="min-width: 320px;">
+              <li class="dropdown-header">Notifications</li>
+              {% for notif in header_notifications %}
+                <li>
+                  <form method="post" action="{% url 'adminportal:mark_notification_read' notif.id %}" class="d-inline">{% csrf_token %}
+                    <button type="submit" class="dropdown-item {% if not notif.is_read %}notification-unread{% else %}notification-read{% endif %}">
+                      {{ notif.content|truncatechars:50 }}
+                    </button>
+                  </form>
+                </li>
+              {% empty %}
+                <li><span class="dropdown-item text-muted">No notifications</span></li>
+              {% endfor %}
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-primary" href="{% url 'adminportal:notifications' %}">View all notifications</a></li>
+            </ul>
+          </li>
+
+          <!-- Messages Dropdown -->
+          <li class="nav-item dropdown me-3">
+            <a class="nav-link position-relative" href="#" id="messagesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-chat-dots fs-5"></i>
+              {% if header_messages and header_messages|length > 0 %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ header_messages|length }}</span>
+              {% endif %}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="messagesDropdown" style="min-width: 320px;">
+              <li class="dropdown-header">Messages</li>
+              {% for msg in header_messages %}
+                <li>
+                  <a class="dropdown-item" href="{% url 'adminportal:messages' %}">
+                    <span class="fw-bold">{{ msg.sender.username }}</span>: {{ msg.content|truncatechars:50 }}
+                    <br><small class="text-muted">{{ msg.created_at|date:'M d, H:i' }}</small>
+                  </a>
+                </li>
+              {% empty %}
+                <li><span class="dropdown-item text-muted">No messages</span></li>
+              {% endfor %}
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-primary" href="{% url 'adminportal:messages' %}">View all messages</a></li>
+            </ul>
+          </li>
+
+
+          <!-- Profile Dropdown -->
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+              <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;">
+                {{ request.user.username }}
+              </div>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow">
+              <li class="dropdown-header text-center">
+                <strong>{{ request.user.username }}</strong><br>
+                <small class="text-muted">{{ request.user.email }}</small>
               </li>
-            {% empty %}
-              <li><span class="dropdown-item text-muted">No notifications</span></li>
-            {% endfor %}
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item text-primary" href="{% url 'adminportal:notifications' %}">View all notifications</a></li>
-          </ul>
-        </li>
-
-        <!-- Messages Dropdown -->
-        <li class="nav-item dropdown me-3">
-          <a class="nav-link position-relative" href="#" id="messagesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-chat-dots fs-5"></i>
-            {% if header_messages and header_messages|length > 0 %}
-              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ header_messages|length }}</span>
-            {% endif %}
-          </a>
-          <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="messagesDropdown" style="min-width: 320px;">
-            <li class="dropdown-header">Messages</li>
-            {% for msg in header_messages %}
-              <li>
-                <a class="dropdown-item" href="{% url 'adminportal:messages' %}">
-                  <span class="fw-bold">{{ msg.sender.username }}</span>: {{ msg.content|truncatechars:50 }}
-                  <br><small class="text-muted">{{ msg.created_at|date:'M d, H:i' }}</small>
-                </a>
-              </li>
-            {% empty %}
-              <li><span class="dropdown-item text-muted">No messages</span></li>
-            {% endfor %}
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item text-primary" href="{% url 'adminportal:messages' %}">View all messages</a></li>
-          </ul>
-        </li>
-
-
-        <!-- Profile Dropdown -->
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
-            <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;">
-              {{ request.user.username }}
-            </div>
-          </a>
-          <ul class="dropdown-menu dropdown-menu-end shadow">
-            <li class="dropdown-header text-center">
-              <strong>{{ request.user.username }}</strong><br>
-              <small class="text-muted">{{ request.user.email }}</small>
-            </li>
-            <li><hr class="dropdown-divider" /></li>
-            <li><a class="dropdown-item" href="{% url 'adminportal:profile_settings' %}"><i class="bi bi-person-circle me-2"></i>Profile Settings</a></li>
-            <li><a class="dropdown-item" href="{% url 'adminportal:settings' %}"><i class="bi bi-sliders me-2"></i>Settings</a></li>
-            <li><hr class="dropdown-divider" /></li>
-            <li><a class="dropdown-item text-danger" href="{% url 'core:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
-          </ul>
-        </li>
-      </ul>
+              <li><hr class="dropdown-divider" /></li>
+              <li><a class="dropdown-item" href="{% url 'adminportal:profile_settings' %}"><i class="bi bi-person-circle me-2"></i>Profile Settings</a></li>
+              <li><a class="dropdown-item" href="{% url 'adminportal:settings' %}"><i class="bi bi-sliders me-2"></i>Settings</a></li>
+              <li><hr class="dropdown-divider" /></li>
+              <li><a class="dropdown-item text-danger" href="{% url 'core:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
     </nav>
 
     <!-- Main Content Block -->
@@ -254,5 +256,25 @@
    <script src="{% static 'js/settings.js' %}"></script>
   {% block extra_js %}{% endblock %}
   <div id="toast-container-fixed" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1050;"></div>
+
+  <!-- Single Delete Confirmation Modal -->
+  <div class="modal fade" id="singleDeleteConfirmationModal" tabindex="-1" aria-labelledby="singleDeleteConfirmationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="singleDeleteConfirmationModalLabel">Confirm Deletion</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          Are you sure you want to delete this comment? This action cannot be undone.
+          <input type="hidden" id="singleDeleteCommentId">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirm-single-delete-comment">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

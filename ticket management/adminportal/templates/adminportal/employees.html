@@ -394,22 +394,44 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Global function for scrolling and highlighting based on URL hash
-  function scrollToHashElement() {
+  function highlightRowFromHash() {
     const hash = window.location.hash;
     if (hash) {
-      const targetElement = document.querySelector(hash);
+      const targetId = hash.substring(1); // Remove the '#'
+      const targetElement = document.getElementById(targetId);
       if (targetElement) {
-        targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
         targetElement.classList.add('highlight-row');
+        targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        // Remove highlight after animation (5s total for 5 iterations of 0.5s)
         setTimeout(() => {
           targetElement.classList.remove('highlight-row');
-        }, 5000);
+        }, 2500); // 0.5s * 5 = 2.5s
       }
     }
   }
 
-  // Call scrollToHashElement on page load
-  scrollToHashElement();
+  // Call highlight function on page load
+  highlightRowFromHash();
+
+  // Re-call highlight function if hash changes without full page reload
+  window.addEventListener('hashchange', highlightRowFromHash);
+
+  // Handle highlighting from URL parameter (for global search results)
+  const urlParams = new URLSearchParams(window.location.search);
+  const highlightIdFromParam = urlParams.get('highlight');
+  if (highlightIdFromParam) {
+    const element = document.getElementById(highlightIdFromParam);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element.classList.add('highlight-blink');
+
+      // Remove highlight after a few seconds
+      setTimeout(() => {
+        element.classList.remove('highlight-blink');
+      }, 3000);
+    }
+  }
 });
 </script>
 {% endblock %}

@@ -205,12 +205,18 @@
     </thead>
     <tbody>
       {% for ticket in tickets %}
-      <tr class="clickable-row {% if highlight_id and highlight_id|stringformat:"s" == ticket.id|stringformat:"s" %}highlight-row{% endif %}" id="ticket-row-{{ ticket.id }}">
+      <tr class="clickable-row" id="ticket-{{ ticket.id }}">
         <td><input type="checkbox" class="ticket-checkbox form-check-input" value="{{ ticket.id }}"></td>
         <td>
-          <a href="{% url 'adminportal:view_ticket' ticket.id %}" class="ticket-id-text text-decoration-none fw-bold">
-            {{ ticket.id }}
-          </a>
+          {% if ticket.status == 'pending_approval' %}
+            <a href="{% url 'adminportal:review_ticket' ticket.id %}" class="ticket-id-text text-decoration-none fw-bold">
+              {{ ticket.id }}
+            </a>
+          {% else %}
+            <a href="{% url 'adminportal:view_ticket' ticket.id %}" class="ticket-id-text text-decoration-none fw-bold">
+              {{ ticket.id }}
+            </a>
+          {% endif %}
         </td>
         <td>{{ ticket.title }}</td>
         <td>
@@ -566,23 +572,43 @@
 </script>
 <script src="{% static 'js/tickets.js' %}"></script>
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const highlightId = "{{ highlight_id }}";
-    const highlightType = "{{ highlight_type }}";
+  document.addEventListener('DOMContentLoaded', () => {
+    function highlightRowFromHash() {
+      const hash = window.location.hash;
+      if (hash) {
+        const targetId = hash.substring(1); // Remove the '#'
+        const targetElement = document.getElementById(targetId);
+        if (targetElement) {
+          targetElement.classList.add('highlight-row');
+          targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-    if (highlightId && highlightType === 'ticket') {
-      const targetRow = document.getElementById(`ticket-row-${highlightId}`);
-      if (targetRow) {
-        // Scroll to the element
-        targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          // Remove highlight after animation (5s total for 5 iterations of 0.5s)
+          setTimeout(() => {
+            targetElement.classList.remove('highlight-row');
+          }, 2500); // 0.5s * 5 = 2.5s
+        }
+      }
+    }
 
-        // Add a temporary class for blinking effect
-        targetRow.classList.add('blink-highlight');
+    // Call highlight function on page load
+    highlightRowFromHash();
 
-        // Remove the blinking class after a few seconds
+    // Re-call highlight function if hash changes without full page reload
+    window.addEventListener('hashchange', highlightRowFromHash);
+
+    // Handle highlighting from URL parameter (for global search results)
+    const urlParams = new URLSearchParams(window.location.search);
+    const highlightIdFromParam = urlParams.get('highlight');
+    if (highlightIdFromParam) {
+      const element = document.getElementById(highlightIdFromParam);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        element.classList.add('highlight-blink');
+
+        // Remove highlight after a few seconds
         setTimeout(() => {
-          targetRow.classList.remove('blink-highlight');
-        }, 5000); // Blink for 5 seconds
+          element.classList.remove('highlight-blink');
+        }, 3000);
       }
     }
   });

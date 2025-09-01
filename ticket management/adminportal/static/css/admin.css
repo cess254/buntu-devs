@@ -1342,9 +1342,45 @@ input::placeholder, textarea::placeholder {
 }
 
 /* Class to apply the highlight effect to a row */
-.highlight-row td {
-  /* Apply background to table cells to ensure full row highlight */
+.highlight-row td,
+.highlight-row.list-group-item {
+  /* Apply background to table cells or list group items to ensure full row highlight */
   animation: blink-highlight 0.5s ease-in-out 5; /* 1s duration, 5 iterations for 5 seconds total */
 }
 
 /* Removed custom sticky header styles as Bootstrap's sticky-top class will be used */
+
+/* Keyframe animation for blinking effect for global search results */
+@keyframes blink-highlight-search {
+  0%, 100% { background-color: transparent; } /* Default background or white */
+  70% { background-color: #d1ecf1; } /* Highlight color (light blue) */
+}
+
+/* Class to apply the highlight effect to a row in global search results */
+.highlight-blink,
+.highlight-blink td,
+.highlight-blink.list-group-item {
+  animation: blink-highlight-search 0.5s ease-in-out 6 !important;
+}
+
+/* Styles for the header icon area */
+.admin-header .header-icon-area {
+    background-color: #e9ecef; /* A very light grey for subtle difference */
+    border-radius: 25px; /* Rounded corners */
+    padding: 5px 15px; /* Adjust padding as needed */
+    margin-left: 15px; /* Space from the search bar */
+}
+
+.admin-header .header-icon-area .nav-item {
+    margin-right: 0 !important; /* Remove default right margin from nav-items within this area */
+}
+
+.admin-header .header-icon-area .nav-link {
+    padding: 8px 12px; /* Adjust padding for icons */
+    border-radius: 20px; /* Make individual icon backgrounds rounded */
+    transition: background-color 0.2s ease;
+}
+
+.admin-header .header-icon-area .nav-link:hover {
+    background-color: rgba(0, 0, 0, 0.05); /* Subtle hover effect */
+}

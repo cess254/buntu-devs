@@ -173,7 +173,70 @@ document.addEventListener('DOMContentLoaded', function() {
                 likeCount.textContent = data.likes_count;
             });
         }
+
+        const deleteButton = event.target.closest('.delete-comment-button');
+        if (deleteButton) {
+            event.preventDefault();
+            const commentId = deleteButton.dataset.commentId;
+            
+            // Show confirmation modal for individual delete
+            document.getElementById('singleDeleteCommentId').value = commentId;
+            const singleDeleteModal = new bootstrap.Modal(document.getElementById('singleDeleteConfirmationModal'));
+            singleDeleteModal.show();
+        }
     });
+
+    // Handle confirmation for deleting a single comment
+    const confirmSingleDeleteCommentBtn = document.getElementById('confirm-single-delete-comment');
+    if (confirmSingleDeleteCommentBtn) {
+        confirmSingleDeleteCommentBtn.addEventListener('click', function() {
+            const commentId = document.getElementById('singleDeleteCommentId').value;
+            const deleteUrl = `/admin/comments/${commentId}/delete/`; // Assuming this URL exists
+            const singleDeleteModal = bootstrap.Modal.getInstance(document.getElementById('singleDeleteConfirmationModal'));
+
+            fetch(deleteUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest' // Add this header
+                },
+                body: JSON.stringify({ comment_id: commentId })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(errorData => {
+                        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+                    }).catch(() => {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    if (singleDeleteModal) {
+                        singleDeleteModal.hide();
+                    }
+                    sessionStorage.setItem('singleDeleteSuccessMessage', data.message);
+                    location.reload();
+                } else {
+                    if (singleDeleteModal) {
+                        singleDeleteModal.hide();
+                    }
+                    showToast(data.message || 'An error occurred during deletion.', 'danger');
+                    console.error('Single delete failed:', data.message);
+                }
+            })
+            .catch(error => {
+                if (singleDeleteModal) {
+                    singleDeleteModal.hide();
+                }
+                showToast(error.message || 'An unexpected error occurred. Please try again.', 'danger');
+                console.error('Error during single delete fetch:', error);
+            });
+        });
+    }
 
     // Reply button functionality
     document.body.addEventListener('click', function(event) {
@@ -271,97 +334,127 @@ document.addEventListener('DOMContentLoaded', function() {
     const bulkActionForm = document.getElementById('bulk-action-form');
 
     if (selectedCommentsCountSpan && bulkActionGoButton && bulkActionSelect && bulkActionForm) {
-        const selectAllCheckbox = document.getElementById('selectAll');
-        const commentCheckboxes = document.querySelectorAll('.form-check-input[type="checkbox"][value]');
+        // Use event delegation for select-all-checkbox and comment-checkboxes
+        document.addEventListener('change', function(event) {
+            if (event.target.classList.contains('select-all-checkbox')) {
+                const isChecked = event.target.checked;
+                document.querySelectorAll('.comment-checkbox').forEach(checkbox => {
+                    checkbox.checked = isChecked;
+                });
+                updateSelectedCount();
+            } else if (event.target.classList.contains('comment-checkbox')) {
+                const selectAllCheckbox = document.querySelector('.select-all-checkbox');
+                if (selectAllCheckbox) {
+                    if (!event.target.checked) {
+                        selectAllCheckbox.checked = false;
+                    } else {
+                        const allChecked = Array.from(document.querySelectorAll('.comment-checkbox')).every(cb => cb.checked);
+                        selectAllCheckbox.checked = allChecked;
+                    }
+                }
+                updateSelectedCount();
+            }
+        });
         
         // Get total comments count from data attribute in the HTML
         const totalCommentsCountFromHTML = parseInt(selectedCommentsCountSpan.dataset.totalComments || '0');
-        console.log('dataset.totalComments:', selectedCommentsCountSpan.dataset.totalComments);
-        console.log('totalCommentsCountFromHTML:', totalCommentsCountFromHTML);
 
         function updateSelectedCount() {
-            const checkedCount = document.querySelectorAll('.form-check-input[type="checkbox"][value]:checked').length;
+            const checkedCount = document.querySelectorAll('.comment-checkbox:checked').length;
             selectedCommentsCountSpan.textContent = `${checkedCount} of ${totalCommentsCountFromHTML} selected`;
             bulkActionGoButton.disabled = checkedCount === 0;
         }
 
-        function setGoButtonBehavior() {
+        function setBulkActionFormAction() {
             const selectedAction = bulkActionSelect.value;
             if (selectedAction === 'delete') {
                 bulkActionForm.action = bulkActionForm.getAttribute('data-delete-url');
-                bulkActionGoButton.removeAttribute('data-bs-toggle');
-                bulkActionGoButton.removeAttribute('data-bs-target');
-                bulkActionGoButton.type = 'button'; // Change to button for delete as well
-            } else if (selectedAction === 'make_visible') {
-                bulkActionForm.action = "{% url 'adminportal:bulk_make_comments_visible' %}"; // Assuming this URL exists
-                bulkActionGoButton.removeAttribute('data-bs-toggle');
-                bulkActionGoButton.removeAttribute('data-bs-target');
-                bulkActionGoButton.type = 'submit';
-            } else if (selectedAction === 'make_hidden') {
-                bulkActionForm.action = "{% url 'adminportal:bulk_make_comments_hidden' %}"; // Assuming this URL exists
-                bulkActionGoButton.removeAttribute('data-bs-toggle');
-                bulkActionGoButton.removeAttribute('data-bs-target');
-                bulkActionGoButton.type = 'submit';
-            } else if (selectedAction === 'pin_comments') {
-                bulkActionForm.action = "{% url 'adminportal:bulk_pin_comments' %}"; // Assuming this URL exists
-                bulkActionGoButton.removeAttribute('data-bs-toggle');
-                bulkActionGoButton.removeAttribute('data-bs-target');
-                bulkActionGoButton.type = 'submit';
-            } else if (selectedAction === 'unpin_comments') {
-                bulkActionForm.action = "{% url 'adminportal:bulk_unpin_comments' %}"; // Assuming this URL exists
-                bulkActionGoButton.removeAttribute('data-bs-toggle');
-                bulkActionGoButton.removeAttribute('data-bs-target');
-                bulkActionGoButton.type = 'submit';
+            } else if (selectedAction === 'pin') {
+                bulkActionForm.action = bulkActionForm.getAttribute('data-pin-url');
+            } else if (selectedAction === 'unpin') {
+                bulkActionForm.action = bulkActionForm.getAttribute('data-unpin-url');
             }
+            // For all bulk actions, we'll use a fetch request, so the form's default submit behavior is prevented.
+            // The 'action' attribute is primarily for clarity and fallback, but not directly used for fetch.
         }
-
-        if (selectAllCheckbox) {
-            selectAllCheckbox.addEventListener('change', function() {
-                commentCheckboxes.forEach(checkbox => {
-                    checkbox.checked = this.checked;
-                });
-                updateSelectedCount();
-            });
-        }
-
-        commentCheckboxes.forEach(checkbox => {
-            checkbox.addEventListener('change', function() {
-                if (!this.checked) {
-                    selectAllCheckbox.checked = false;
-                } else {
-                    const allChecked = Array.from(commentCheckboxes).every(cb => cb.checked);
-                    selectAllCheckbox.checked = allChecked;
-                }
-                updateSelectedCount();
-            });
-        });
 
         if (bulkActionSelect) {
-            bulkActionSelect.addEventListener('change', setGoButtonBehavior);
+            bulkActionSelect.addEventListener('change', setBulkActionFormAction);
         }
 
         if (bulkActionGoButton) {
             bulkActionGoButton.addEventListener('click', function(event) {
+                event.preventDefault(); // Prevent default form submission
+
                 const selectedAction = bulkActionSelect.value;
-                const selectedCommentIds = Array.from(document.querySelectorAll('.form-check-input[type="checkbox"][value]:checked')).map(cb => cb.value);
+                const selectedCommentIds = Array.from(document.querySelectorAll('.comment-checkbox:checked')).map(cb => cb.value);
 
                 if (selectedCommentIds.length === 0) {
-                    event.preventDefault();
                     showToast('Please select at least one comment to perform this action.', 'danger');
                     return;
                 }
 
-                // For delete action, show confirmation modal
+                let url = '';
+                let successMessage = '';
+                let errorMessage = '';
+
                 if (selectedAction === 'delete') {
-                    event.preventDefault();
-                    document.getElementById('bulkDeleteCommentIds').value = JSON.stringify(selectedCommentIds);
+                    url = bulkActionForm.getAttribute('data-delete-url');
+                    successMessage = 'Selected comments deleted successfully!';
+                    errorMessage = 'Failed to delete selected comments.';
+                    
+                    // Show confirmation modal for bulk delete
+                    document.getElementById('bulkCommentIds').value = JSON.stringify(selectedCommentIds);
                     document.getElementById('delete-count').textContent = selectedCommentIds.length;
                     const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmationModal'));
                     deleteModal.show();
+                    return; // Exit to wait for modal confirmation
+                } else if (selectedAction === 'pin') {
+                    url = bulkActionForm.getAttribute('data-pin-url');
+                    successMessage = 'Selected comments pinned successfully!';
+                    errorMessage = 'Failed to pin selected comments.';
+                } else if (selectedAction === 'unpin') {
+                    url = bulkActionForm.getAttribute('data-unpin-url');
+                    successMessage = 'Selected comments unpinned successfully!';
+                    errorMessage = 'Failed to unpin selected comments.';
                 } else {
-                    // For other actions, submit the form directly
-                    bulkActionForm.submit();
+                    showToast('Please select a valid bulk action.', 'danger');
+                    return;
                 }
+
+                // Perform fetch request for pin/unpin actions
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({ comment_ids: selectedCommentIds })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(errorData => {
+                            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+                        }).catch(() => {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        showToast(successMessage, 'success');
+                        location.reload(); // Reload page to reflect changes
+                    } else {
+                        showToast(data.message || errorMessage, 'danger');
+                        console.error('Bulk action failed:', data.message);
+                    }
+                })
+                .catch(error => {
+                    showToast(error.message || 'An unexpected error occurred. Please try again.', 'danger');
+                    console.error('Error during bulk action fetch:', error);
+                });
             });
         }
 
@@ -369,7 +462,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const confirmDeleteCommentsBtn = document.getElementById('confirm-delete-comments');
         if (confirmDeleteCommentsBtn) {
             confirmDeleteCommentsBtn.addEventListener('click', function() {
-                const selectedCommentIds = JSON.parse(document.getElementById('bulkDeleteCommentIds').value);
+                const selectedCommentIds = JSON.parse(document.getElementById('bulkCommentIds').value);
                 const deleteUrl = bulkActionForm.getAttribute('data-delete-url');
                 const deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmationModal'));
 
@@ -396,7 +489,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (deleteModal) {
                             deleteModal.hide();
                         }
-                        sessionStorage.setItem('bulkDeleteSuccessMessage', data.message);
+                        sessionStorage.setItem('bulkActionSuccessMessage', data.message);
                         location.reload();
                     } else {
                         if (deleteModal) {
@@ -428,15 +521,22 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
 
-        // Check for bulk delete success message in sessionStorage after page load
-        const bulkDeleteSuccessMessage = sessionStorage.getItem('bulkDeleteSuccessMessage');
-        if (bulkDeleteSuccessMessage) {
-            showToast(bulkDeleteSuccessMessage, 'success');
-            sessionStorage.removeItem('bulkDeleteSuccessMessage');
+        // Check for bulk action success message in sessionStorage after page load
+        const bulkActionSuccessMessage = sessionStorage.getItem('bulkActionSuccessMessage');
+        if (bulkActionSuccessMessage) {
+            showToast(bulkActionSuccessMessage, 'success');
+            sessionStorage.removeItem('bulkActionSuccessMessage');
+        }
+
+        // Check for single delete success message in sessionStorage after page load
+        const singleDeleteSuccessMessage = sessionStorage.getItem('singleDeleteSuccessMessage');
+        if (singleDeleteSuccessMessage) {
+            showToast(singleDeleteSuccessMessage, 'success');
+            sessionStorage.removeItem('singleDeleteSuccessMessage');
         }
 
         // Initial setup on page load
-        setGoButtonBehavior();
+        setBulkActionFormAction();
         updateSelectedCount();
         if (bulkActionSelect) {
             bulkActionSelect.dispatchEvent(new Event('change'));
@@ -451,13 +551,18 @@ document.addEventListener('DOMContentLoaded', function() {
         commentSearchInput.addEventListener('input', debounce(function() {
             const query = this.value.trim();
             commentSuggestionsDiv.style.width = commentSearchInput.offsetWidth + 'px'; // Dynamically set width
-            if (query.length > 2) { // Only search if query is at least 3 characters
-                fetch(`/admin/comments/search_suggestions/?q=${encodeURIComponent(query)}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        displaySearchSuggestions(data.suggestions, commentSuggestionsDiv, commentSearchInput);
-                    })
-                    .catch(error => console.error('Error fetching search suggestions:', error));
+            if (query.length > 0) { // Search as soon as user types one character
+                const suggestionsUrl = commentSearchInput.dataset.suggestionsUrl;
+                if (suggestionsUrl) {
+                    fetch(`${suggestionsUrl}?q=${encodeURIComponent(query)}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            displaySearchSuggestions(data.suggestions, commentSuggestionsDiv, commentSearchInput);
+                        })
+                        .catch(error => console.error('Error fetching search suggestions:', error));
+                } else {
+                    console.error('Search suggestions URL not found on comment-search-input.');
+                }
             } else {
                 commentSuggestionsDiv.innerHTML = '';
                 commentSuggestionsDiv.style.display = 'none';
