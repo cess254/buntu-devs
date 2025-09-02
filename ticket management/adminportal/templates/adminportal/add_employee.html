@@ -18,39 +18,41 @@
 
 <h1 class="mb-4">Add New Employee</h1>
 
-<div class="card">
-  <div class="card-body">
-    <form method="POST" action="{% url 'adminportal:handle_add_employee_submission' %}">
-      {% csrf_token %}
-      <div class="row g-3">
-        <div class="col-md-6">
-          <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
-          <input type="text" name="name" id="name" class="form-control" required placeholder="Enter employee name">
+<div class="container">
+  <div class="card">
+    <div class="card-body">
+      <form method="POST" action="{% url 'adminportal:handle_add_employee_submission' %}">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
+            <input type="text" name="name" id="name" class="form-control" required placeholder="Enter employee name">
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+            <input type="email" name="email" id="email" class="form-control" required placeholder="Enter employee email">
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="specialization" class="form-label">Specialization <span class="text-danger">*</span></label>
+            <input type="text" name="specialization" id="specialization" class="form-control" required placeholder="e.g., Network Engineer, Software Developer">
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="role" class="form-label">Role <span class="text-danger">*</span></label>
+            <select name="role" id="role" class="form-select" required>
+              <option value="employee">Employee</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <p class="text-muted">Technician's passwords and login details will be sent to them.</p>
+          </div>
         </div>
-        <div class="col-md-6">
-          <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
-          <input type="email" name="email" id="email" class="form-control" required placeholder="Enter employee email">
+        <div class="mt-4">
+          <button type="submit" class="btn btn-primary">Add Employee</button>
+          <a href="{% url 'adminportal:employees' %}" class="btn btn-secondary">Cancel</a>
         </div>
-        <div class="col-md-6">
-          <label for="specialization" class="form-label">Specialization <span class="text-danger">*</span></label>
-          <input type="text" name="specialization" id="specialization" class="form-control" required placeholder="e.g., Network Engineer, Software Developer">
-        </div>
-        <div class="col-md-6">
-          <label for="role" class="form-label">Role <span class="text-danger">*</span></label>
-          <select name="role" id="role" class="form-select" required>
-            <option value="employee">Employee</option>
-            <option value="admin">Admin</option>
-          </select>
-        </div>
-        <div class="col-12">
-          <p class="text-muted">Technician's passwords and login details will be sent to them.</p>
-        </div>
-      </div>
-      <div class="mt-4">
-        <button type="submit" class="btn btn-primary">Add Employee</button>
-        <a href="{% url 'adminportal:employees' %}" class="btn btn-secondary">Cancel</a>
-      </div>
-    </form>
+      </form>
+    </div>
   </div>
 </div>
 

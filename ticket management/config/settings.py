@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "crispy_bootstrap5", 
     'adminportal',
     'employeeportal',
+    'widget_tweaks',
 
     # Allauth apps
     'allauth',

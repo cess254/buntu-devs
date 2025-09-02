@@ -7,8 +7,8 @@
     --private-badge: #6c757d;
     --reply-indicator: #e9ecef;
     --card-shadow: 0 4px 12px rgba(0,0,0,0.05);
-    --sidebar-width: 280px; /* Added for comments page styles */
-    --header-height: 70px; /* Added for comments page styles */
+    --sidebar-width: 17.5rem; /* 280px / 16 = 17.5rem */
+    --header-height: 4.375rem; /* 70px / 16 = 4.375rem */
 }
 
 
@@ -42,23 +42,23 @@
 
 .comment {
     position: relative;
-    padding: 20px;
-    border-radius: 8px;
+    padding: 1.25rem; /* 20px / 16 = 1.25rem */
+    border-radius: 0.5rem; /* 8px / 16 = 0.5rem */
     background: white;
-    margin-bottom: 15px;
-    border: 1px solid var(--border-color);
+    margin-bottom: 0.9375rem; /* 15px / 16 = 0.9375rem */
+    border: 0.0625rem solid var(--border-color); /* 1px / 16 = 0.0625rem */
     transition: all 0.3s;
 }
 
 .comment:hover {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.08); /* 0 2px 8px */
     border-color: #d0d7e0;
 }
 
 .reply {
-    margin-left: 40px;
-    border-left: 3px solid var(--reply-indicator);
-    padding-left: 15px;
+    margin-left: 2.5rem; /* 40px / 16 = 2.5rem */
+    border-left: 0.1875rem solid var(--reply-indicator); /* 3px / 16 = 0.1875rem */
+    padding-left: 0.9375rem; /* 15px / 16 = 0.9375rem */
 }
 
 .user-avatar {
@@ -77,15 +77,15 @@
 .avatar-wavy-teal {
     background-color: #00796b; /* A teal color similar to the image */
     border-radius: 50%; /* Circular shape */
-    width: 30px; /* Reduced by a quarter */
-    height: 30px; /* Reduced by a quarter */
+    width: 1.875rem; /* 30px / 16 = 1.875rem */
+    height: 1.875rem; /* 30px / 16 = 1.875rem */
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 600;
-    font-size: 13.5px; /* Reduced by a quarter */
+    font-size: 0.84375rem; /* 13.5px / 16 = 0.84375rem */
     color: white;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); /* Subtle shadow for depth */
+    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.2); /* 0 2px 8px */
 }
 
 .comment-header {
@@ -106,9 +106,9 @@
 
 .comment-badge {
     font-size: 0.75rem;
-    padding: 3px 8px;
-    border-radius: 12px;
-    margin-left: 8px;
+    padding: 0.1875rem 0.5rem; /* 3px 8px */
+    border-radius: 0.75rem; /* 12px */
+    margin-left: 0.5rem; /* 8px */
 }
 
 .badge-public {
@@ -124,14 +124,14 @@
 .comment-content {
     line-height: 1.6;
     color: #343a40;
-    margin-bottom: 15px;
+    margin-bottom: 0.9375rem; /* 15px */
 }
 
 .comment-actions {
     display: flex;
-    gap: 15px;
-    padding-top: 10px;
-    border-top: 1px solid var(--border-color);
+    gap: 0.9375rem; /* 15px */
+    padding-top: 0.625rem; /* 10px */
+    border-top: 0.0625rem solid var(--border-color); /* 1px */
 }
 
 .comment-action {
@@ -148,15 +148,15 @@
 }
 
 .comment-action i {
-    margin-right: 5px;
+    margin-right: 0.3125rem; /* 5px */
     font-size: 1rem;
 }
 
 .add-comment-form {
     background: #f8f9fa;
-    border-radius: 8px;
-    padding: 20px;
-    margin-top: 25px;
+    border-radius: 0.5rem; /* 8px */
+    padding: 1.25rem; /* 20px */
+    margin-top: 1.5625rem; /* 25px */
 }
 
 .visibility-toggle {
@@ -174,10 +174,10 @@
 
 .mention-results {
     position: absolute; /* Ensure absolute positioning */
-    max-height: 200px;
+    max-height: 12.5rem; /* 200px */
     overflow-y: auto;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    border-radius: 6px;
+    box-shadow: 0 0.25rem 0.75rem rgba(0,0,0,0.1); /* 0 4px 12px */
+    border-radius: 0.375rem; /* 6px */
     background-color: #fff; /* Ensure it has a background */
     z-index: 1052; /* Higher than modals and other elements */
 }
@@ -185,8 +185,8 @@
 .list-group-item {
     cursor: pointer;
     border: none;
-    border-bottom: 1px solid var(--border-color);
-    padding: 10px 15px;
+    border-bottom: 0.0625rem solid var(--border-color); /* 1px */
+    padding: 0.625rem 0.9375rem; /* 10px 15px */
 }
 
 .list-group-item:last-child {
@@ -203,11 +203,11 @@
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    margin-top: 5px;
+    margin-top: 0.3125rem; /* 5px */
 }
 
 .replies-toggle i {
-    margin-right: 5px;
+    margin-right: 0.3125rem; /* 5px */
     transition: transform 0.3s;
 }
 
@@ -216,25 +216,25 @@
 }
 
 .reply-form {
-    margin-top: 15px;
-    padding: 15px;
+    margin-top: 0.9375rem; /* 15px */
+    padding: 0.9375rem; /* 15px */
     background: #f9fafc;
-    border-radius: 8px;
-    border: 1px dashed #dee2e6;
+    border-radius: 0.5rem; /* 8px */
+    border: 0.0625rem dashed #dee2e6; /* 1px */
 }
 
-@media (max-width: 768px) {
+@media (max-width: 48rem) { /* 768px */
     .reply {
-        margin-left: 20px;
+        margin-left: 1.25rem; /* 20px */
     }
     
     .replies-container {
-        margin-left: 10px;
-        padding-left: 15px;
+        margin-left: 0.625rem; /* 10px */
+        padding-left: 0.9375rem; /* 15px */
     }
     
     .comment-actions {
-        gap: 10px;
+        gap: 0.625rem; /* 10px */
     }
 }
 
@@ -264,7 +264,7 @@ body.has-toast-messages {
 
 /* Main content shift when sidebar collapses */
 #mainContent {
-  margin-left: 240px; /* Initial margin for expanded sidebar */
+  margin-left: 15rem; /* 240px / 16 = 15rem */
   transition: margin-left 0.3s ease; /* Smoother transition */
   flex-grow: 1; /* Allow main content to grow and fill space */
   overflow-y: auto; /* Enable vertical scrolling for main content */
@@ -273,13 +273,13 @@ body.has-toast-messages {
 }
 
 #mainContent.collapsed {
-  margin-left: 90px; /* Shift for collapsed sidebar with a 20px gap */
+  margin-left: 5.625rem; /* 90px / 16 = 5.625rem */
 }
 
 /* Sidebar collapsible styles */
 .sidebar {
-  width: 240px;
-  min-width: 240px;
+  width: 15rem; /* 240px */
+  min-width: 15rem; /* 240px */
   background-color: #0f172a; /* Dark navy background */
   transition: width 0.3s ease, min-width 0.3s ease; /* Smoother transition */
   position: fixed;
@@ -288,7 +288,7 @@ body.has-toast-messages {
   left: 0;
   overflow-x: hidden;
   z-index: 1040; /* Ensure sidebar is above sticky navbar (default z-index 1020) */
-  box-shadow: 0 2px 10px rgba(0,0,0,0.2); /* Darker shadow for dark theme */
+  box-shadow: 0 0.125rem 0.625rem rgba(0,0,0,0.2); /* 0 2px 10px */
   padding-top: 1rem; /* Compact padding */
   display: flex;
   flex-direction: column;
@@ -296,8 +296,8 @@ body.has-toast-messages {
 }
 
 .sidebar.collapsed {
-  width: 100px; /* Compact width */
-  min-width: 60px;
+  width: 6.25rem; /* 100px */
+  min-width: 3.75rem; /* 60px */
   overflow: hidden; /* Prevent content from expanding sidebar */
 }
 
@@ -311,8 +311,8 @@ body.has-toast-messages {
 .sidebar.collapsed .nav-link {
   justify-content: center; /* Center icons when collapsed */
   padding: 0; /* Remove all padding */
-  width: 40px; /* Set fixed width for icon */
-  height: 40px; /* Set fixed height for icon */
+  width: 2.5rem; /* 40px */
+  height: 2.5rem; /* 40px */
   display: flex; /* Ensure flex properties apply */
   align-items: center; /* Center vertically */
   background-color: transparent !important; /* Ensure no background */
@@ -505,17 +505,17 @@ body.modal-open {
 /* New styles for settings page layout */
 .settings-container {
   display: flex;
-  height: calc(100vh - 70px); /* Adjust based on your navbar/header height */
+  height: calc(100vh - 4.375rem); /* Adjust based on your navbar/header height */
   overflow: hidden;
   padding: 1rem;
 }
 
 #settingsList {
-  width: 240px;
+  width: 15rem; /* 240px */
   flex-shrink: 0;
   position: sticky;
-  top: 70px; /* Match navbar height if sticky navbar exists */
-  height: calc(100vh - 70px);
+  top: 4.375rem; /* 70px */
+  height: calc(100vh - 4.375rem);
   overflow-y: auto;
 }
 
@@ -527,13 +527,13 @@ body.modal-open {
 }
 
 /* Responsive Adjustments */
-@media (max-width: 768px) {
+@media (max-width: 48rem) { /* 768px */
   .sidebar {
     width: 100%;
     height: auto;
     position: relative;
     border-right: none;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 0.0625rem solid var(--border-color); /* 1px */
   }
 
   .content-wrapper {
@@ -569,10 +569,10 @@ body.modal-open {
 /* Card Styles */
 .admin-card {
     background: white;
-    border-radius: 10px;
+    border-radius: 0.625rem; /* 10px */
     box-shadow: var(--card-shadow);
-    margin-bottom: 25px;
-    border: 1px solid rgba(65, 63, 63, 0.02); /* Very faint black border for light theme */
+    margin-bottom: 1.5625rem; /* 25px */
+    border: 0.0625rem solid rgba(65, 63, 63, 0.02); /* 1px */
     overflow: hidden;
     display: flex; /* Added for flexbox layout */
     flex-direction: column; /* Stack content vertically */
@@ -594,8 +594,8 @@ body.modal-open {
 
 .card-header {
     background-color: white;
-    border-bottom: 1px solid #eaeaea;
-    padding: 20px;
+    border-bottom: 0.0625rem solid #eaeaea; /* 1px */
+    padding: 1.25rem; /* 20px */
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -604,10 +604,10 @@ body.modal-open {
 /* Tab Styles */
 .custom-tabs .nav-link {
     color: #6c757d;
-    padding: 12px 20px;
+    padding: 0.75rem 1.25rem; /* 12px 20px */
     font-weight: 500;
     border: none;
-    border-bottom: 3px solid transparent;
+    border-bottom: 0.1875rem solid transparent; /* 3px */
 }
 
 .custom-tabs .nav-link.active {
@@ -848,7 +848,7 @@ body.modal-open {
 
 
 @media (max-width: 768px) {
-.admin-header {
+    .admin-header {
         left: 0;
         /* Removed top: 0 and position: sticky as it's now handled globally */
     }
@@ -864,6 +864,18 @@ body.modal-open {
     
     .sidebar.mobile-show {
         transform: translateX(0);
+    }
+
+    /* Adjust container padding for add/create client/employee pages */
+    .container {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    .container .card {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        border-radius: 0 !important; /* Remove border-radius for full width */
     }
 }
 :root {
@@ -1383,4 +1395,64 @@ input::placeholder, textarea::placeholder {
 
 .admin-header .header-icon-area .nav-link:hover {
     background-color: rgba(0, 0, 0, 0.05); /* Subtle hover effect */
+}
+
+/* Ensure dropdowns appear as overlays */
+.navbar-nav .nav-item.dropdown {
+    position: relative;
+}
+
+.navbar-nav .dropdown-menu {
+    position: absolute;
+    z-index: 1050; /* Ensure it's above other content */
+}
+
+@media (max-width: 991.98px) {
+  /* Hide the main sidebar on small screens */
+  #sidebar {
+    display: none !important;
+  }
+
+  /* Adjust main content margin when sidebar is hidden */
+  #mainContent {
+    margin-left: 0 !important;
+  }
+
+  .settings-container {
+    flex-direction: column;
+  }
+
+  #settingsList {
+    width: 100%;
+    height: auto;
+    position: relative;
+    top: auto;
+    overflow-y: visible;
+    margin-bottom: 1rem;
+  }
+
+  #settingsList .card {
+    margin-bottom: 0;
+  }
+
+  #settingsList .list-group {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  #settingsList .list-group-item {
+    flex: 1 1 auto;
+    text-align: center;
+    border-bottom: none;
+    border-right: 1px solid var(--border-color);
+  }
+
+  #settingsList .list-group-item:last-child {
+    border-right: none;
+  }
+
+  .settings-content {
+    padding-top: 0;
+  }
 }

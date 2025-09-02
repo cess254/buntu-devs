@@ -58,68 +58,131 @@
     </select>
     <span class="ms-2">entries</span>
   </div>
-  <table class="table table-bordered">
-    <thead class="table-light">
-      <tr>
-        <th>Ticket ID</th>
-        <th>Status</th>
-        <th>Title</th>
-        <th>Client</th>
-        <th>Priority</th>
-        <th>Deadline</th>
-        <th>Overdue</th>
-        <th>Created</th>
-        <th>Action</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for ticket in tickets %}
+  <!-- Tickets Table (Desktop View) -->
+  <div class="table-responsive d-none d-md-block">
+    <table class="table table-bordered">
+      <thead class="table-light">
         <tr>
-          <td><a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="ticket-link">{{ ticket.id }}</a></td>
-          <td>
-            <span class="badge text-white" style="background-color: {{ ticket.status|get_status_color }};">{{ ticket.status|lower|capfirst }}</span>
-          </td>
-          <td>{{ ticket.title }}</td>
-          <td>{{ ticket.client.name }}</td>
-          <td>
-            <span class="badge text-white" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.priority|lower|capfirst }}</span>
-          </td>
-          <td>{{ ticket.deadline|date:date_format|default:"N/A" }}</td>
-          <td>
-            {% if ticket.deadline and ticket.deadline|timezone:"UTC" < now|timezone:"UTC" and ticket.status != 'completed' %}
-              <span class="badge text-white" style="background-color: {{ 'overdue'|get_status_color }};">{{ 'overdue'|lower|capfirst }}</span>
-            {% else %}
-              {% if ticket.deadline %}
-                {% with time_diff=ticket.deadline|timezone:"UTC"|timeuntil:now|timezone:"UTC" %}
-                  <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">
-                    {% if time_diff == "0 minutes" or time_diff == "0 seconds" %}
-                      {{ 'due soon'|lower|capfirst }}
-                    {% elif time_diff %}
-                      {{ time_diff }} {{ 'remaining'|lower }}
-                    {% else %}
-                      {{ 'n/a'|lower|capfirst }}
-                    {% endif %}
-                  </span>
-                {% endwith %}
-              {% else %}
-                <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">{{ 'n/a'|lower|capfirst }}</span>
-              {% endif %}
-            {% endif %}
-          </td>
-          <td>{{ ticket.created_at|date:date_format }}</td>
-          <td>
-            <a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="btn btn-sm btn-primary">
-              Details
-            </a>
-
-
-          </td>
+          <th>Ticket ID</th>
+          <th>Status</th>
+          <th>Title</th>
+          <th>Client</th>
+          <th>Priority</th>
+          <th>Deadline</th>
+          <th>Overdue</th>
+          <th>Created</th>
+          <th>Action</th>
         </tr>
-      {% empty %}
-        <tr><td colspan="9">No tickets found.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {% for ticket in tickets %}
+          <tr>
+            <td><a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="ticket-link">{{ ticket.id }}</a></td>
+            <td>
+              <span class="badge text-white" style="background-color: {{ ticket.status|get_status_color }};">{{ ticket.status|lower|capfirst }}</span>
+            </td>
+            <td>{{ ticket.title }}</td>
+            <td>{{ ticket.client.name }}</td>
+            <td>
+              <span class="badge text-white" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.priority|lower|capfirst }}</span>
+            </td>
+            <td>{{ ticket.deadline|date:date_format|default:"N/A" }}</td>
+            <td>
+              {% if ticket.deadline and ticket.deadline|timezone:"UTC" < now|timezone:"UTC" and ticket.status != 'completed' %}
+                <span class="badge text-white" style="background-color: {{ 'overdue'|get_status_color }};">{{ 'overdue'|lower|capfirst }}</span>
+              {% else %}
+                {% if ticket.deadline %}
+                  {% with time_diff=ticket.deadline|timezone:"UTC"|timeuntil:now|timezone:"UTC" %}
+                    <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">
+                      {% if time_diff == "0 minutes" or time_diff == "0 seconds" %}
+                        {{ 'due soon'|lower|capfirst }}
+                      {% elif time_diff %}
+                        {{ time_diff }} {{ 'remaining'|lower }}
+                      {% else %}
+                        {{ 'n/a'|lower|capfirst }}
+                      {% endif %}
+                    </span>
+                  {% endwith %}
+                {% else %}
+                  <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">{{ 'n/a'|lower|capfirst }}</span>
+                {% endif %}
+              {% endif %}
+            </td>
+            <td>{{ ticket.created_at|date:date_format }}</td>
+            <td>
+              <a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="btn btn-sm btn-primary">
+                Details
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="9">No tickets found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tickets Cards (Mobile View) -->
+  <div class="d-block d-md-none">
+    {% for ticket in tickets %}
+    <div class="card mb-3 shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title d-flex justify-content-between align-items-center">
+          <a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="text-decoration-none fw-bold">
+            Ticket #{{ ticket.id }}
+          </a>
+          <span class="badge rounded-pill fw-bold" style="background-color: {{ ticket.status|get_status_color }};">
+            {{ ticket.status|capfirst }}
+          </span>
+        </h5>
+        <h6 class="card-subtitle mb-2 text-muted">{{ ticket.title }}</h6>
+        <p class="card-text">
+          <strong>Client:</strong> {{ ticket.client.name }}<br>
+          <strong>Priority:</strong> <span class="badge rounded-pill fw-bold" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.priority|capfirst }}</span><br>
+          <strong>Deadline:</strong> {{ ticket.deadline|date:date_format|default:"N/A" }}<br>
+          <strong>Overdue:</strong> 
+          {% if ticket.deadline and ticket.deadline|timezone:"UTC" < now|timezone:"UTC" and ticket.status != 'completed' %}
+            <span class="text-danger fw-bold">Overdue</span>
+          {% else %}
+            {% if ticket.deadline %}
+              {% with time_diff=ticket.deadline|timezone:"UTC"|timeuntil:now|timezone:"UTC" %}
+                <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">
+                  {% if time_diff == "0 minutes" or time_diff == "0 seconds" %}
+                    {{ 'due soon'|lower|capfirst }}
+                  {% elif time_diff %}
+                    {{ time_diff }} {{ 'remaining'|lower }}
+                  {% else %}
+                    {{ 'n/a'|lower|capfirst }}
+                  {% endif %}
+                </span>
+              {% endwith %}
+            {% else %}
+              <span class="badge text-white" style="background-color: {{ 'not_overdue'|get_status_color }};">{{ 'n/a'|lower|capfirst }}</span>
+            {% endif %}
+          {% endif %}
+          <br>
+          <strong>Created:</strong> {{ ticket.created_at|date:date_format }}
+        </p>
+        <div class="d-flex justify-content-end">
+          <a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="btn btn-sm btn-primary">
+            Details
+          </a>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="card mb-3 shadow-sm">
+      <div class="card-body text-center py-5">
+        <i class="bi bi-ticket-perforated display-1 text-muted"></i>
+        <h5 class="text-muted mt-3">No tickets found</h5>
+        <p class="text-muted">Create a new ticket to get started</p>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTicketModal">
+          <i class="bi bi-plus-lg me-1"></i> Create Ticket
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
 
   <!-- Pagination Controls -->
   <div class="d-flex justify-content-between align-items-center mt-3">
@@ -166,7 +229,7 @@
 
 <!--create ticket modal-->
 <div class="modal fade" id="createTicketModal" tabindex="-1" aria-labelledby="createTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
      <form id="createTicketForm" method="post" action="{% url 'employeeportal:employee_create_ticket' %}">
 
@@ -224,7 +287,7 @@
 
 <!-- Filter Modal -->
 <div class="modal fade" id="filterModal" tabindex="-1" aria-labelledby="filterModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       
       <form method="get" action="{% url 'employeeportal:employee_tickets' %}">

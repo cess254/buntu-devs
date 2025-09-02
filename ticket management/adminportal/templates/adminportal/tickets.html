@@ -29,7 +29,7 @@
 
 <!-- Filter Modal -->
 <div class="modal fade" id="filterModal" tabindex="-1" aria-labelledby="filterModalLabel" aria-hidden="true">
-<div class="modal-dialog modal-lg">
+<div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form method="GET" action="{% url 'adminportal:tickets' %}" id="filter-form">
         <div class="modal-header">
@@ -430,7 +430,7 @@
 
 <!-- Assign Ticket Modal -->
 <div class="modal fade" id="assignTicketModal" tabindex="-1" aria-labelledby="assignTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form id="assignTicketForm" method="post" action="{% url 'adminportal:assign_ticket' %}">
         {% csrf_token %}
@@ -462,7 +462,7 @@
 
 <!-- Bulk Assign Tickets Modal -->
 <div class="modal fade" id="bulkAssignTicketsModal" tabindex="-1" aria-labelledby="bulkAssignTicketsModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form id="bulkAssignTicketsForm" method="post" action="{% url 'adminportal:bulk_assign_tickets' %}">
         {% csrf_token %}
@@ -495,7 +495,7 @@
 
 <!-- Bulk Reassign Tickets Modal -->
 <div class="modal fade" id="bulkReassignTicketsModal" tabindex="-1" aria-labelledby="bulkReassignTicketsModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form id="bulkReassignTicketsForm" method="post" action="{% url 'adminportal:bulk_reassign_tickets' %}">
         {% csrf_token %}
@@ -533,7 +533,7 @@
 
 <!-- Reassign Ticket Modal -->
 <div class="modal fade" id="reassignTicketModal" tabindex="-1" aria-labelledby="reassignTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form method="POST" action="{% url 'adminportal:reassign_ticket' %}" id="reassign-ticket-form">
         {% csrf_token %}
@@ -567,7 +567,7 @@
 
 <!-- Delete Confirmation Modal -->
 <div class="modal fade" id="deleteConfirmationModal" tabindex="-1" aria-labelledby="deleteConfirmationModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <div class="modal-header">
         <h5 class="modal-title" id="deleteConfirmationModalLabel">Confirm Deletion</h5>
@@ -588,7 +588,7 @@
 
 <!-- Reject Ticket Modal -->
 <div class="modal fade" id="rejectTicketModal" tabindex="-1" aria-labelledby="rejectTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form method="POST" action="{% url 'adminportal:reject_ticket' 0 %}" id="reject-ticket-form">
         {% csrf_token %}
@@ -622,7 +622,7 @@
 
 <!-- Priority Change Confirmation Modal -->
 <div class="modal fade" id="priorityChangeModal" tabindex="-1" aria-labelledby="priorityChangeModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <div class="modal-header">
         <h5 class="modal-title">Confirm Priority Change</h5>

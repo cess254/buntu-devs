@@ -109,20 +109,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Initial update on page load
-    updateToggleButtonIcon();
-
-    sidebarToggle.addEventListener('click', () => {
-      console.log('Sidebar toggle clicked!'); // Debugging line
-      sidebar.classList.toggle('collapsed');
-      mainContent.classList.toggle('collapsed');
-
-      // Save sidebar state to localStorage
-      const isCollapsed = sidebar.classList.contains('collapsed');
-      localStorage.setItem(sidebarCollapsedKey, isCollapsed);
-
-      // Update icon after toggle
+    // Only attach event listener if sidebarToggle exists (i.e., on desktop)
+    if (sidebarToggle) {
       updateToggleButtonIcon();
-    });
+
+      sidebarToggle.addEventListener('click', () => {
+        console.log('Sidebar toggle clicked!'); // Debugging line
+        sidebar.classList.toggle('collapsed');
+        mainContent.classList.toggle('collapsed');
+
+        // Save sidebar state to localStorage
+        const isCollapsed = sidebar.classList.contains('collapsed');
+        localStorage.setItem(sidebarCollapsedKey, isCollapsed);
+
+        // Update icon after toggle
+        updateToggleButtonIcon();
+      });
+    }
 
     // Handle click on Tickets nav link to prevent sidebar expansion when collapsed
     if (ticketsNavLink) {

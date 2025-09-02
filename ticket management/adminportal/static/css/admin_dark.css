@@ -1350,6 +1350,19 @@ a:hover {
      border-bottom: 0.25px solid rgba(98, 98, 98, 0.161) !important;
 }
 
+@media (max-width: 768px) {
+    .dark-theme .container {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    .dark-theme .container .card {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        border-radius: 0 !important; /* Remove border-radius for full width */
+    }
+}
+
 .dark-theme .list-group-item.notification-unread {
     background-color: var(--background-light); /* Slightly different background for unread */
 }
@@ -1384,6 +1397,49 @@ a:hover {
 
 .dark-theme .list-group-item .btn-danger:hover {
     color: var(--danger-color);
+}
+
+/* Dark theme specific styles for offcanvas sidebar */
+.dark-theme .offcanvas {
+    background-color: var(--sidebar-bg);
+    color: var(--sidebar-link-color);
+}
+
+.dark-theme .offcanvas-header {
+    background-color: var(--sidebar-bg);
+    border-bottom-color: var(--border-color);
+}
+
+.dark-theme .offcanvas-title {
+    color: var(--header-text-color);
+}
+
+.dark-theme .offcanvas-body {
+    background-color: var(--sidebar-bg);
+    color: var(--sidebar-link-color);
+}
+
+.dark-theme .offcanvas .nav-link {
+    color: var(--sidebar-link-color);
+}
+
+.dark-theme .offcanvas .nav-link:hover {
+    background-color: var(--sidebar-link-hover-bg);
+    color: var(--sidebar-link-color);
+}
+
+.dark-theme .offcanvas .nav-link.active {
+    background-color: var(--button-primary-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .offcanvas .btn-close {
+    filter: invert(1) grayscale(1) brightness(2); /* Make the X icon white */
+    color: var(--text-dark); /* Ensure the color is white if it's a character */
+}
+
+.dark-theme .offcanvas hr {
+    border-color: var(--border-color);
 }
 
 /* Dark theme styles for the header icon area */

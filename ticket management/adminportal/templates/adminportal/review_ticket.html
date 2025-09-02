@@ -11,7 +11,7 @@
 <div class="container-fluid mt-4 {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
   <div class="row">
     <!-- Left Side: Ticket Content -->
-    <div class="col-lg-8 pe-lg-5" style="overflow-y: auto; max-height: 100vh;">
+    <div class="col-12 col-lg-8 pe-lg-5" style="overflow-y: auto; max-height: 100vh;">
       <div class="mb-3">
         <h4 class="fw-bold">{{ ticket.title }}</h4>
         <small class="text-muted">created by {{ ticket.creator.username }} {{ ticket.created_at|timesince }} ago &nbsp; | &nbsp; updated by {{ ticket.updated_by.username }} {{ ticket.updated_at|timesince }} ago</small>
@@ -36,7 +36,7 @@
     </div>
 
     <!-- Right Side: Sticky Meta Info Card -->
-    <div class="col-lg-4">
+    <div class="col-12 col-lg-4">
       <div class="position-sticky top-0" style="z-index: 1000;">
         <div class="bg-body-tertiary p-4 rounded shadow-sm">
           <ul class="list-unstyled">
@@ -67,7 +67,7 @@
 
 <!-- Approve Modal -->
 <div class="modal fade" id="approveTicketModal" tabindex="-1" aria-labelledby="approveTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form method="POST" action="{% url 'adminportal:approve_ticket' ticket.id %}">
         {% csrf_token %}
@@ -89,7 +89,7 @@
 
 <!-- Reject Modal -->
 <div class="modal fade" id="rejectTicketModal" tabindex="-1" aria-labelledby="rejectTicketModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
       <form method="POST" action="{% url 'adminportal:reject_ticket' ticket.id %}">
         {% csrf_token %}

@@ -6,9 +6,9 @@
 
 {% block content %}
             <!-- Stats Overview -->
-            <div class="row mb-4">
-                <div class="col-md-3 col-sm-6 mb-3 mb-md-0">
-                    <div class="stats-card admin-card">
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-sm-6 col-md-3">
+                    <div class="stats-card admin-card h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between">
                                 <div>
@@ -22,8 +22,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3 col-sm-6 mb-3 mb-md-0">
-                    <div class="stats-card admin-card">
+                <div class="col-12 col-sm-6 col-md-3">
+                    <div class="stats-card admin-card h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between">
                                 <div>
@@ -37,8 +37,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3 col-sm-6 mb-3 mb-md-0">
-                    <div class="stats-card admin-card">
+                <div class="col-12 col-sm-6 col-md-3">
+                    <div class="stats-card admin-card h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between">
                                 <div>
@@ -52,8 +52,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3 col-sm-6">
-                    <div class="stats-card admin-card">
+                <div class="col-12 col-sm-6 col-md-3">
+                    <div class="stats-card admin-card h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between">
                                 <div>
@@ -103,8 +103,8 @@
                 
                 <!-- Comments Filter Modal -->
                 <div class="modal fade" id="commentsFilterModal" tabindex="-1" aria-labelledby="commentsFilterModalLabel" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content">
+                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                        <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
                             <div class="modal-header">
                                 <h5 class="modal-title" id="commentsFilterModalLabel">Filter Comments</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -178,7 +178,7 @@
                     <div class="tab-content" id="commentsTabContent">
                         <!-- All Comments Tab -->
                         <div class="tab-pane fade {% if current_tab == 'all-comments' %}show active{% endif %}" id="all-comments" role="tabpanel">
-                            <div class="table-responsive">
+                            <div class="table-responsive d-none d-md-block">
                                 <table class="table table-hover comment-table mb-0">
                                     <thead>
                                         <tr>
@@ -240,11 +240,55 @@
                                     </tbody>
                                 </table>
                             </div>
+                            <!-- Comments Cards (Mobile View) -->
+                            <div class="d-block d-md-none">
+                                {% for comment in comments %}
+                                <div class="card mb-3 shadow-sm">
+                                    <div class="card-body">
+                                        <h6 class="card-subtitle mb-2 text-muted">
+                                            <div class="form-check d-inline-block me-2">
+                                                <input class="form-check-input comment-checkbox" type="checkbox" value="{{ comment.id }}">
+                                            </div>
+                                            Comment by {{ comment.user.username }} on {{ comment.created_at|date:"Y-m-d" }}
+                                        </h6>
+                                        <p class="card-text">{{ comment.content|truncatechars:150 }}</p>
+                                        <p class="card-text">
+                                            <strong>Ticket:</strong> 
+                                            {% if comment.ticket %}
+                                                <a href="{% url 'adminportal:review_ticket' ticket_id=comment.ticket.id %}" class="ticket-link">TKT-{{ comment.ticket.id }}</a>
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </p>
+                                        <div class="d-flex justify-content-end align-items-center">
+                                            <a href="#" class="action-btn bookmark-button me-2" data-comment-id="{{ comment.id }}" title="Bookmark">
+                                                <i class="bi {% if comment.is_bookmarked_by_user %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %}"></i>
+                                            </a>
+                                            <a href="#" class="action-btn like-button me-2" data-comment-id="{{ comment.id }}" title="Like">
+                                                <i class="bi {% if comment.is_liked_by_user %}bi-hand-thumbs-up-fill text-primary{% else %}bi-hand-thumbs-up{% endif %}"></i>
+                                                <span class="like-count">{{ comment.likes.count }}</span>
+                                            </a>
+                                            <a href="#" class="action-btn pin-button me-2" data-comment-id="{{ comment.id }}" title="{% if comment.is_pinned %}Unpin{% else %}Pin{% endif %}">
+                                                <i class="bi {% if comment.is_pinned %}bi-pin-angle-fill text-primary{% else %}bi-pin-angle{% endif %}"></i>
+                                            </a>
+                                            <a href="#" class="action-btn delete-comment-button" data-comment-id="{{ comment.id }}" title="Delete"><i class="bi bi-trash"></i></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="card mb-3 shadow-sm">
+                                    <div class="card-body text-center py-4">
+                                        <i class="bi bi-chat-text display-1 text-muted"></i>
+                                        <h5 class="text-muted mt-3">No comments found.</h5>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
                         </div>
                         
                         <!-- Bookmarks Tab -->
                         <div class="tab-pane fade {% if current_tab == 'bookmarks' %}show active{% endif %}" id="bookmarks" role="tabpanel">
-                            <div class="table-responsive">
+                            <div class="table-responsive d-none d-md-block">
                                 <table class="table table-hover comment-table mb-0">
                                     <thead>
                                         <tr>
@@ -306,11 +350,55 @@
                                     </tbody>
                                 </table>
                             </div>
+                            <!-- Bookmarks Cards (Mobile View) -->
+                            <div class="d-block d-md-none">
+                                {% for comment in comments %}
+                                <div class="card mb-3 shadow-sm">
+                                    <div class="card-body">
+                                        <h6 class="card-subtitle mb-2 text-muted">
+                                            <div class="form-check d-inline-block me-2">
+                                                <input class="form-check-input comment-checkbox" type="checkbox" value="{{ comment.id }}">
+                                            </div>
+                                            Comment by {{ comment.user.username }} on {{ comment.created_at|date:"Y-m-d" }}
+                                        </h6>
+                                        <p class="card-text">{{ comment.content|truncatechars:150 }}</p>
+                                        <p class="card-text">
+                                            <strong>Ticket:</strong> 
+                                            {% if comment.ticket %}
+                                                <a href="{% url 'adminportal:review_ticket' ticket_id=comment.ticket.id %}" class="ticket-link">TKT-{{ comment.ticket.id }}</a>
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </p>
+                                        <div class="d-flex justify-content-end align-items-center">
+                                            <a href="#" class="action-btn bookmark-button me-2" data-comment-id="{{ comment.id }}" title="Bookmark">
+                                                <i class="bi {% if comment.is_bookmarked_by_user %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %}"></i>
+                                            </a>
+                                            <a href="#" class="action-btn like-button me-2" data-comment-id="{{ comment.id }}" title="Like">
+                                                <i class="bi {% if comment.is_liked_by_user %}bi-hand-thumbs-up-fill text-primary{% else %}bi-hand-thumbs-up{% endif %}"></i>
+                                                <span class="like-count">{{ comment.likes.count }}</span>
+                                            </a>
+                                            <a href="#" class="action-btn pin-button me-2" data-comment-id="{{ comment.id }}" title="{% if comment.is_pinned %}Unpin{% else %}Pin{% endif %}">
+                                                <i class="bi {% if comment.is_pinned %}bi-pin-angle-fill text-primary{% else %}bi-pin-angle{% endif %}"></i>
+                                            </a>
+                                            <a href="#" class="action-btn delete-comment-button" data-comment-id="{{ comment.id }}" title="Delete"><i class="bi bi-trash"></i></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="card mb-3 shadow-sm">
+                                    <div class="card-body text-center py-4">
+                                        <i class="bi bi-bookmark-star display-1 text-muted"></i>
+                                        <h5 class="text-muted mt-3">No bookmarked comments found.</h5>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
                         </div>
                         
                         <!-- Liked Comments Tab -->
                         <div class="tab-pane fade {% if current_tab == 'liked' %}show active{% endif %}" id="liked" role="tabpanel">
-                            <div class="table-responsive">
+                            <div class="table-responsive d-none d-md-block">
                                 <table class="table table-hover comment-table mb-0">
                                     <thead>
                                         <tr>
@@ -372,11 +460,55 @@
                                     </tbody>
                                 </table>
                             </div>
+                            <!-- Liked Comments Cards (Mobile View) -->
+                            <div class="d-block d-md-none">
+                                {% for comment in comments %}
+                                <div class="card mb-3 shadow-sm">
+                                    <div class="card-body">
+                                        <h6 class="card-subtitle mb-2 text-muted">
+                                            <div class="form-check d-inline-block me-2">
+                                                <input class="form-check-input comment-checkbox" type="checkbox" value="{{ comment.id }}">
+                                            </div>
+                                            Comment by {{ comment.user.username }} on {{ comment.created_at|date:"Y-m-d" }}
+                                        </h6>
+                                        <p class="card-text">{{ comment.content|truncatechars:150 }}</p>
+                                        <p class="card-text">
+                                            <strong>Ticket:</strong> 
+                                            {% if comment.ticket %}
+                                                <a href="{% url 'adminportal:review_ticket' ticket_id=comment.ticket.id %}" class="ticket-link">TKT-{{ comment.ticket.id }}</a>
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </p>
+                                        <div class="d-flex justify-content-end align-items-center">
+                                            <a href="#" class="action-btn bookmark-button me-2" data-comment-id="{{ comment.id }}" title="Bookmark">
+                                                <i class="bi {% if comment.is_bookmarked_by_user %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %}"></i>
+                                            </a>
+                                            <a href="#" class="action-btn like-button me-2" data-comment-id="{{ comment.id }}" title="Like">
+                                                <i class="bi {% if comment.is_liked_by_user %}bi-hand-thumbs-up-fill text-primary{% else %}bi-hand-thumbs-up{% endif %}"></i>
+                                                <span class="like-count">{{ comment.likes.count }}</span>
+                                            </a>
+                                            <a href="#" class="action-btn pin-button me-2" data-comment-id="{{ comment.id }}" title="{% if comment.is_pinned %}Unpin{% else %}Pin{% endif %}">
+                                                <i class="bi {% if comment.is_pinned %}bi-pin-angle-fill text-primary{% else %}bi-pin-angle{% endif %}"></i>
+                                            </a>
+                                            <a href="#" class="action-btn delete-comment-button" data-comment-id="{{ comment.id }}" title="Delete"><i class="bi bi-trash"></i></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="card mb-3 shadow-sm">
+                                    <div class="card-body text-center py-4">
+                                        <i class="bi bi-hand-thumbs-up display-1 text-muted"></i>
+                                        <h5 class="text-muted mt-3">No liked comments found.</h5>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
                         </div>
                         
                         <!-- Pinned Comments Tab -->
                         <div class="tab-pane fade {% if current_tab == 'pinned' %}show active{% endif %}" id="pinned" role="tabpanel">
-                            <div class="table-responsive">
+                            <div class="table-responsive d-none d-md-block">
                                 <table class="table table-hover comment-table mb-0">
                                     <thead>
                                         <tr>
@@ -438,6 +570,50 @@
                                     </tbody>
                                 </table>
                             </div>
+                            <!-- Pinned Comments Cards (Mobile View) -->
+                            <div class="d-block d-md-none">
+                                {% for comment in comments %}
+                                <div class="card mb-3 shadow-sm">
+                                    <div class="card-body">
+                                        <h6 class="card-subtitle mb-2 text-muted">
+                                            <div class="form-check d-inline-block me-2">
+                                                <input class="form-check-input comment-checkbox" type="checkbox" value="{{ comment.id }}">
+                                            </div>
+                                            Comment by {{ comment.user.username }} on {{ comment.created_at|date:"Y-m-d" }}
+                                        </h6>
+                                        <p class="card-text">{{ comment.content|truncatechars:150 }}</p>
+                                        <p class="card-text">
+                                            <strong>Ticket:</strong> 
+                                            {% if comment.ticket %}
+                                                <a href="{% url 'adminportal:review_ticket' ticket_id=comment.ticket.id %}" class="ticket-link">TKT-{{ comment.ticket.id }}</a>
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </p>
+                                        <div class="d-flex justify-content-end align-items-center">
+                                            <a href="#" class="action-btn bookmark-button me-2" data-comment-id="{{ comment.id }}" title="Bookmark">
+                                                <i class="bi {% if comment.is_bookmarked_by_user %}bi-bookmark-fill text-primary{% else %}bi-bookmark{% endif %}"></i>
+                                            </a>
+                                            <a href="#" class="action-btn like-button me-2" data-comment-id="{{ comment.id }}" title="Like">
+                                                <i class="bi {% if comment.is_liked_by_user %}bi-hand-thumbs-up-fill text-primary{% else %}bi-hand-thumbs-up{% endif %}"></i>
+                                                <span class="like-count">{{ comment.likes.count }}</span>
+                                            </a>
+                                            <a href="#" class="action-btn pin-button me-2" data-comment-id="{{ comment.id }}" title="{% if comment.is_pinned %}Unpin{% else %}Pin{% endif %}">
+                                                <i class="bi {% if comment.is_pinned %}bi-pin-angle-fill text-primary{% else %}bi-pin-angle{% endif %}"></i>
+                                            </a>
+                                            <a href="#" class="action-btn delete-comment-button" data-comment-id="{{ comment.id }}" title="Delete"><i class="bi bi-trash"></i></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="card mb-3 shadow-sm">
+                                    <div class="card-body text-center py-4">
+                                        <i class="bi bi-pin-angle display-1 text-muted"></i>
+                                        <h5 class="text-muted mt-3">No pinned comments found.</h5>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -478,8 +654,8 @@
 
             <!-- Bulk Delete Confirmation Modal -->
 <div class="modal fade" id="deleteConfirmationModal" tabindex="-1" aria-labelledby="deleteConfirmationModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
             <div class="modal-header">
                 <h5 class="modal-title" id="deleteConfirmationModalLabel">Confirm Bulk Deletion</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -497,8 +673,8 @@
 
 <!-- Single Delete Confirmation Modal (if not already in base.html) -->
 <div class="modal fade" id="singleDeleteConfirmationModal" tabindex="-1" aria-labelledby="singleDeleteConfirmationModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
             <div class="modal-header">
                 <h5 class="modal-title" id="singleDeleteConfirmationModalLabel">Confirm Comment Deletion</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

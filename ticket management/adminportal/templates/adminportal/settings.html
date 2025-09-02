@@ -1,4 +1,5 @@
 {% extends 'adminportal/base.html' %}
+{% load widget_tweaks %}
 
 {% block title %}Settings{% endblock %}
 
@@ -21,8 +22,8 @@
 
 <!-- Delete Confirmation Modal -->
 <div class="modal fade" id="deleteProfileModal" tabindex="-1" aria-labelledby="deleteProfileModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
             <div class="modal-header">
                 <h5 class="modal-title" id="deleteProfileModalLabel">Confirm Deletion</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -353,14 +354,14 @@
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <label for="id_name" class="form-label">Profile Name</label>
-                                            {{ ticket_config_form.name }}
+                                            {{ ticket_config_form.name|attr:"class:form-control" }}
                                             {% if ticket_config_form.name.errors %}
                                                 <div class="text-danger">{{ ticket_config_form.name.errors }}</div>
                                             {% endif %}
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <label for="id_default_priority" class="form-label">Default Priority</label>
-                                            {{ ticket_config_form.default_priority }}
+                                            {{ ticket_config_form.default_priority|attr:"class:form-select" }}
                                             {% if ticket_config_form.default_priority.errors %}
                                                 <div class="text-danger">{{ ticket_config_form.default_priority.errors }}</div>
                                             {% endif %}
@@ -369,7 +370,7 @@
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <label for="id_default_status" class="form-label">Default Status</label>
-                                            {{ ticket_config_form.default_status }}
+                                            {{ ticket_config_form.default_status|attr:"class:form-select" }}
                                             {% if ticket_config_form.default_status.errors %}
                                                 <div class="text-danger">{{ ticket_config_form.default_status.errors }}</div>
                                             {% endif %}
@@ -379,49 +380,49 @@
                                     <div class="row">
                                         <div class="col-md-3 mb-3">
                                             <label for="id_pending_color" class="form-label">Pending</label>
-                                            {{ ticket_config_form.pending_color }}
+                                            {{ ticket_config_form.pending_color|attr:"class:form-control form-control-color" }}
                                             {% if ticket_config_form.pending_color.errors %}
                                                 <div class="text-danger">{{ ticket_config_form.pending_color.errors }}</div>
                                             {% endif %}
                                         </div>
                                         <div class="col-md-3 mb-3">
                                             <label for="id_pending_approval_color" class="form-label">Pending Approval</label>
-                                            {{ ticket_config_form.pending_approval_color }}
+                                            {{ ticket_config_form.pending_approval_color|attr:"class:form-control form-control-color" }}
                                             {% if ticket_config_form.pending_approval_color.errors %}
                                                 <div class="text-danger">{{ ticket_config_form.pending_approval_color.errors }}</div>
                                             {% endif %}
                                         </div>
                                         <div class="col-md-3 mb-3">
                                             <label for="id_completed_color" class="form-label">Completed</label>
-                                            {{ ticket_config_form.completed_color }}
+                                            {{ ticket_config_form.completed_color|attr:"class:form-control form-control-color" }}
                                             {% if ticket_config_form.completed_color.errors %}
                                                 <div class="text-danger">{{ ticket_config_form.completed_color.errors }}</div>
                                             {% endif %}
                                         </div>
                                         <div class="col-md-3 mb-3">
                                             <label for="id_rejected_color" class="form-label">Rejected</label>
-                                            {{ ticket_config_form.rejected_color }}
+                                            {{ ticket_config_form.rejected_color|attr:"class:form-control form-control-color" }}
                                             {% if ticket_config_form.rejected_color.errors %}
                                                 <div class="text-danger">{{ ticket_config_form.rejected_color.errors }}</div>
                                             {% endif %}
                                         </div>
                                         <div class="col-md-3 mb-3">
                                             <label for="id_high_priority_color" class="form-label">High Priority</label>
-                                            {{ ticket_config_form.high_priority_color }}
+                                            {{ ticket_config_form.high_priority_color|attr:"class:form-control form-control-color" }}
                                             {% if ticket_config_form.high_priority_color.errors %}
                                                 <div class="text-danger">{{ ticket_config_form.high_priority_color.errors }}</div>
                                             {% endif %}
                                         </div>
                                         <div class="col-md-3 mb-3">
                                             <label for="id_medium_priority_color" class="form-label">Medium Priority</label>
-                                            {{ ticket_config_form.medium_priority_color }}
+                                            {{ ticket_config_form.medium_priority_color|attr:"class:form-control form-control-color" }}
                                             {% if ticket_config_form.medium_priority_color.errors %}
                                                 <div class="text-danger">{{ ticket_config_form.medium_priority_color.errors }}</div>
                                             {% endif %}
                                         </div>
                                         <div class="col-md-3 mb-3">
                                             <label for="id_low_priority_color" class="form-label">Low Priority</label>
-                                            {{ ticket_config_form.low_priority_color }}
+                                            {{ ticket_config_form.low_priority_color|attr:"class:form-control form-control-color" }}
                                             {% if ticket_config_form.low_priority_color.errors %}
                                                 <div class="text-danger">{{ ticket_config_form.low_priority_color.errors }}</div>
                                             {% endif %}
@@ -789,7 +790,7 @@
                                                 <p class="setting-description">Set the default sender email address for all system emails</p>
                                                 <div class="form-group mt-3">
                                                     <label class="form-label visually-hidden">Default From Email</label>
-                                                    {{ notifications_emails_form.default_from_email }}
+                                                    {{ notifications_emails_form.default_from_email|attr:"class:form-control" }}
                                                 </div>
                                             </div>
                                         </div>
@@ -812,14 +813,14 @@
                                                     <label class="form-label">
                                                         <i class="fas fa-globe"></i> SMTP Host
                                                     </label>
-                                                    {{ notifications_emails_form.smtp_host }}
+                                                    {{ notifications_emails_form.smtp_host|attr:"class:form-control" }}
                                                 </div>
                                                 
                                                 <div class="form-group">
                                                     <label class="form-label">
                                                         <i class="fas fa-user"></i> SMTP Username
                                                     </label>
-                                                    {{ notifications_emails_form.smtp_username }}
+                                                    {{ notifications_emails_form.smtp_username|attr:"class:form-control" }}
                                                 </div>
                                             </div>
                                             
@@ -828,7 +829,7 @@
                                                     <label class="form-label">
                                                         <i class="fas fa-plug"></i> SMTP Port
                                                     </label>
-                                                    {{ notifications_emails_form.smtp_port }}
+                                                    {{ notifications_emails_form.smtp_port|attr:"class:form-control" }}
                                                 </div>
                                                 
                                                 <div class="form-group">
@@ -867,7 +868,7 @@
                                                 <i class="fas fa-folder"></i> Email Templates Path
                                             </label>
                                             <div class="input-group">
-                                                {{ notifications_emails_form.email_templates_path }}
+                                                {{ notifications_emails_form.email_templates_path|attr:"class:form-control" }}
                                                 <button class="btn btn-outline-secondary" type="button">
                                                     <i class="fas fa-folder-open"></i> Browse
                                                 </button>

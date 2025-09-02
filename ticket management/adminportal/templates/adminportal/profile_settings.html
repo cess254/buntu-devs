@@ -45,31 +45,37 @@
           <h5 class="card-title">{{ user.username }} <span class="badge bg-primary"><i class="bi bi-check-circle-fill"></i></span></h5>
           <p class="text-muted mb-1">{{ user.specialization|default:"N/A" }}</p>
           <p class="text-muted mb-0"><i class="bi bi-geo-alt-fill"></i> {{ admin_address }} <i class="bi bi-envelope-fill ms-3"></i> {{ admin_contact_email }}</p>
-          <div class="d-flex mt-3">
-            <div class="card me-3 p-2">
-              <div class="d-flex align-items-center">
-                <i class="bi bi-ticket-fill fs-4 me-2"></i>
-                <div>
-                  <h6 class="mb-0">{{ total_tickets_overall }}</h6>
-                  <small class="text-muted">Total Tickets</small>
+          <div class="row g-3 mt-3">
+            <div class="col-12 col-md-4">
+              <div class="card p-2 h-100">
+                <div class="d-flex align-items-center">
+                  <i class="bi bi-ticket-fill fs-4 me-2"></i>
+                  <div>
+                    <h6 class="mb-0">{{ total_tickets_overall }}</h6>
+                    <small class="text-muted">Total Tickets</small>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="card me-3 p-2">
-              <div class="d-flex align-items-center">
-                <i class="bi bi-people-fill fs-4 me-2"></i>
-                <div>
-                  <h6 class="mb-0">{{ total_clients }}</h6>
-                  <small class="text-muted">Total Clients</small>
+            <div class="col-12 col-md-4">
+              <div class="card p-2 h-100">
+                <div class="d-flex align-items-center">
+                  <i class="bi bi-people-fill fs-4 me-2"></i>
+                  <div>
+                    <h6 class="mb-0">{{ total_clients }}</h6>
+                    <small class="text-muted">Total Clients</small>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="card p-2">
-              <div class="d-flex align-items-center">
-                <i class="bi bi-person-badge-fill fs-4 me-2"></i>
-                <div>
-                  <h6 class="mb-0">{{ total_employees }}</h6>
-                  <small class="text-muted">Total Employees</small>
+            <div class="col-12 col-md-4">
+              <div class="card p-2 h-100">
+                <div class="d-flex align-items-center">
+                  <i class="bi bi-person-badge-fill fs-4 me-2"></i>
+                  <div>
+                    <h6 class="mb-0">{{ total_employees }}</h6>
+                    <small class="text-muted">Total Employees</small>
+                  </div>
                 </div>
               </div>
             </div>
@@ -154,7 +160,7 @@
             <div class="card-body">
               <h5 class="card-title">Your Tickets</h5>
               <p class="card-subtitle mb-2 text-muted">Tickets you've created or been assigned to</p>
-              <div class="table-responsive">
+              <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle">
                   <thead class="table-light">
                     <tr>
@@ -206,6 +212,53 @@
                   </tbody>
                 </table>
               </div>
+              <!-- Tickets Cards (Mobile View) -->
+              <div class="d-block d-md-none">
+                {% for ticket in user_tickets %}
+                <div class="card mb-3 shadow-sm">
+                  <div class="card-body">
+                    <h5 class="card-title d-flex justify-content-between align-items-center">
+                      <a href="{% url 'adminportal:view_ticket' ticket.id %}?highlight_id={{ ticket.id }}&highlight_type=ticket" class="text-decoration-none fw-bold">
+                        {{ ticket.title }}
+                      </a>
+                      <span class="badge rounded-pill fw-bold" style="background-color: {{ ticket.status|get_status_color }};">
+                        {{ ticket.status|capfirst }}
+                      </span>
+                    </h5>
+                    <h6 class="card-subtitle mb-2 text-muted">Client: {{ ticket.client.name }}</h6>
+                    <p class="card-text">
+                      <strong>Priority:</strong> <span class="badge rounded-pill fw-bold" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.priority|capfirst }}</span><br>
+                      <strong>Deadline:</strong> 
+                      {% if ticket.deadline %}
+                        {% now "Y-m-d H:i" as current_time %}
+                        {% if ticket.deadline|date:"Y-m-d H:i" < current_time %}
+                          <span class="text-danger fw-bold">Overdue</span>
+                        {% else %}
+                          {{ ticket.deadline|date:date_format }}
+                        {% endif %}
+                      {% else %}
+                        No deadline
+                      {% endif %}<br>
+                      <strong>Created:</strong> {{ ticket.created_at|timezone:system_timezone|date:date_format }}
+                    </p>
+                    <div class="d-flex justify-content-end">
+                      <a href="{% url 'adminportal:view_ticket' ticket.id %}" class="btn btn-sm btn-primary">View Details</a>
+                    </div>
+                  </div>
+                </div>
+                {% empty %}
+                <div class="card mb-3 shadow-sm">
+                  <div class="card-body text-center py-5">
+                    <i class="bi bi-ticket-perforated display-1 text-muted"></i>
+                    <h5 class="text-muted mt-3">You have no tickets.</h5>
+                    <p class="text-muted">Create a new ticket to get started</p>
+                    <a href="{% url 'adminportal:create_ticket' %}" class="btn btn-primary">
+                      <i class="bi bi-plus-lg me-1"></i> Create Ticket
+                    </a>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
             </div>
           </div>
         </div>
@@ -218,15 +271,15 @@
                 {% csrf_token %}
                 <div class="mb-3">
                   <label for="id_old_password" class="form-label">Old password:</label>
-                  {{ form.old_password }}
+                  {{ form.old_password|attr:"class:form-control" }}
                 </div>
                 <div class="mb-3">
                   <label for="id_new_password1" class="form-label">New password:</label>
-                  {{ form.new_password1 }}
+                  {{ form.new_password1|attr:"class:form-control" }}
                 </div>
                 <div class="mb-3">
                   <label for="id_new_password2" class="form-label">New password confirmation:</label>
-                  {{ form.new_password2 }}
+                  {{ form.new_password2|attr:"class:form-control" }}
                 </div>
                 <button type="submit" class="btn btn-primary">Change Password</button>
               </form>
