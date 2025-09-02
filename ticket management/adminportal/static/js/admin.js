@@ -1,9 +1,54 @@
 document.addEventListener('DOMContentLoaded', () => {
   console.log('admin.js: DOMContentLoaded fired.');
-  const sidebarToggle = document.getElementById('sidebarToggle');
-  const sidebar = document.getElementById('sidebar');
-  const mainContent = document.getElementById('mainContent');
-  const sidebarCollapsedKey = 'sidebarCollapsed';
+  const sidebarToggle = document.getElementById('sidebarToggle'); // For the main sidebar toggle on desktop
+  const sidebar = document.getElementById('sidebar'); // The main sidebar
+  const mainContent = document.getElementById('mainContent'); // The main content area
+  const sidebarCollapsedKey = 'sidebarCollapsed'; // Key for localStorage
+
+  // New elements for settings page sidebar toggle
+  const toggleMainSidebarBtn = document.getElementById('toggleMainSidebarBtn'); // Button in settings.html
+  const settingsSidebar = document.getElementById('settingsSidebar'); // The settings sidebar
+  const offcanvasSidebar = document.getElementById('offcanvasSidebar'); // The offcanvas sidebar for mobile
+
+  // Function to toggle the main sidebar visibility and manage its state
+  function toggleMainSidebar() {
+    if (sidebar) {
+      sidebar.classList.toggle('d-none'); // Toggle d-none class for main sidebar
+      sidebar.classList.toggle('d-lg-flex'); // Ensure it's flex on large screens when open
+      sidebar.classList.toggle('main-sidebar-overlay'); // Add overlay class for positioning
+      
+      // Adjust main content margin if needed, though overlay might not require it
+      if (mainContent) {
+        if (sidebar.classList.contains('d-none')) {
+          mainContent.style.marginLeft = '0';
+        } else {
+          // This might need to be dynamic based on sidebar width
+          mainContent.style.marginLeft = '240px'; // Assuming sidebar width is 240px
+        }
+      }
+    }
+  }
+
+  // Event listener for the toggleMainSidebarBtn on the settings page
+  if (toggleMainSidebarBtn) {
+    toggleMainSidebarBtn.addEventListener('click', () => {
+      console.log('toggleMainSidebarBtn clicked!');
+      toggleMainSidebar();
+      // If the main sidebar is opened, ensure the settings sidebar is hidden on small screens
+      if (!sidebar.classList.contains('d-none') && settingsSidebar) {
+        settingsSidebar.classList.add('d-none');
+      }
+    });
+  }
+
+  // Close main sidebar when offcanvas is shown (for mobile responsiveness)
+  if (offcanvasSidebar) {
+    offcanvasSidebar.addEventListener('show.bs.offcanvas', () => {
+      if (sidebar && !sidebar.classList.contains('d-none')) {
+        toggleMainSidebar();
+      }
+    });
+  }
 
   // Function to initialize tooltips
   function initializeTooltips() {

@@ -14,10 +14,10 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
 </head>
 
-<body class="{% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% elif system_settings.default_theme == 'auto' and request.user.theme_preference == 'light' %}light-theme{% else %}light-theme{% endif %} d-flex has-toast-messages">
+<body class="{% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% elif system_settings.default_theme == 'auto' and request.user.theme_preference == 'light' %}light-theme{% else %}light-theme{% endif %} d-flex has-toast-messages {% if request.path == '/admin/settings/' %}settings-page-body settings-page-active{% endif %}">
 
   <!-- Sidebar -->
-  <aside class="sidebar d-none d-lg-flex flex-column flex-shrink-0 p-3 vh-100 position-fixed" id="sidebar">
+  <aside class="sidebar flex-column flex-shrink-0 p-3 vh-100 position-fixed {% if request.path == '/admin/settings/' %}main-sidebar-hidden-on-settings{% else %}d-none d-lg-flex{% endif %}" id="sidebar">
     <div class="d-flex align-items-center justify-content-between mb-4">
       <a href="{% url 'adminportal:dashboard' %}" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-white text-decoration-none">
         {% if system_logo_url %}
@@ -155,7 +155,7 @@
   </div>
 
   <!-- Main Content -->
-  <div class="main-content w-100 flex-grow-1" id="mainContent">
+  <div class="main-content w-100 flex-grow-1 {% if request.path == '/admin/settings/' %}full-width-content{% endif %}" id="mainContent">
 
     <!-- Topbar -->
     <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm px-4 py-2 admin-header sticky-top">

@@ -31,6 +31,15 @@ document.addEventListener('DOMContentLoaded', () => {
     history.pushState(null, '', `#${sectionId}`);
   }
 
+  // Ensure the settingsList is visible on the settings page
+  const settingsPageBody = document.querySelector('body.settings-page-body');
+  if (settingsPageBody) {
+    const settingsList = document.getElementById('settingsList');
+    if (settingsList) {
+      settingsList.style.display = 'flex'; // Ensure it's visible and uses flex for column layout
+    }
+  }
+
   settingsNavLinks.forEach(link => {
     link.addEventListener('click', function(event) {
       event.preventDefault(); // Prevent default link behavior
@@ -427,5 +436,41 @@ document.addEventListener('DOMContentLoaded', () => {
       const activeTabName = event.target.textContent; // Get the text of the activated tab
       currentProfileTabSpan.textContent = activeTabName;
     });
+  }
+
+  // Sidebar behavior for settings page
+  const offcanvasSidebar = document.getElementById('offcanvasSidebar');
+  const settingsSidebar = document.getElementById('settingsSidebar');
+  const body = document.body;
+
+  if (offcanvasSidebar && settingsSidebar && body.classList.contains('settings-page-active')) {
+    const offcanvas = new bootstrap.Offcanvas(offcanvasSidebar);
+
+    // When the offcanvas sidebar is shown
+    offcanvasSidebar.addEventListener('show.bs.offcanvas', function () {
+      if (body.classList.contains('settings-page-active')) {
+        settingsSidebar.style.display = 'none'; // Hide the settings sidebar
+      }
+    });
+
+    // When the offcanvas sidebar is hidden
+    offcanvasSidebar.addEventListener('hidden.bs.offcanvas', function () {
+      if (body.classList.contains('settings-page-active')) {
+        settingsSidebar.style.display = 'flex'; // Show the settings sidebar again
+        // Let Bootstrap handle the complete removal/reset of the offcanvas state
+      }
+    });
+
+    // Override the default close button behavior for the offcanvas on settings page
+    const offcanvasCloseButton = offcanvasSidebar.querySelector('.btn-close');
+    if (offcanvasCloseButton) {
+      offcanvasCloseButton.addEventListener('click', function(event) {
+        if (body.classList.contains('settings-page-active')) {
+          event.preventDefault(); // Prevent default Bootstrap close behavior
+          offcanvas.hide(); // Manually trigger hide to use our custom hidden.bs.offcanvas logic
+        }
+        // If not on settings page, default Bootstrap behavior applies (collapse)
+      });
+    }
   }
 });
