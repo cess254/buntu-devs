@@ -178,7 +178,10 @@ dotenv.load_dotenv(os.path.join(BASE_DIR, '.env'))
 
 
 DATABASES = {
-    'default': dj_database_url.config(default=os.environ.get("DATABASE_URL"))
+    'default': dj_database_url.parse(
+        os.environ.get("DATABASE_URL"),
+        engine='django.db.backends.postgresql'
+    )
 }
 
 
