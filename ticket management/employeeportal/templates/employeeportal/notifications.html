@@ -18,12 +18,12 @@
   {% for n in notifications %}
     <li class="list-group-item {% if not n.is_read %}list-group-item-new{% else %}list-group-item-read{% endif %}">
       {% if n.target_type == 'ticket' and n.target_id %}
-        <a href="/employee/tickets/?highlight_ticket={{ n.target_id }}" class="notification-link" data-notification-id="{{ n.id }}"
+        <a href="/employee/tickets/?highlight_ticket={{ n.target_id }}" class="notification-link text-decoration-none" data-notification-id="{{ n.id }}"
            data-target-id="{{ n.target_id|default_if_none:'' }}" data-target-type="{{ n.target_type|default_if_none:'' }}">
           {{ n.content }}
         </a>
       {% elif n.url %} {# Fallback for other types of notifications that might still use a direct URL #}
-        <a href="{{ n.url }}" class="notification-link" data-notification-id="{{ n.id }}"
+        <a href="{{ n.url }}" class="notification-link text-decoration-none" data-notification-id="{{ n.id }}"
            data-target-id="{{ n.target_id|default_if_none:'' }}" data-target-type="{{ n.target_type|default_if_none:'' }}">
           {{ n.content }}
         </a>

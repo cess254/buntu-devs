@@ -510,6 +510,13 @@ body.modal-open {
   padding: 1rem;
 }
 
+#settingsSidebar .nav-link .sidebar-text {
+  opacity: 1 !important;
+  width: auto !important;
+  overflow: visible !important;
+  display: inline !important; /* Ensure it's displayed */
+}
+
 #settingsList {
   width: 15rem; /* 240px */
   flex-shrink: 0;
@@ -1514,6 +1521,14 @@ input::placeholder, textarea::placeholder {
   #offcanvasSidebar .nav-link i {
     margin-right: 0.5rem !important; /* Restore margin for icons */
     font-size: 1.25rem !important; /* Restore original font size */
+  }
+
+  /* Ensure sidebar-text is visible in the settings sidebar on smaller screens */
+  #settingsSidebar .nav-link .sidebar-text {
+    display: inline !important;
+    opacity: 1 !important;
+    width: auto !important;
+    overflow: visible !important;
   }
 }
 

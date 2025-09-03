@@ -1,22 +1,21 @@
 {% load static %}
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Employee Dashboard</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <title>{% block title %}Employee Portal{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> {# Added Font Awesome #}
-  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
-  {% if request.user.is_authenticated and request.user.theme_preference == 'dark' %}
-    <link rel="stylesheet" href="{% static 'css/employee_dark.css' %}">
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+  {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}
+    <link rel="stylesheet" href="{% static 'css/admin_dark.css' %}">
   {% endif %}
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
   {% block extra_css %}{% endblock %}
 </head>
 
-<body class="{% if request.user.is_authenticated and request.user.theme_preference == 'dark' %}dark-theme{% else %}bg-light{% endif %} d-flex">
+<body class="{% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% elif system_settings.default_theme == 'auto' and request.user.theme_preference == 'light' %}light-theme{% else %}light-theme{% endif %} d-flex has-toast-messages {% if request.path == '/employee/settings/' %}settings-page-body settings-page-active{% endif %}">
 
   <!-- Toast Messages Container -->
   <div id="toast-container-fixed" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1050;">
@@ -35,19 +34,20 @@
   </div>
 
   <!-- Sidebar -->
-  <aside class="sidebar d-flex flex-column flex-shrink-0 p-3 vh-100 position-fixed" id="sidebar">
+  <aside class="sidebar flex-column flex-shrink-0 p-3 vh-100 position-fixed {% if request.path == '/employee/settings/' %}main-sidebar-hidden-on-settings{% else %}d-none d-lg-flex{% endif %}" id="sidebar">
     <div class="d-flex align-items-center justify-content-between mb-4">
       <a href="{% url 'employeeportal:employee_dashboard' %}" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-white text-decoration-none">
-        <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 40px; height: 40px;">
-          E
-        </div>
-        <span class="fs-5 fw-bold sidebar-text">Employee Portal</span>
+        {% if system_logo_url %}
+          <img src="{{ system_logo_url }}" alt="System Logo" class="rounded-circle me-2" style="width: 40px; height: 40px; object-fit: cover;">
+        {% else %}
+          <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 40px; height: 40px;">
+            {{ system_name|slice:":1"|upper }}
+          </div>
+        {% endif %}
+        <span class="fs-5 fw-bold sidebar-text">{{ system_name }}</span>
       </a>
-      <button class="btn btn-link text-white d-lg-none p-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSidebar" aria-controls="offcanvasSidebar">
-        <i class="bi bi-list fs-4"></i>
-      </button>
     </div>
-    <div class="sidebar-toggle-container d-flex justify-content-end mb-3 d-md-flex">
+    <div class="sidebar-toggle-container d-none d-lg-flex justify-content-end mb-3">
       <button class="btn btn-link text-white p-0" id="sidebarToggle" data-bs-toggle="tooltip" data-bs-placement="right" title="Toggle Sidebar">
         <i class="bi bi-list fs-4"></i>
       </button>
@@ -105,9 +105,9 @@
   </aside>
 
   <!-- Offcanvas Sidebar for Mobile -->
-  <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasSidebar" aria-labelledby="offcanvasSidebarLabel" style="width: 240px; background-color: #0f172a;">
+    <div class="offcanvas offcanvas-start {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}" tabindex="-1" id="offcanvasSidebar" aria-labelledby="offcanvasSidebarLabel" style="width: 240px;">
     <div class="offcanvas-header">
-      <h5 class="offcanvas-title text-white" id="offcanvasSidebarLabel">Employee Portal</h5>
+      <h5 class="offcanvas-title text-white" id="offcanvasSidebarLabel">{{ system_name }}</h5>
       <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column justify-content-between">
@@ -123,7 +123,7 @@
           </a>
           <div class="collapse {% if 'tickets' in request.path %}show{% endif %}" id="tickets-collapse-offcanvas">
             <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 small">
-              <li><a class="nav-link py-1 {% if not request.GET.status and not request.GET.filter %}active{% endif %}" href="{% url 'employeeportal:employee_tickets' %}"><i class="bi bi-list-ul me-2"></i> All Tickets</a></li>
+            <li><a class="nav-link py-1 {% if not request.GET.status and not request.GET.filter %}active{% endif %}" href="{% url 'employeeportal:employee_tickets' %}"><i class="bi bi-list-ul me-2"></i> All Tickets</a></li>
               <li><a class="nav-link py-1 {% if request.GET.status == 'pending' %}active{% endif %}" href="{% url 'employeeportal:employee_tickets' %}?status=pending"><i class="bi bi-hourglass-split me-2"></i> Pending Tickets</a></li>
               <li><a class="nav-link py-1 {% if request.GET.status == 'completed' %}active{% endif %}" href="{% url 'employeeportal:employee_tickets' %}?status=completed"><i class="bi bi-check-circle me-2"></i> Completed Tickets</a></li>
               <li><a class="nav-link py-1 {% if request.GET.filter == 'high_priority' %}active{% endif %}" href="{% url 'employeeportal:employee_tickets' %}?filter=high_priority"><i class="bi bi-exclamation-diamond me-2"></i> High Priority Tickets</a></li>
@@ -162,27 +162,26 @@
   </div>
 
   <!-- Main Content -->
-  <div class="main-content w-100 flex-grow-1" id="mainContent">
-    <!-- Modern Minimalistic Header -->
-    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm px-4 py-2 sticky-top">
-      <div class="container-fluid">
-        <!-- Search Bar -->
-        <form class="d-flex me-auto" method="get" action="{% url 'employeeportal:global_search_results' %}" style="flex-grow: 1; max-width: 500px;">
-          <div class="input-group">
-            <input id="globalSearchInput" class="form-control border-0 rounded-pill ps-3" type="search" name="q" placeholder="Search tickets, clients..." autocomplete="off" value="{{ request.GET.q|default:'' }}" style="transition: all 0.3s ease;">
-            <span class="input-group-text bg-transparent border-0"><i class="bi bi-search"></i></span>
-          </div>
-          <div id="searchDropdown" class="dropdown-menu shadow" style="max-height: 300px; overflow-y: auto; display: none; position: absolute; z-index: 999; width: 100%;"></div>
-        </form>
+  <div class="main-content w-100 flex-grow-1 {% if request.path == '/employee/settings/' %}full-width-content{% endif %}" id="mainContent">
 
-        <!-- Icons on the right -->
-        <ul class="navbar-nav ms-auto d-flex flex-row align-items-center">
+    <!-- Topbar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm px-4 py-2 admin-header sticky-top">
+      <button class="btn btn-link text-dark d-lg-none me-3 p-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSidebar" aria-controls="offcanvasSidebar">
+        <i class="bi bi-list fs-4"></i>
+      </button>
+      <form class="d-flex position-relative me-auto w-50" method="get" action="{% url 'employeeportal:global_search_results' %}">
+        <input id="globalSearchInput" class="form-control w-100" type="search" name="q" placeholder="Search tickets, clients, employees..." autocomplete="off" value="{{ request.GET.q|default:'' }}">
+        <div id="searchDropdown" class="dropdown-menu shadow" style="max-height: 300px; overflow-y: auto; display: none; position: absolute; z-index: 999;"></div>
+      </form>
+
+      <div class="d-flex align-items-center header-icon-area">
+        <ul class="navbar-nav ms-auto flex-row">
           <!-- Notification Dropdown -->
           <li class="nav-item dropdown me-3">
             <a class="nav-link position-relative" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="bi bi-bell fs-5"></i>
               {% if header_unread_count > 0 %}
-                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6em;">{{ header_unread_count }}</span>
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ header_unread_count }}</span>
               {% endif %}
             </a>
             <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="notificationDropdown" style="min-width: 320px;">
@@ -192,7 +191,6 @@
                   <form method="post" action="{% url 'employeeportal:mark_notification_read' notif.id %}" class="d-inline">{% csrf_token %}
                     <button type="submit" class="dropdown-item {% if not notif.is_read %}notification-unread{% else %}notification-read{% endif %}">
                       {{ notif.content|truncatechars:50 }}
-                      <br><small class="text-muted">{{ notif.created_at|date:'M d, H:i' }}</small>
                     </button>
                   </form>
                 </li>
@@ -209,7 +207,7 @@
             <a class="nav-link position-relative" href="#" id="messagesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="bi bi-chat-dots fs-5"></i>
               {% if header_messages and header_messages|length > 0 %}
-                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6em;">{{ header_messages|length }}</span>
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ header_messages|length }}</span>
               {% endif %}
             </a>
             <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="messagesDropdown" style="min-width: 320px;">
@@ -229,7 +227,8 @@
             </ul>
           </li>
 
-          <!-- User Profile Dropdown -->
+
+          <!-- Profile Dropdown -->
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
               <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;">
@@ -259,10 +258,29 @@
   </div>
 
   <!-- Scripts -->
- 
-  <script src="{% static 'js/scripts.js' %}"></script>
-   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{% static 'js/employee_settings.js' %}"></script>
   {% block extra_js %}{% endblock %}
+  <div id="toast-container-fixed" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1050;"></div>
+
+  <!-- Single Delete Confirmation Modal -->
+  <div class="modal fade" id="singleDeleteConfirmationModal" tabindex="-1" aria-labelledby="singleDeleteConfirmationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="singleDeleteConfirmationModalLabel">Confirm Deletion</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          Are you sure you want to delete this comment? This action cannot be undone.
+          <input type="hidden" id="singleDeleteCommentId">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirm-single-delete-comment">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

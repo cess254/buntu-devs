@@ -1,38 +1,98 @@
 {% extends 'employeeportal/base.html' %}
+{% load widget_tweaks %}
 
 {% block title %}Settings{% endblock %}
 
-{% block content %}
-<div class="container-fluid">
-    <h1 class="h3 mb-4 text-gray-800">Settings</h1>
+{% block extra_head %}
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
 
-    <div class="settings-container d-flex">
-        <!-- Sidebar for Settings Navigation -->
-        <div id="settingsList" class="nav flex-column nav-pills me-3">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">Settings Groups</h6>
+{% block content %}
+    {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
-                <div class="list-group list-group-flush" role="tablist">
-                    <a class="list-group-item list-group-item-action active" id="account-security-list" data-bs-toggle="list" href="#account-security" role="tab" aria-controls="account-security">
-                        <i class="fas fa-users-cog me-2"></i>Account & Security
-                    </a>
-                    <a class="list-group-item list-group-item-action" id="notifications-communication-list" data-bs-toggle="list" href="#notifications-communication" role="tab" aria-controls="notifications-communication">
-                        <i class="fas fa-bell me-2"></i>Notifications & Communication
-                    </a>
-                    <a class="list-group-item list-group-item-action" id="ticket-management-list" data-bs-toggle="list" href="#ticket-management" role="tab" aria-controls="ticket-management">
-                        <i class="fas fa-ticket-alt me-2"></i>Ticket Management Preferences
-                    </a>
-                    <a class="list-group-item list-group-item-action" id="personalization-display-list" data-bs-toggle="list" href="#personalization-display" role="tab" aria-controls="personalization-display">
-                        <i class="fas fa-palette me-2"></i>Personalization & Display
-                    </a>
-                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteProfileModal" tabindex="-1" aria-labelledby="deleteProfileModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% endif %}">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteProfileModalLabel">Confirm Deletion</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to delete this profile? This action cannot be undone.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteProfileForm" method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
             </div>
         </div>
+    </div>
+</div>
+    <div class="settings-page-wrapper d-flex">
+        <!-- Settings Sidebar -->
+        <aside class="sidebar d-none d-lg-flex flex-column flex-shrink-0 p-3 vh-100 position-fixed" id="settingsSidebar">
+            <!-- Toggle Main Sidebar Button -->
+            <div class="d-flex justify-content-end mb-3">
+                <button id="toggleMainSidebarBtn" class="btn btn-link p-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSidebar" aria-controls="offcanvasSidebar">
+                    <i class="fas fa-bars fs-4 text-white"></i>
+                </button>
+            </div>
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <span class="fs-5 fw-bold sidebar-text text-white">Settings Groups</span>
+            </div>
+            <hr class="text-white-50">
+            <ul class="nav nav-pills flex-column mb-auto" id="settingsList">
+                <li class="nav-item mb-1">
+                    <a href="#" class="nav-link py-1 active" data-section="account-security" data-bs-toggle="tooltip" data-bs-placement="right" title="Account & Security">
+                        <i class="fas fa-users-cog fs-5 me-2"></i> <span class="sidebar-text">Account & Security</span>
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a href="#" class="nav-link py-1" data-section="notifications-communication" data-bs-toggle="tooltip" data-bs-placement="right" title="Notifications & Communication">
+                        <i class="fas fa-bell fs-5 me-2"></i> <span class="sidebar-text">Notifications & Communication</span>
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a href="#" class="nav-link py-1" data-section="ticket-management" data-bs-toggle="tooltip" data-bs-placement="right" title="Ticket Management Preferences">
+                        <i class="fas fa-ticket-alt fs-5 me-2"></i> <span class="sidebar-text">Ticket Management Preferences</span>
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a href="#" class="nav-link py-1" data-section="personalization-display" data-bs-toggle="tooltip" data-bs-placement="right" title="Personalization & Display">
+                        <i class="fas fa-palette fs-5 me-2"></i> <span class="sidebar-text">Personalization & Display</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
 
-        <!-- Right Scrollable Content -->
-        <div class="settings-content flex-grow-1 overflow-auto">
-            <div class="tab-content" id="nav-tabContent">
+        <!-- Main Content Area for Settings -->
+        <div class="settings-content flex-grow-1">
+            <h1 class="h3 mb-4">Settings</h1>
+
+            {% if messages %}
+                <div class="messages mb-4">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <div class="tab-content">
                 <!-- Account & Security Pane -->
                 <div class="tab-pane fade show active settings-section" id="account-security" role="tabpanel" aria-labelledby="account-security-list">
                     <form method="post" enctype="multipart/form-data">
@@ -52,7 +112,7 @@
                                 </div>
                                 <div class="d-flex">
                                     <button type="button" class="btn btn-outline-secondary me-2 cancel-button">Cancel</button>
-                                    <button type="submit" class="btn btn-primary" name="save_profile">
+                                    <button type="submit" class="btn btn-save text-white" name="save_profile">
                                         <i class="fas fa-save me-2"></i>Save Settings
                                     </button>
                                 </div>
@@ -80,7 +140,7 @@
                                 </div>
                                 <div class="d-flex">
                                     <button type="button" class="btn btn-outline-secondary me-2 cancel-button">Cancel</button>
-                                    <button type="submit" class="btn btn-primary" name="save_notifications">
+                                    <button type="submit" class="btn btn-save text-white" name="save_notifications">
                                         <i class="fas fa-save me-2"></i>Save Settings
                                     </button>
                                 </div>
@@ -108,7 +168,7 @@
                                 </div>
                                 <div class="d-flex">
                                     <button type="button" class="btn btn-outline-secondary me-2 cancel-button">Cancel</button>
-                                    <button type="submit" class="btn btn-primary" name="save_ticket_preferences">
+                                    <button type="submit" class="btn btn-save text-white" name="save_ticket_preferences">
                                         <i class="fas fa-save me-2"></i>Save Settings
                                     </button>
                                 </div>
@@ -136,7 +196,7 @@
                                 </div>
                                 <div class="d-flex">
                                     <button type="button" class="btn btn-outline-secondary me-2 cancel-button">Cancel</button>
-                                    <button type="submit" class="btn btn-primary" name="save_personalization">
+                                    <button type="submit" class="btn btn-save text-white" name="save_personalization">
                                         <i class="fas fa-save me-2"></i>Save Settings
                                     </button>
                                 </div>
@@ -147,7 +207,6 @@
             </div>
         </div>
     </div>
-</div>
 {% endblock %}
 
 {% block extra_js %}
@@ -155,5 +214,4 @@
     const deactivateAccountUrl = "{% url 'employeeportal:deactivate_account' %}";
     const csrfToken = "{{ csrf_token }}";
 </script>
-<script src="/static/js/employee_settings.js"></script>
 {% endblock %}

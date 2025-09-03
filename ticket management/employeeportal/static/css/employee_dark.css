@@ -299,6 +299,7 @@ body {
 .btn-secondary:hover {
     background-color: var(--button-secondary-hover-bg);
     border-color: var(--button-secondary-hover-bg);
+    color: #ffffff;
 }
 
 a {
@@ -876,7 +877,7 @@ body.dark-theme .card-footer {
 }
 
 .dark-theme .form-check-input::after {
-    background-color: var(--text-dark); /* Checkmark color */
+    background-color: var(--text-dark);
 }
 
 .dark-theme .ticket-link {
@@ -1691,4 +1692,16 @@ html {
 
 .dark-theme .list-group-item .btn-danger:hover {
     color: var(--danger-color);
+}
+
+
+body.dark-theme #changePasswordModal .modal-body li::marker {
+    color: #ffffff !important; /* Make bullets white */
+}
+body.dark-theme #changePasswordModal .modal-body ul {
+    list-style-type: disc !important;
+    padding-left: 1.5rem; /* space for bullets */
+}
+body.dark-theme #changePasswordModal .modal-body li::marker {
+    color: #ffffff !important;
 }

@@ -4,12 +4,25 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone # Import timezone
 from django.template.loader import render_to_string # Import render_to_string
-from django.urls import reverse # Import reverse
+from django.urls import reverse, reverse_lazy # Import reverse and reverse_lazy
+from django.http import HttpResponseRedirect # Import HttpResponseRedirect
 from .models import SystemSetting, User, Ticket, Comment, Client # Import SystemSetting, User, Ticket, Comment, and Client model
 from django.utils.http import urlsafe_base64_decode
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_str
+from allauth.account.views import PasswordResetView, PasswordResetFromKeyView, PasswordResetFromKeyDoneView
+from allauth.account.forms import ResetPasswordForm
 
+
+
+class CustomPasswordResetView(PasswordResetView):
+    template_name = 'account/password_reset.html'
+    form_class = ResetPasswordForm
+
+    def form_valid(self, form):
+        form.save(self.request)
+        messages.success(self.request, "A password reset link has been sent to your email. Please check your inbox.")
+        return self.render_to_response(self.get_context_data(form=form))
 
 def user_login(request):
     if request.method == 'POST':

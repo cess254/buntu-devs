@@ -141,7 +141,9 @@ SOCIALACCOUNT_AUTO_SIGNUP = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_AUTHENTICATION_METHOD = "email"
 ACCOUNT_EMAIL_REQUIRED = True
+ACCOUNT_ADAPTER = 'core.adapters.CustomAccountAdapter'
 SOCIALACCOUNT_ADAPTER = 'core.adapters.MySocialAccountAdapter'
+ACCOUNT_PASSWORD_RESET_FROM_KEY_DONE_URL = 'account_reset_password_from_key_done'
 
 
 
@@ -229,11 +231,16 @@ SESSION_COOKIE_AGE = 1200 # Default to 20 minutes (20 * 60 seconds)
 SESSION_SAVE_EVERY_REQUEST = True # Save session on every request to update expiry
 
 # Email settings
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.your-email-provider.com') # Replace with your SMTP host
-EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587)) # Common ports are 587 (TLS) or 465 (SSL)
-EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() == 'true' # Use TLS for secure connection
-EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'your_email@example.com') # Replace with your email address
-EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', 'your_email_password') # Replace with your email password
-DEFAULT_FROM_EMAIL = EMAIL_HOST_USER # Default sender email
-SERVER_EMAIL = EMAIL_HOST_USER # Error reporting email
+# Email settings
+EMAIL_BACKEND = 'core.email_backends.DynamicEmailBackend' # Use the custom dynamic email backend
+
+# Fallback/default settings for the DynamicEmailBackend if SystemSetting is not available
+# These will be overridden by SystemSetting values if they exist
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.your-email-provider.com')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() == 'true'
+EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', 'False').lower() == 'true'
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'your_email@example.com')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', 'your_email_password')
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+SERVER_EMAIL = EMAIL_HOST_USER

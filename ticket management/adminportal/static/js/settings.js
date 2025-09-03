@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   console.log('settings.js script loaded and DOMContentLoaded event fired.');
   // Custom tab activation logic for settings page
-  const settingsNavLinks = document.querySelectorAll('#settingsList .list-group-item-action[data-section]');
+  const settingsNavLinks = document.querySelectorAll('#settingsList .nav-link[data-section]');
   const settingsSections = document.querySelectorAll('.settings-section');
 
   function activateSettingsSection(sectionId) {

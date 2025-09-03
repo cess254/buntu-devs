@@ -64,7 +64,7 @@
             <p>For security reasons, we recommend that you change your password immediately after your first login.</p>
             <p>You can change your password by clicking the link below:</p>
             <p style="text-align: center;">
-                <a href="{{ reset_password_url }}" class="button">Change Your Password</a>
+                <a href="{{ request.scheme }}://{{ request.get_host }}/accounts/password/reset/" class="button">Set Your Password</a>
             </p>
             <p>If you have any questions, feel free to contact us.</p>
             <p>Thank you,<br>Your Team</p>

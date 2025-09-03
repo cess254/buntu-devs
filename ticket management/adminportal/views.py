@@ -250,14 +250,9 @@ def handle_add_client_submission(request):
     # Generate password reset link
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
-    # Assuming your password reset URL is named 'password_reset_confirm' in core/urls.py
-    # You might need to adjust this URL name based on your project's actual URL configuration
     reset_password_path = reverse('account_reset_password_from_key', kwargs={'uidb36': uid, 'key': token})
-    # Construct the full URL. Replace 'http://127.0.0.1:8000' with your actual domain in production
-    # Consider adding SITE_URL to your settings.py for production
     reset_password_url = f"{request.scheme}://{request.get_host()}{reset_password_path}"
 
-    # Render email content from template
     email_subject = "Welcome to Our Service - Your New Account Details"
     email_html_content = render_to_string('emails/client_welcome.html', {
         'client_name': name,
@@ -511,28 +506,28 @@ def handle_add_employee_submission(request):
         # For now, we'll keep it active as there's no setting for default new user status other than role.
         pass
 
-        # Create the User object for the employee
-        user = User.objects.create_user(
-            username=name,
-            email=email,
-            role=role,
-            specialization=specialization,
-            password=default_password, # create_user handles hashing
-            status=initial_status, # Set initial status based on setting
-        )
-        # No need for user.save() here as create_user already saves
+    # Create the User object for the employee, explicitly using the role from the form
+    user = User.objects.create_user(
+        username=name,
+        email=email,
+        role=role, # Use the role submitted from the form
+        specialization=specialization,
+        password=default_password, # create_user handles hashing
+        status=initial_status, # Set initial status based on setting
+    )
+    # No need for user.save() here as create_user already saves
 
-        # Construct the URL for the employee's page with a highlight parameter
-        employee_url = reverse('adminportal:employees') + f'?highlight_id={user.id}'
+    # Construct the URL for the employee's page with a highlight parameter
+    employee_url = reverse('adminportal:employees') + f'?highlight_id={user.id}'
 
-        # Create a notification for the new employee creation
-        Notification.objects.create(
-            user=request.user, # The admin who created the employee
-            content=f"New Employee Created: {name}",
-            url=employee_url,
-            target_id=user.id,
-            target_type='employee'
-        )
+    # Create a notification for the new employee creation
+    Notification.objects.create(
+        user=request.user, # The admin who created the employee
+        content=f"New Employee Created: {name}",
+        url=employee_url,
+        target_id=user.id,
+        target_type='employee'
+    )
 
     # Generate password reset link
     uid = urlsafe_base64_encode(force_bytes(user.pk))

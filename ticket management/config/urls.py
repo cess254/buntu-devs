@@ -22,6 +22,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from core.views import CustomPasswordResetView # Import your custom view
 
 urlpatterns = [
     
@@ -29,6 +30,7 @@ urlpatterns = [
     path('django-admin/', admin.site.urls),  # Django admin interface
     path('admin/', include(('adminportal.urls', 'adminportal'), namespace='adminportal')),
     path('employee/', include(('employeeportal.urls', 'employeeportal'), namespace='employeeportal')),  # if used
+    path('accounts/password/reset/', CustomPasswordResetView.as_view(), name='account_reset_password'), # Custom password reset view
     path('accounts/', include('allauth.urls'))
  # Allauth URLs with explicit namespace
 ]

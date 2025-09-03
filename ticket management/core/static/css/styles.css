@@ -335,6 +335,7 @@ a:hover {
   position: relative;
   flex: 1 1 auto;
   padding: 1rem 1.5rem; /* Adjusted padding */
+  color: var(--text-dark); /* Ensure text in modal body is visible */
 }
 
 .modal-footer {
@@ -665,7 +666,30 @@ body {
 }
 
 .text-danger {
-  color: #e74c3c !important;
+  color: #e74c3c !important; /* Default red for danger text */
+}
+
+/* Ensure text-danger is visible in modals, especially in dark theme */
+.modal-body .text-danger {
+  color: var(--danger-color) !important; /* Use the danger color variable */
+}
+
+/* Ensure small text is visible in modals, especially in dark theme */
+.modal-body small {
+  color: var(--text-medium) !important; /* Use a clearly visible text color */
+}
+
+/* Ensure list items (password requirements) in the change password modal are visible */
+#changePasswordModal .modal-body li {
+  color: var(--text-medium) !important; /* Ensure list item text is visible */
+  font-size: 0.8rem; /* Adjust font size for readability */
+}
+
+/* More specific rule for crispy form help text/errors in the change password modal */
+#changePasswordModal .modal-body .helptext,
+#changePasswordModal .modal-body ul.errorlist li {
+  color: #ffffff !important; /* Override to white for visibility in dark theme */
+  font-size: 0.8rem; /* Adjust font size for readability */
 }
 
 .text-info {
