@@ -4,6 +4,7 @@ from core.models import Ticket, Client, User, Notification, SystemSetting, Ticke
 from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db.models import Count, Q, Avg, DurationField, ExpressionWrapper, F, Case, When, Value, IntegerField, CharField
+from django.db.models.functions import ExtractMonth # Import ExtractMonth
 from datetime import datetime
 from django.http import JsonResponse, HttpResponseBadRequest
 from django.utils import timezone
@@ -954,6 +955,7 @@ def approve_ticket(request, ticket_id):
     ticket = get_object_or_404(Ticket, id=ticket_id)
     if ticket.status == 'pending_approval':
         ticket.status = 'completed'
+        ticket.resolved_at = timezone.now() # Set resolved_at timestamp
         ticket.save()
 
         if ticket.technician:
@@ -2548,3 +2550,104 @@ def share_comment(request, comment_id):
     # For example, you could create a notification for the mentioned user
     messages.success(request, f"Comment shared with {share_with}.")
     return redirect('adminportal:review_ticket', ticket_id=comment.ticket.id)
+
+
+# Reports Views
+@user_passes_test(is_admin)
+@login_required
+def reports_overview(request):
+    # Overview Cards Data
+    total_users = User.objects.count()
+    total_clients = Client.objects.count()
+    active_tickets = Ticket.objects.exclude(status__in=['completed', 'rejected']).count()
+    
+    # Calculate average resolution time
+    # Only consider tickets that have been resolved (status='completed') and have a resolved_at timestamp
+    resolved_tickets = Ticket.objects.filter(status='completed', resolved_at__isnull=False)
+    
+    avg_resolution_time = resolved_tickets.annotate(
+        resolution_duration=ExpressionWrapper(F('resolved_at') - F('created_at'), output_field=DurationField())
+    ).aggregate(avg_time=Avg('resolution_duration'))['avg_time']
+
+    avg_resolution_days = None
+    if avg_resolution_time:
+        avg_resolution_days = round(avg_resolution_time.total_seconds() / (24 * 3600), 2)
+
+    # Ticket Trends Data (for chart - placeholder for now, will need actual data processing)
+    # Aggregate monthly ticket data for trends chart
+    # This is a simplified aggregation. For real-world, consider more robust time-series aggregation.
+    current_year = timezone.now().year
+    
+    tickets_created_monthly = Ticket.objects.filter(
+        created_at__year=current_year
+    ).annotate(month=ExtractMonth('created_at')).values('month').annotate(count=Count('id')).order_by('month')
+
+    tickets_completed_monthly = Ticket.objects.filter(
+        status='completed',
+        resolved_at__year=current_year
+    ).annotate(month=ExtractMonth('resolved_at')).values('month').annotate(count=Count('id')).order_by('month')
+
+    # Prepare data for JavaScript chart
+    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    tickets_created_counts = [0] * 12
+    tickets_completed_counts = [0] * 12
+
+    for data in tickets_created_monthly:
+        month_index = int(data['month']) - 1
+        tickets_created_counts[month_index] = data['count']
+
+    for data in tickets_completed_monthly:
+        month_index = int(data['month']) - 1
+        tickets_completed_counts[month_index] = data['count']
+
+    ticket_trends_data = {
+        'labels': months,
+        'tickets_created': tickets_created_counts,
+        'tickets_completed': tickets_completed_counts, # Changed from tickets_resolved
+    }
+
+    # Employee, Client, Ticket Distribution Data (for pie/doughnut charts)
+    employee_status_distribution = User.objects.filter(role='employee').values('status').annotate(count=Count('status'))
+    client_status_distribution = Client.objects.values('status').annotate(count=Count('status'))
+    ticket_status_distribution = Ticket.objects.values('status').annotate(count=Count('status'))
+
+    # Recent Activities
+    recent_activities = Notification.objects.filter(user=request.user).order_by('-created_at')[:5] # Or fetch from a more general activity log
+
+    context = {
+        'page_title': 'Reports Overview',
+        'total_users': total_users,
+        'total_clients': total_clients,
+        'active_tickets': active_tickets,
+        'avg_resolution_days': avg_resolution_days,
+        'ticket_trends_data': json.dumps(ticket_trends_data), # Convert to JSON for JS
+        'employee_status_distribution': json.dumps(list(employee_status_distribution)),
+        'client_status_distribution': json.dumps(list(client_status_distribution)),
+        'ticket_status_distribution': json.dumps(list(ticket_status_distribution)),
+        'recent_activities': recent_activities,
+    }
+    return render(request, 'adminportal/reports_overview.html', context)
+
+@user_passes_test(is_admin)
+@login_required
+def reports_users(request):
+    context = {
+        'page_title': 'User Reports',
+    }
+    return render(request, 'adminportal/reports_users.html', context)
+
+@user_passes_test(is_admin)
+@login_required
+def reports_tickets(request):
+    context = {
+        'page_title': 'Ticket Reports',
+    }
+    return render(request, 'adminportal/reports_tickets.html', context)
+
+@user_passes_test(is_admin)
+@login_required
+def reports_clients(request):
+    context = {
+        'page_title': 'Client Reports',
+    }
+    return render(request, 'adminportal/reports_clients.html', context)

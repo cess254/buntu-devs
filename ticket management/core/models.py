@@ -173,6 +173,7 @@ class Ticket(models.Model):
     
     # UPDATED HERE
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    resolved_at = models.DateTimeField(null=True, blank=True) # New field for resolution time
     
     issue_description = models.TextField(null=True, blank=True)
     solution = models.TextField(null=True, blank=True)

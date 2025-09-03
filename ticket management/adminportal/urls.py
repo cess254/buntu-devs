@@ -70,4 +70,10 @@ urlpatterns = [
     path('comments/bulk-pin/', views.bulk_pin_comments, name='bulk_pin_comments'),
     path('comments/bulk-unpin/', views.bulk_unpin_comments, name='bulk_unpin_comments'),
     path('comments/<int:comment_id>/delete/', views.delete_comment_ajax, name='delete_comment_ajax'),
+    
+    # Reports URLs
+    path('reports/overview/', views.reports_overview, name='reports_overview'),
+    path('reports/users/', views.reports_users, name='reports_users'),
+    path('reports/tickets/', views.reports_tickets, name='reports_tickets'),
+    path('reports/clients/', views.reports_clients, name='reports_clients'),
 ]

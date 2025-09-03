@@ -1,0 +1,237 @@
+{% extends 'adminportal/base.html' %}
+{% load static %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="h3 mb-4 text-gray-800">{{ page_title }}</h1>
+
+    <!-- Overview Cards -->
+    <div class="row">
+        <!-- Total Users Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Users</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_users }}</div>
+                            <div class="text-xs text-success mt-1"><i class="fas fa-arrow-up"></i> 12% increase</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Tickets Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Active Tickets</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ active_tickets }}</div>
+                            <div class="text-xs text-danger mt-1"><i class="fas fa-arrow-down"></i> 3% decrease</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-ticket-alt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clients Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Clients
+                            </div>
+                            <div class="row no-gutters align-items-center">
+                                <div class="col-auto">
+                                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{ total_clients }}</div>
+                                </div>
+                            </div>
+                            <div class="text-xs text-success mt-1"><i class="fas fa-arrow-up"></i> 5% increase</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-tie fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Avg Resolution Time Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Avg. Resolution Time</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {% if avg_resolution_days %}{{ avg_resolution_days }} Days{% else %}N/A{% endif %}
+                            </div>
+                            <div class="text-xs text-success mt-1"><i class="fas fa-arrow-down"></i> 0.5 days improvement</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Row for Charts and Recent Activity -->
+    <div class="row">
+
+        <!-- Ticket Trends Chart -->
+        <div class="col-xl-8 col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Ticket Trends</h6>
+                    <div class="dropdown no-arrow">
+                        <a class="dropdown-toggle" href="#" role="button" id="dropdownMenuLink"
+                            data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in"
+                            aria-labelledby="dropdownMenuLink">
+                            <div class="dropdown-header">Filter:</div>
+                            <a class="dropdown-item" href="#">Monthly</a>
+                            <a class="dropdown-item" href="#">Quarterly</a>
+                            <a class="dropdown-item" href="#">Yearly</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-area">
+                        <canvas id="ticketTrendsChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-primary"></i> Tickets Created
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-success"></i> Tickets Completed
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activities -->
+        <div class="col-xl-4 col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Recent Activity</h6>
+                    <a href="#" class="btn btn-sm btn-primary shadow-sm">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_activities %}
+                        {% for activity in recent_activities %}
+                            <div class="mb-3">
+                                <h4 class="small font-weight-bold">{{ activity.content }} <span
+                                        class="float-right text-gray-500">{{ activity.created_at|timesince }} ago</span></h4>
+                                <p class="text-muted mb-0">{{ activity.url }}</p> {# Assuming URL can be a description or link #}
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p>No recent activity.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Distribution Charts Row -->
+    <div class="row">
+        <!-- Employee Distribution -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Employee Distribution</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4">
+                        <canvas id="employeeDistributionChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        {% for item in employee_status_distribution %}
+                            <span class="mr-2">
+                                <i class="fas fa-circle" style="color: {% if item.status == 'active' %}#1cc88a{% else %}#f6c23e{% endif %};"></i> {{ item.status|capfirst }}
+                            </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Client Distribution -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Client Distribution</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4">
+                        <canvas id="clientDistributionChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        {% for item in client_status_distribution %}
+                            <span class="mr-2">
+                                <i class="fas fa-circle" style="color: {% if item.status == 'active' %}#36b9cc{% else %}#e74a3b{% endif %};"></i> {{ item.status|capfirst }}
+                            </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ticket Status Distribution -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Ticket Status Distribution</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4">
+                        <canvas id="ticketStatusDistributionChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        {% for item in ticket_status_distribution %}
+                            <span class="mr-2">
+                                <i class="fas fa-circle" style="color: {% if item.status == 'pending' %}#f6c23e{% elif item.status == 'pending_approval' %}#36b9cc{% elif item.status == 'completed' %}#1cc88a{% else %}#e74a3b{% endif %};"></i> {{ item.status|capfirst }}
+                            </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Hidden elements to pass JSON data to JavaScript -->
+<script id="ticket-trends-data" type="application/json">{{ ticket_trends_data|safe }}</script>
+<script id="employee-distribution-data" type="application/json">{{ employee_status_distribution|safe }}</script>
+<script id="client-distribution-data" type="application/json">{{ client_status_distribution|safe }}</script>
+<script id="ticket-status-distribution-data" type="application/json">{{ ticket_status_distribution|safe }}</script>
+
+<!-- Page level plugins -->
+<script src="{% static 'vendor/chart.js/Chart.min.js' %}"></script>
+<!-- Custom scripts for reports page -->
+<script src="{% static 'js/reports.js' %}"></script>
+{% endblock %}
