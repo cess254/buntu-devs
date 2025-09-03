@@ -58,7 +58,6 @@ SITE_ID = 2 # Required for django.contrib.sites
 
 AUTH_USER_MODEL = 'core.User'
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '192.168.0.33']
 
 CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
 CRISPY_TEMPLATE_PACK = "bootstrap5"
