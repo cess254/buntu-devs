@@ -9,12 +9,13 @@ crispy-bootstrap5==2025.6
 cryptography==45.0.5
 cssselect2==0.8.0
 defusedxml==0.7.1
-Django==5.0.14
+dj-database-url==3.0.1
 django-allauth==0.61.1
 django-cors-headers==4.7.0
 django-crispy-forms==2.4
 django-model-utils==5.0.0
 django-widget-tweaks==1.5.0
+Django==5.0.14
 google-api-core==2.25.1
 google-api-python-client==2.177.0
 google-auth==2.40.3

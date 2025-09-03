@@ -168,6 +168,20 @@ WSGI_APPLICATION = 'config.wsgi.application'
 #     }
 # }
 
+import os
+import dotenv
+import dj_database_url
+
+
+
+dotenv.load_dotenv(os.path.join(BASE_DIR, '.env'))
+
+
+DATABASES = {
+    'default': dj_database_url.config(default=os.environ.get("DATABASE_URL"))
+}
+
+
 
 # Password validation
 # https://docs.djangoproject.com/en/5.0/ref/settings/#auth-password-validators
