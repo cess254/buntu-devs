@@ -1,11 +1,302 @@
 {% extends 'adminportal/base.html' %}
+{% load static %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid">
-    <h1 class="h3 mb-4 text-gray-800">{{ page_title }}</h1>
-    <p>This page will contain reports related to tickets.</p>
-    <!-- Ticket report content will go here -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">{{ page_title }}</h1>
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#downloadTicketReportModal">
+            <i class="fas fa-download"></i> Download Report
+        </button>
+    </div>
+
+    <!-- Overview Cards -->
+    <div class="row">
+        <!-- Total Tickets Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Tickets</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_tickets|default:0 }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-ticket-alt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Open Tickets Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Open Tickets</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ open_tickets|default:0 }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-folder-open fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completed Tickets Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Completed Tickets
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ completed_tickets|default:0 }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Avg Resolution Time Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Avg. Resolution Time</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {% if avg_resolution_days %}{{ avg_resolution_days }} Days{% else %}N/A{% endif %}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row">
+        <!-- Ticket Creation Trends Chart -->
+        <div class="col-xl-8 col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Ticket Creation Trends</h6>
+                    <div class="dropdown no-arrow">
+                        <a class="dropdown-toggle" href="#" role="button" id="dropdownMenuLink"
+                            data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in"
+                            aria-labelledby="dropdownMenuLink">
+                            <div class="dropdown-header">Filter:</div>
+                            <a class="dropdown-item" href="#">Monthly</a>
+                            <a class="dropdown-item" href="#">Quarterly</a>
+                            <a class="dropdown-item" href="#">Yearly</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-area">
+                        <canvas id="ticketCreationTrendsChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-primary"></i> Tickets Created
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-success"></i> Tickets Resolved
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ticket Status Distribution Chart -->
+        <div class="col-xl-4 col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Ticket Status Distribution</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-bar pt-4">
+                        <canvas id="ticketStatusDistributionChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #f6c23e;"></i> Pending
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #36b9cc;"></i> Pending Approval
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #1cc88a;"></i> Completed
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #e74a3b;"></i> Rejected
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #858796;"></i> Other
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Ticket Priority Distribution Chart -->
+        <div class="col-xl-4 col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Ticket Priority Distribution</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4">
+                        <canvas id="ticketPriorityDistributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tickets by Assignee Chart -->
+        <div class="col-xl-8 col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Tickets by Assignee</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-bar">
+                        <canvas id="ticketsByAssigneeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Ticket List Table -->
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">All Tickets</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="ticketsTable" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Title</th>
+                                    <th>Status</th>
+                                    <th>Priority</th>
+                                    <th>Client</th>
+                                    <th>Assigned To</th>
+                                    <th>Created At</th>
+                                    <th>Deadline</th>
+                                    <th>Resolved At</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ticket in tickets %}
+                                <tr>
+                                    <td>{{ ticket.id }}</td>
+                                    <td>{{ ticket.title }}</td>
+                                    <td>{{ ticket.status|capfirst }}</td>
+                                    <td>{{ ticket.priority|capfirst }}</td>
+                                    <td>{{ ticket.client.name }}</td>
+                                    <td>{% if ticket.technician %}{{ ticket.technician.username }}{% else %}Unassigned{% endif %}</td>
+                                    <td>{{ ticket.created_at }}</td>
+                                    <td>{{ ticket.deadline|default:"N/A" }}</td>
+                                    <td>{{ ticket.resolved_at|default:"N/A" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="9" class="text-center">No tickets found.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
+{% endblock %}
+
+<!-- Download Report Modal -->
+<div class="modal fade" id="downloadTicketReportModal" tabindex="-1" role="dialog" aria-labelledby="downloadTicketReportModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="downloadTicketReportModalLabel">Download Ticket Report</h5>
+                <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="downloadReportForm" action="{% url 'adminportal:download_ticket_report' %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="reportFormat">Select Format:</label>
+                        <select class="form-control" id="reportFormat" name="format">
+                            <option value="csv">CSV</option>
+                            <option value="pdf">PDF</option>
+                        </select>
+                    </div>
+                    <div class="form-group mt-3">
+                        <label>Select Content to Include:</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="include_sections" value="overview_cards" id="includeOverviewCards" checked>
+                            <label class="form-check-label" for="includeOverviewCards">
+                                Overview Cards
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="include_sections" value="ticket_list_table" id="includeTicketListTable" checked>
+                            <label class="form-check-label" for="includeTicketListTable">
+                                Detailed Ticket List Table
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Download</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script id="ticket-creation-trends-data" type="application/json">{{ ticket_creation_trends_data|safe }}</script>
+<script id="ticket-status-distribution-data" type="application/json">{{ ticket_status_distribution_data|safe }}</script>
+<script id="ticket-priority-distribution-data" type="application/json">{{ ticket_priority_distribution_data|safe }}</script>
+<script id="tickets-by-assignee-data" type="application/json">{{ tickets_by_assignee_data|safe }}</script>
+
+<script src="{% static 'vendor/chart.js/Chart.min.js' %}?v=3.7.0"></script>
+<script src="{% static 'js/reports.js' %}"></script> {# Assuming reports.js will handle ticket report charts #}
+
+<script>
+    window.onload = function() {
+        initializeAllCharts();
+    };
+</script>
 {% endblock %}

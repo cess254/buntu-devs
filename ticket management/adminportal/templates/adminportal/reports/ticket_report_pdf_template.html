@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ticket Report</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 40px;
+            color: #333;
+        }
+        h1 {
+            color: #0056b3;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #0056b3;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+        .overview-card {
+            background-color: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .overview-card p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .overview-card strong {
+            color: #555;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            font-size: 12px;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .text-center {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>{{ page_title }}</h1>
+
+    {% if include_overview_cards %}
+    <h2>Overview</h2>
+    <div class="overview-card">
+        <p><strong>Total Tickets:</strong> {{ total_tickets|default:0 }}</p>
+        <p><strong>Open Tickets:</strong> {{ open_tickets|default:0 }}</p>
+        <p><strong>Completed Tickets:</strong> {{ completed_tickets|default:0 }}</p>
+        <p><strong>Avg. Resolution Time (Days):</strong> {{ avg_resolution_days|default:"N/A" }}</p>
+    </div>
+    {% endif %}
+
+    {% if include_ticket_list_table %}
+    <h2>All Tickets</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Status</th>
+                <th>Priority</th>
+                <th>Client</th>
+                <th>Assigned To</th>
+                <th>Created At</th>
+                <th>Deadline</th>
+                <th>Resolved At</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ticket in tickets %}
+            <tr>
+                <td>{{ ticket.id }}</td>
+                <td>{{ ticket.title }}</td>
+                <td>{{ ticket.status|capitalize }}</td>
+                <td>{{ ticket.priority|capitalize }}</td>
+                <td>{{ ticket.client.name if ticket.client else 'N/A' }}</td>
+                <td>{{ ticket.technician.username if ticket.technician else 'Unassigned' }}</td>
+                <td>{{ ticket.created_at|date:"Y-m-d H:i:s" }}</td>
+                <td>{{ ticket.deadline|date:"Y-m-d H:i:s"|default:"N/A" }}</td>
+                <td>{{ ticket.resolved_at|date:"Y-m-d H:i:s"|default:"N/A" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="9" class="text-center">No tickets found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+</body>
+</html>

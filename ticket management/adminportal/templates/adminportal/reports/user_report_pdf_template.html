@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Report</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 40px;
+            color: #333;
+        }
+        h1 {
+            color: #0056b3;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #0056b3;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+        .overview-card {
+            background-color: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .overview-card p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .overview-card strong {
+            color: #555;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            font-size: 12px;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .text-center {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>{{ page_title }}</h1>
+
+    {% if include_overview_cards %}
+    <h2>Overview</h2>
+    <div class="overview-card">
+        <p><strong>Total Users:</strong> {{ total_users|default:0 }}</p>
+        <p><strong>Active Users (Last 30 Days):</strong> {{ active_users|default:0 }}</p>
+        <p><strong>New Users (This Month):</strong> {{ new_users_this_month|default:0 }}</p>
+        <p><strong>User Status Distribution:</strong>
+            {% if user_status_distribution %}
+                {% for status, count in user_status_distribution.items %}
+                    {{ status|capitalize }}: {{ count }} {% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            {% else %}
+                N/A
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+
+    {% if include_user_list_table %}
+    <h2>All Users</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Last Login</th>
+                <th>Date Joined</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.id }}</td>
+                <td>{{ user.username }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.role }}</td>
+                <td>{{ user.status }}</td>
+                <td>{{ user.last_login|date:"Y-m-d H:i:s"|default:"N/A" }}</td>
+                <td>{{ user.date_joined|date:"Y-m-d H:i:s" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" class="text-center">No users found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+</body>
+</html>

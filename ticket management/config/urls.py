@@ -1,39 +1,26 @@
-"""
-URL configuration for config project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.0/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
-
-
-
+# config/urls.py
 
 from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from core.views import CustomPasswordResetView # Import your custom view
+from core.views import CustomPasswordResetView
 
-urlpatterns = [
-    
-    path('', include(('core.urls', 'core'), namespace='core')),  # login/logout
-    path('django-admin/', admin.site.urls),  # Django admin interface
-    path('admin/', include(('adminportal.urls', 'adminportal'), namespace='adminportal')),
-    path('employee/', include(('employeeportal.urls', 'employeeportal'), namespace='employeeportal')),  # if used
-    path('accounts/password/reset/', CustomPasswordResetView.as_view(), name='account_reset_password'), # Custom password reset view
-    path('accounts/', include('allauth.urls'))
- # Allauth URLs with explicit namespace
-]
+# Start with an empty list for static/media patterns
+urlpatterns = []
 
+# If in DEBUG mode, add the static and media patterns FIRST.
+# This is the key change.
 if settings.DEBUG:
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# Now, add your application's URL patterns AFTER the static ones.
+urlpatterns += [
+    path('', include(('core.urls', 'core'), namespace='core')),
+    path('django-admin/', admin.site.urls),
+    path('admin/', include(('adminportal.urls', 'adminportal'), namespace='adminportal')),
+    path('employee/', include(('employeeportal.urls', 'employeeportal'), namespace='employeeportal')),
+    path('accounts/password/reset/', CustomPasswordResetView.as_view(), name='account_reset_password'),
+    path('accounts/', include('allauth.urls')),
+]

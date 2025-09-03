@@ -6,7 +6,7 @@ from django.views.decorators.http import require_POST
 from django.db.models import Count, Q, Avg, DurationField, ExpressionWrapper, F, Case, When, Value, IntegerField, CharField
 from django.db.models.functions import ExtractMonth # Import ExtractMonth
 from datetime import datetime
-from django.http import JsonResponse, HttpResponseBadRequest
+from django.http import JsonResponse, HttpResponseBadRequest, HttpResponse
 from django.utils import timezone
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
@@ -21,6 +21,9 @@ from django.utils.encoding import force_bytes # For encoding user ID
 from django.utils.http import urlsafe_base64_encode # For encoding user ID
 from django.urls import reverse # For generating URLs
 from django.conf import settings # For accessing SITE_URL or similar setting
+import csv # For CSV reports
+from io import BytesIO # For PDF reports
+from xhtml2pdf import pisa # For PDF reports
 
 from django.urls import reverse_lazy
 
@@ -2631,16 +2634,216 @@ def reports_overview(request):
 @user_passes_test(is_admin)
 @login_required
 def reports_users(request):
+    system_settings = SystemSetting.objects.first()
+    
+    # Overview Cards Data
+    total_users = User.objects.count()
+    
+    # Active Users (e.g., logged in within the last 30 days)
+    thirty_days_ago = timezone.now() - timezone.timedelta(days=30)
+    active_users = User.objects.filter(last_login__gte=thirty_days_ago).count()
+
+    # New Users This Month
+    current_month = timezone.now().month
+    current_year = timezone.now().year
+    new_users_this_month = User.objects.filter(
+        date_joined__month=current_month,
+        date_joined__year=current_year
+    ).count()
+
+    # User Status Distribution
+    user_status_distribution_queryset = User.objects.values('status').annotate(count=Count('status'))
+    user_status_distribution = {item['status']: item['count'] for item in user_status_distribution_queryset}
+
+    # User Registration Trends Data (for chart)
+    user_registration_monthly = User.objects.filter(
+        date_joined__year=current_year
+    ).annotate(month=ExtractMonth('date_joined')).values('month').annotate(count=Count('id')).order_by('month')
+
+    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    new_users_counts = [0] * 12
+    for data in user_registration_monthly:
+        month_index = int(data['month']) - 1
+        new_users_counts[month_index] = data['count']
+
+    # New Clients This Month
+    new_clients_this_month = Client.objects.filter(
+        created_at__month=current_month,
+        created_at__year=current_year
+    ).count()
+
+    # Client Registration Trends Data (for chart)
+    client_registration_monthly = Client.objects.filter(
+        created_at__year=current_year
+    ).annotate(month=ExtractMonth('created_at')).values('month').annotate(count=Count('id')).order_by('month')
+
+    new_clients_counts = [0] * 12
+    for data in client_registration_monthly:
+        month_index = int(data['month']) - 1
+        new_clients_counts[month_index] = data['count']
+
+    user_registration_trends_data = {
+        'labels': months,
+        'new_users': new_users_counts,
+        'new_clients': new_clients_counts,
+    }
+
+    # User Role Distribution Data (for chart)
+    user_role_distribution_queryset = User.objects.values('role').annotate(count=Count('role'))
+    user_role_labels = [item['role'].capitalize() for item in user_role_distribution_queryset]
+    user_role_counts = [item['count'] for item in user_role_distribution_queryset]
+    # Assign some default colors or fetch from a predefined palette
+    role_colors = ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796'] # Example colors
+    user_role_distribution_data = {
+        'labels': user_role_labels,
+        'counts': user_role_counts,
+        'colors': role_colors[:len(user_role_labels)], # Use enough colors for the roles
+    }
+
+    # All Users for the table
+    users = User.objects.all().order_by('-date_joined')
+
     context = {
         'page_title': 'User Reports',
+        'total_users': total_users,
+        'active_users': active_users,
+        'new_users_this_month': new_users_this_month,
+        'user_status_distribution': user_status_distribution, # Pass as dict for card display
+        'user_registration_trends_data': json.dumps(user_registration_trends_data),
+        'user_role_distribution_data': json.dumps(user_role_distribution_data),
+        'users': users,
     }
     return render(request, 'adminportal/reports_users.html', context)
 
 @user_passes_test(is_admin)
 @login_required
 def reports_tickets(request):
+    system_settings = SystemSetting.objects.first()
+
+    # Overview Cards Data
+    total_tickets = Ticket.objects.count()
+    open_tickets = Ticket.objects.exclude(status__in=['completed', 'rejected']).count()
+    completed_tickets = Ticket.objects.filter(status='completed').count()
+
+    # Calculate average resolution time
+    resolved_tickets = Ticket.objects.filter(status='completed', resolved_at__isnull=False)
+    avg_resolution_time = resolved_tickets.annotate(
+        resolution_duration=ExpressionWrapper(F('resolved_at') - F('created_at'), output_field=DurationField())
+    ).aggregate(avg_time=Avg('resolution_duration'))['avg_time']
+
+    avg_resolution_days = None
+    if avg_resolution_time:
+        avg_resolution_days = round(avg_resolution_time.total_seconds() / (24 * 3600), 2)
+
+    # Ticket Creation Trends Data (for chart)
+    current_year = timezone.now().year
+    ticket_creation_monthly = Ticket.objects.filter(
+        created_at__year=current_year
+    ).annotate(month=ExtractMonth('created_at')).values('month').annotate(count=Count('id')).order_by('month')
+
+    tickets_resolved_monthly = Ticket.objects.filter(
+        status='completed',
+        resolved_at__year=current_year
+    ).annotate(month=ExtractMonth('resolved_at')).values('month').annotate(count=Count('id')).order_by('month')
+
+    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    new_tickets_counts = [0] * 12
+    tickets_resolved_counts = [0] * 12
+
+    for data in ticket_creation_monthly:
+        month_index = int(data['month']) - 1
+        new_tickets_counts[month_index] = data['count']
+
+    for data in tickets_resolved_monthly:
+        month_index = int(data['month']) - 1
+        tickets_resolved_counts[month_index] = data['count']
+
+    ticket_creation_trends_data = {
+        'labels': months,
+        'new_tickets': new_tickets_counts,
+        'tickets_resolved': tickets_resolved_counts,
+    }
+
+    # Ticket Status Distribution Data (for chart)
+    ticket_status_distribution_queryset = Ticket.objects.values('status').annotate(count=Count('status'))
+    ticket_status_labels = [item['status'].replace('_', ' ').title() for item in ticket_status_distribution_queryset]
+    ticket_status_counts = [item['count'] for item in ticket_status_distribution_queryset]
+    status_colors = {
+        'pending': '#f6c23e',
+        'pending_approval': '#36b9cc',
+        'completed': '#1cc88a',
+        'rejected': '#e74a3b',
+        'default': '#858796'
+    }
+    # Retrieve the active ticket configuration profile
+    active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
+
+    # Ensure the list comprehension correctly maps colors based on status
+    ticket_status_colors = [
+        (active_ticket_profile.pending_color if active_ticket_profile else status_colors['pending']) if item['status'] == 'pending' else
+        (active_ticket_profile.pending_approval_color if active_ticket_profile else status_colors['pending_approval']) if item['status'] == 'pending_approval' else
+        (active_ticket_profile.completed_color if active_ticket_profile else status_colors['completed']) if item['status'] == 'completed' else
+        (active_ticket_profile.rejected_color if active_ticket_profile else status_colors['rejected']) if item['status'] == 'rejected' else
+        status_colors['default']
+        for item in ticket_status_distribution_queryset
+    ]
+    ticket_status_distribution_data = {
+        'labels': ticket_status_labels,
+        'counts': ticket_status_counts,
+        'colors': ticket_status_colors,
+    }
+
+    # Ticket Priority Distribution Data (for chart)
+    ticket_priority_distribution_queryset = Ticket.objects.values('priority').annotate(count=Count('priority'))
+    ticket_priority_labels = [item['priority'].capitalize() for item in ticket_priority_distribution_queryset]
+    ticket_priority_counts = [item['count'] for item in ticket_priority_distribution_queryset]
+    priority_colors = {
+        'high': '#e74a3b',
+        'medium': '#f6c23e',
+        'low': '#1cc88a',
+        'default': '#858796'
+    }
+    ticket_priority_colors = [
+        (active_ticket_profile.high_priority_color if active_ticket_profile else priority_colors['high']) if item['priority'] == 'high' else
+        (active_ticket_profile.medium_priority_color if active_ticket_profile else priority_colors['medium']) if item['priority'] == 'medium' else
+        (active_ticket_profile.low_priority_color if active_ticket_profile else priority_colors['low']) if item['priority'] == 'low' else
+        priority_colors['default']
+        for item in ticket_priority_distribution_queryset
+    ]
+    ticket_priority_distribution_data = {
+        'labels': ticket_priority_labels,
+        'counts': ticket_priority_counts,
+        'colors': ticket_priority_colors,
+    }
+
+    # Tickets by Assignee Data (for chart)
+    tickets_by_assignee_queryset = User.objects.filter(
+        role='employee'
+    ).annotate(
+        assigned_ticket_count=Count('assigned_tickets')
+    ).order_by('-assigned_ticket_count')[:5] # Top 5 assignees
+
+    tickets_by_assignee_labels = [user.username for user in tickets_by_assignee_queryset]
+    tickets_by_assignee_counts = [user.assigned_ticket_count for user in tickets_by_assignee_queryset]
+    tickets_by_assignee_data = {
+        'labels': tickets_by_assignee_labels,
+        'counts': tickets_by_assignee_counts,
+    }
+
+    # All Tickets for the table
+    tickets = Ticket.objects.select_related('client', 'technician').order_by('-created_at')
+
     context = {
         'page_title': 'Ticket Reports',
+        'total_tickets': total_tickets,
+        'open_tickets': open_tickets,
+        'completed_tickets': completed_tickets,
+        'avg_resolution_days': avg_resolution_days,
+        'ticket_creation_trends_data': json.dumps(ticket_creation_trends_data),
+        'ticket_status_distribution_data': json.dumps(ticket_status_distribution_data),
+        'ticket_priority_distribution_data': json.dumps(ticket_priority_distribution_data),
+        'tickets_by_assignee_data': json.dumps(tickets_by_assignee_data),
+        'tickets': tickets,
     }
     return render(request, 'adminportal/reports_tickets.html', context)
 
@@ -2651,3 +2854,292 @@ def reports_clients(request):
         'page_title': 'Client Reports',
     }
     return render(request, 'adminportal/reports_clients.html', context)
+
+@user_passes_test(is_admin)
+@login_required
+@require_POST
+def download_overview_report(request):
+    report_format = request.POST.get('format')
+    include_sections = request.POST.getlist('include_sections')
+
+    # Fetch data needed for the report
+    total_users = User.objects.count()
+    total_clients = Client.objects.count()
+    active_tickets = Ticket.objects.exclude(status__in=['completed', 'rejected']).count()
+    
+    resolved_tickets = Ticket.objects.filter(status='completed', resolved_at__isnull=False)
+    avg_resolution_time = resolved_tickets.annotate(
+        resolution_duration=ExpressionWrapper(F('resolved_at') - F('created_at'), output_field=DurationField())
+    ).aggregate(avg_time=Avg('resolution_duration'))['avg_time']
+    avg_resolution_days = round(avg_resolution_time.total_seconds() / (24 * 3600), 2) if avg_resolution_time else None
+
+    current_year = timezone.now().year
+    tickets_created_monthly = Ticket.objects.filter(
+        created_at__year=current_year
+    ).annotate(month=ExtractMonth('created_at')).values('month').annotate(count=Count('id')).order_by('month')
+    tickets_completed_monthly = Ticket.objects.filter(
+        status='completed',
+        resolved_at__year=current_year
+    ).annotate(month=ExtractMonth('resolved_at')).values('month').annotate(count=Count('id')).order_by('month')
+
+    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    tickets_created_counts = [0] * 12
+    tickets_completed_counts = [0] * 12
+    for data in tickets_created_monthly:
+        tickets_created_counts[int(data['month']) - 1] = data['count']
+    for data in tickets_completed_monthly:
+        tickets_completed_counts[int(data['month']) - 1] = data['count']
+    ticket_trends_data = {
+        'labels': months,
+        'tickets_created': tickets_created_counts,
+        'tickets_completed': tickets_completed_counts,
+    }
+
+    employee_status_distribution = User.objects.filter(role='employee').values('status').annotate(count=Count('status'))
+    client_status_distribution = Client.objects.values('status').annotate(count=Count('status'))
+    ticket_status_distribution = Ticket.objects.values('status').annotate(count=Count('status'))
+    recent_activities = Notification.objects.filter(user=request.user).order_by('-created_at')[:5]
+
+    if report_format == 'csv':
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="overview_report.csv"'
+        writer = csv.writer(response)
+        
+        if 'overview_cards' in include_sections:
+            writer.writerow(['Overview Report Summary'])
+            writer.writerow(['Total Users', total_users])
+            writer.writerow(['Total Clients', total_clients])
+            writer.writerow(['Active Tickets', active_tickets])
+            writer.writerow(['Avg. Resolution Time (Days)', avg_resolution_days if avg_resolution_days is not None else 'N/A'])
+            writer.writerow([])
+
+        if 'ticket_trends_chart' in include_sections:
+            writer.writerow(['Ticket Trends (Monthly)'])
+            writer.writerow(['Month', 'Tickets Created', 'Tickets Completed'])
+            for i, month in enumerate(months):
+                writer.writerow([month, tickets_created_counts[i], tickets_completed_counts[i]])
+            writer.writerow([])
+
+        if 'employee_distribution_chart' in include_sections:
+            writer.writerow(['Employee Status Distribution'])
+            writer.writerow(['Status', 'Count'])
+            for item in employee_status_distribution:
+                writer.writerow([item['status'].capitalize(), item['count']])
+            writer.writerow([])
+
+        if 'client_distribution_chart' in include_sections:
+            writer.writerow(['Client Status Distribution'])
+            writer.writerow(['Status', 'Count'])
+            for item in client_status_distribution:
+                writer.writerow([item['status'].capitalize(), item['count']])
+            writer.writerow([])
+
+        if 'ticket_status_distribution_chart' in include_sections:
+            writer.writerow(['Ticket Status Distribution'])
+            writer.writerow(['Status', 'Count'])
+            for item in ticket_status_distribution:
+                writer.writerow([item['status'].replace('_', ' ').title(), item['count']])
+            writer.writerow([])
+
+        if 'recent_activity' in include_sections:
+            writer.writerow(['Recent Activity'])
+            writer.writerow(['Content', 'URL', 'Created At'])
+            for activity in recent_activities:
+                writer.writerow([activity.content, activity.url, activity.created_at.strftime('%Y-%m-%d %H:%M:%S')])
+            writer.writerow([])
+
+        return response
+
+    elif report_format == 'pdf':
+        response = HttpResponse(content_type='application/pdf')
+        response['Content-Disposition'] = 'attachment; filename="overview_report.pdf"'
+
+        template_path = 'adminportal/reports/overview_report_pdf_template.html' # Create this template
+        context = {
+            'page_title': 'Reports Overview',
+            'include_overview_cards': 'overview_cards' in include_sections,
+            'include_ticket_trends_chart': 'ticket_trends_chart' in include_sections,
+            'include_employee_distribution_chart': 'employee_distribution_chart' in include_sections,
+            'include_client_distribution_chart': 'client_distribution_chart' in include_sections,
+            'include_ticket_status_distribution_chart': 'ticket_status_distribution_chart' in include_sections,
+            'include_recent_activity': 'recent_activity' in include_sections,
+            'total_users': total_users,
+            'total_clients': total_clients,
+            'active_tickets': active_tickets,
+            'avg_resolution_days': avg_resolution_days,
+            'ticket_trends_data': ticket_trends_data,
+            'employee_status_distribution': list(employee_status_distribution),
+            'client_status_distribution': list(client_status_distribution),
+            'ticket_status_distribution': list(ticket_status_distribution),
+            'recent_activities': recent_activities,
+            'request': request,
+        }
+        html = render_to_string(template_path, context)
+
+        result_file = BytesIO()
+        pisa_status = pisa.CreatePDF(html, dest=result_file)
+        if pisa_status.err:
+            return HttpResponse('We had some errors <pre>' + html + '</pre>')
+        return HttpResponse(result_file.getvalue(), content_type='application/pdf')
+
+    return HttpResponseBadRequest("Invalid report format requested.")
+
+@user_passes_test(is_admin)
+@login_required
+@require_POST
+def download_user_report(request):
+    report_format = request.POST.get('format')
+    include_sections = request.POST.getlist('include_sections') # Get list of selected sections
+
+    # Fetch data needed for the report
+    total_users = User.objects.count()
+    thirty_days_ago = timezone.now() - timezone.timedelta(days=30)
+    active_users = User.objects.filter(last_login__gte=thirty_days_ago).count()
+    current_month = timezone.now().month
+    current_year = timezone.now().year
+    new_users_this_month = User.objects.filter(
+        date_joined__month=current_month,
+        date_joined__year=current_year
+    ).count()
+    user_status_distribution_queryset = User.objects.values('status').annotate(count=Count('status'))
+    user_status_distribution = {item['status']: item['count'] for item in user_status_distribution_queryset}
+    users_data = User.objects.all().order_by('-date_joined')
+
+    if report_format == 'csv':
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="user_report.csv"'
+
+        writer = csv.writer(response)
+        
+        if 'overview_cards' in include_sections:
+            writer.writerow(['User Report Overview'])
+            writer.writerow(['Total Users', total_users])
+            writer.writerow(['Active Users (Last 30 Days)', active_users])
+            writer.writerow(['New Users (This Month)', new_users_this_month])
+            writer.writerow(['User Status Distribution (Active)', user_status_distribution.get('active', 0)])
+            writer.writerow(['User Status Distribution (Inactive)', user_status_distribution.get('inactive', 0)])
+            writer.writerow([]) # Blank line for separation
+
+        if 'user_list_table' in include_sections:
+            writer.writerow(['All Users'])
+            writer.writerow(['ID', 'Username', 'Email', 'Role', 'Status', 'Last Login', 'Date Joined'])
+            for user in users_data:
+                writer.writerow([
+                    user.id,
+                    user.username,
+                    user.email,
+                    user.role,
+                    user.status,
+                    user.last_login.strftime('%Y-%m-%d %H:%M:%S') if user.last_login else 'N/A',
+                    user.date_joined.strftime('%Y-%m-%d %H:%M:%S')
+                ])
+        return response
+
+    elif report_format == 'pdf':
+        response = HttpResponse(content_type='application/pdf')
+        response['Content-Disposition'] = 'attachment; filename="user_report.pdf"'
+
+        template_path = 'adminportal/reports/user_report_pdf_template.html' # Create this template
+        context = {
+            'page_title': 'User Report',
+            'include_overview_cards': 'overview_cards' in include_sections,
+            'include_user_list_table': 'user_list_table' in include_sections,
+            'total_users': total_users,
+            'active_users': active_users,
+            'new_users_this_month': new_users_this_month,
+            'user_status_distribution': user_status_distribution,
+            'users': users_data,
+            'request': request, # Pass request for absolute URLs if needed in template
+        }
+        html = render_to_string(template_path, context)
+
+        # Create a file-like object to write PDF data to
+        result_file = BytesIO()
+
+        # Convert HTML to PDF
+        pisa_status = pisa.CreatePDF(
+            html,                # the HTML to convert
+            dest=result_file)    # file handle to receive result
+
+        # If error, show error
+        if pisa_status.err:
+            return HttpResponse('We had some errors <pre>' + html + '</pre>')
+        return HttpResponse(result_file.getvalue(), content_type='application/pdf')
+
+    return HttpResponseBadRequest("Invalid report format requested.")
+
+@user_passes_test(is_admin)
+@login_required
+@require_POST
+def download_ticket_report(request):
+    report_format = request.POST.get('format')
+    include_sections = request.POST.getlist('include_sections')
+
+    # Fetch data needed for the report
+    total_tickets = Ticket.objects.count()
+    open_tickets = Ticket.objects.exclude(status__in=['completed', 'rejected']).count()
+    completed_tickets = Ticket.objects.filter(status='completed').count()
+
+    resolved_tickets = Ticket.objects.filter(status='completed', resolved_at__isnull=False)
+    avg_resolution_time = resolved_tickets.annotate(
+        resolution_duration=ExpressionWrapper(F('resolved_at') - F('created_at'), output_field=DurationField())
+    ).aggregate(avg_time=Avg('resolution_duration'))['avg_time']
+    avg_resolution_days = round(avg_resolution_time.total_seconds() / (24 * 3600), 2) if avg_resolution_time else None
+
+    tickets_data = Ticket.objects.select_related('client', 'technician').order_by('-created_at')
+
+    if report_format == 'csv':
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="ticket_report.csv"'
+        writer = csv.writer(response)
+
+        if 'overview_cards' in include_sections:
+            writer.writerow(['Ticket Report Overview'])
+            writer.writerow(['Total Tickets', total_tickets])
+            writer.writerow(['Open Tickets', open_tickets])
+            writer.writerow(['Completed Tickets', completed_tickets])
+            writer.writerow(['Avg. Resolution Time (Days)', avg_resolution_days if avg_resolution_days is not None else 'N/A'])
+            writer.writerow([])
+
+        if 'ticket_list_table' in include_sections:
+            writer.writerow(['All Tickets'])
+            writer.writerow(['ID', 'Title', 'Status', 'Priority', 'Client', 'Assigned To', 'Created At', 'Deadline', 'Resolved At'])
+            for ticket in tickets_data:
+                writer.writerow([
+                    ticket.id,
+                    ticket.title,
+                    ticket.status.capitalize(),
+                    ticket.priority.capitalize(),
+                    ticket.client.name if ticket.client else 'N/A',
+                    ticket.technician.username if ticket.technician else 'Unassigned',
+                    ticket.created_at.strftime('%Y-%m-%d %H:%M:%S'),
+                    ticket.deadline.strftime('%Y-%m-%d %H:%M:%S') if ticket.deadline else 'N/A',
+                    ticket.resolved_at.strftime('%Y-%m-%d %H:%M:%S') if ticket.resolved_at else 'N/A',
+                ])
+        return response
+
+    elif report_format == 'pdf':
+        response = HttpResponse(content_type='application/pdf')
+        response['Content-Disposition'] = 'attachment; filename="ticket_report.pdf"'
+
+        template_path = 'adminportal/reports/ticket_report_pdf_template.html' # Create this template
+        context = {
+            'page_title': 'Ticket Report',
+            'include_overview_cards': 'overview_cards' in include_sections,
+            'include_ticket_list_table': 'ticket_list_table' in include_sections,
+            'total_tickets': total_tickets,
+            'open_tickets': open_tickets,
+            'completed_tickets': completed_tickets,
+            'avg_resolution_days': avg_resolution_days,
+            'tickets': tickets_data,
+            'request': request,
+        }
+        html = render_to_string(template_path, context)
+
+        result_file = BytesIO()
+        pisa_status = pisa.CreatePDF(html, dest=result_file)
+        if pisa_status.err:
+            return HttpResponse('We had some errors <pre>' + html + '</pre>')
+        return HttpResponse(result_file.getvalue(), content_type='application/pdf')
+
+    return HttpResponseBadRequest("Invalid report format requested.")

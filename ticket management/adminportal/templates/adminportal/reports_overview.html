@@ -5,7 +5,12 @@
 
 {% block content %}
 <div class="container-fluid">
-    <h1 class="h3 mb-4 text-gray-800">{{ page_title }}</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">{{ page_title }}</h1>
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#downloadOverviewReportModal">
+            <i class="fas fa-download"></i> Download Report
+        </button>
+    </div>
 
     <!-- Overview Cards -->
     <div class="row">
@@ -130,9 +135,91 @@
             </div>
         </div>
 
-        <!-- Recent Activities -->
-        <div class="col-xl-4 col-lg-5">
+    </div>
+
+    <!-- Distribution Charts Row -->
+    <div class="row">
+        <!-- Employee Distribution -->
+        <div class="col-lg-3 col-md-6 mb-4">
             <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Employees</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4">
+                        <canvas id="employeeDistributionChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #fd7e14;"></i> Active
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #28a745;"></i> Inactive
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Client Distribution -->
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Customers</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4">
+                        <canvas id="clientDistributionChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #fd7e14;"></i> Active
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #28a745;"></i> Inactive
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ticket Status Distribution -->
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Tickets</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4">
+                        <canvas id="ticketStatusDistributionChart"></canvas>
+                    </div>
+                    <!-- Static legend similar to Employees and Customers -->
+                    <div class="mt-4 text-center small">
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #f6c23e;"></i> Pending
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #36b9cc;"></i> Pending Approval
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #1cc88a;"></i> Completed
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #e74a3b;"></i> Rejected
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle" style="color: #858796;"></i> Other
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activities -->
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card shadow">
                 <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
                     <h6 class="m-0 font-weight-bold text-primary">Recent Activity</h6>
                     <a href="#" class="btn btn-sm btn-primary shadow-sm">View All</a>
@@ -143,7 +230,7 @@
                             <div class="mb-3">
                                 <h4 class="small font-weight-bold">{{ activity.content }} <span
                                         class="float-right text-gray-500">{{ activity.created_at|timesince }} ago</span></h4>
-                                <p class="text-muted mb-0">{{ activity.url }}</p> {# Assuming URL can be a description or link #}
+                                <p class="text-muted mb-0">{{ activity.url }}</p>
                             </div>
                         {% endfor %}
                     {% else %}
@@ -154,84 +241,90 @@
         </div>
     </div>
 
-    <!-- Distribution Charts Row -->
-    <div class="row">
-        <!-- Employee Distribution -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">Employee Distribution</h6>
-                </div>
-                <div class="card-body">
-                    <div class="chart-pie pt-4">
-                        <canvas id="employeeDistributionChart"></canvas>
-                    </div>
-                    <div class="mt-4 text-center small">
-                        {% for item in employee_status_distribution %}
-                            <span class="mr-2">
-                                <i class="fas fa-circle" style="color: {% if item.status == 'active' %}#1cc88a{% else %}#f6c23e{% endif %};"></i> {{ item.status|capfirst }}
-                            </span>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Client Distribution -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">Client Distribution</h6>
-                </div>
-                <div class="card-body">
-                    <div class="chart-pie pt-4">
-                        <canvas id="clientDistributionChart"></canvas>
-                    </div>
-                    <div class="mt-4 text-center small">
-                        {% for item in client_status_distribution %}
-                            <span class="mr-2">
-                                <i class="fas fa-circle" style="color: {% if item.status == 'active' %}#36b9cc{% else %}#e74a3b{% endif %};"></i> {{ item.status|capfirst }}
-                            </span>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Ticket Status Distribution -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">Ticket Status Distribution</h6>
-                </div>
-                <div class="card-body">
-                    <div class="chart-pie pt-4">
-                        <canvas id="ticketStatusDistributionChart"></canvas>
-                    </div>
-                    <div class="mt-4 text-center small">
-                        {% for item in ticket_status_distribution %}
-                            <span class="mr-2">
-                                <i class="fas fa-circle" style="color: {% if item.status == 'pending' %}#f6c23e{% elif item.status == 'pending_approval' %}#36b9cc{% elif item.status == 'completed' %}#1cc88a{% else %}#e74a3b{% endif %};"></i> {{ item.status|capfirst }}
-                            </span>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
 </div>
 {% endblock %}
 
+<!-- Download Report Modal -->
+<div class="modal fade" id="downloadOverviewReportModal" tabindex="-1" role="dialog" aria-labelledby="downloadOverviewReportModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="downloadOverviewReportModalLabel">Download Overview Report</h5>
+                <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="downloadReportForm" action="{% url 'adminportal:download_overview_report' %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="reportFormat">Select Format:</label>
+                        <select class="form-control" id="reportFormat" name="format">
+                            <option value="csv">CSV</option>
+                            <option value="pdf">PDF</option>
+                        </select>
+                    </div>
+                    <div class="form-group mt-3">
+                        <label>Select Content to Include:</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="include_sections" value="overview_cards" id="includeOverviewCards" checked>
+                            <label class="form-check-label" for="includeOverviewCards">
+                                Overview Cards
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="include_sections" value="ticket_trends_chart" id="includeTicketTrendsChart" checked>
+                            <label class="form-check-label" for="includeTicketTrendsChart">
+                                Ticket Trends Chart
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="include_sections" value="employee_distribution_chart" id="includeEmployeeDistributionChart" checked>
+                            <label class="form-check-label" for="includeEmployeeDistributionChart">
+                                Employee Distribution Chart
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="include_sections" value="client_distribution_chart" id="includeClientDistributionChart" checked>
+                            <label class="form-check-label" for="includeClientDistributionChart">
+                                Client Distribution Chart
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="include_sections" value="ticket_status_distribution_chart" id="includeTicketStatusDistributionChart" checked>
+                            <label class="form-check-label" for="includeTicketStatusDistributionChart">
+                                Ticket Status Distribution Chart
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="include_sections" value="recent_activity" id="includeRecentActivity" checked>
+                            <label class="form-check-label" for="includeRecentActivity">
+                                Recent Activity
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Download</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 {% block extra_js %}
-<!-- Hidden elements to pass JSON data to JavaScript -->
 <script id="ticket-trends-data" type="application/json">{{ ticket_trends_data|safe }}</script>
 <script id="employee-distribution-data" type="application/json">{{ employee_status_distribution|safe }}</script>
 <script id="client-distribution-data" type="application/json">{{ client_status_distribution|safe }}</script>
 <script id="ticket-status-distribution-data" type="application/json">{{ ticket_status_distribution|safe }}</script>
 
-<!-- Page level plugins -->
-<script src="{% static 'vendor/chart.js/Chart.min.js' %}"></script>
-<!-- Custom scripts for reports page -->
+<script src="{% static 'vendor/chart.js/Chart.min.js' %}?v=3.7.0"></script>
 <script src="{% static 'js/reports.js' %}"></script>
+
+<script>
+    window.onload = function() {
+        initializeAllCharts();
+    };
+</script>
 {% endblock %}

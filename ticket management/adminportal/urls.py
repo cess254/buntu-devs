@@ -76,4 +76,7 @@ urlpatterns = [
     path('reports/users/', views.reports_users, name='reports_users'),
     path('reports/tickets/', views.reports_tickets, name='reports_tickets'),
     path('reports/clients/', views.reports_clients, name='reports_clients'),
+    path('reports/users/download/', views.download_user_report, name='download_user_report'),
+    path('reports/overview/download/', views.download_overview_report, name='download_overview_report'),
+    path('reports/tickets/download/', views.download_ticket_report, name='download_ticket_report'),
 ]

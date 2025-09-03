@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Overview Report</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 40px;
+            color: #333;
+        }
+        h1 {
+            color: #0056b3;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #0056b3;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+        .overview-card {
+            background-color: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .overview-card p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .overview-card strong {
+            color: #555;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            font-size: 12px;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .chart-placeholder {
+            width: 100%;
+            height: 200px; /* Adjust height as needed */
+            background-color: #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6c757d;
+            font-style: italic;
+            margin-bottom: 15px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>{{ page_title }}</h1>
+
+    {% if include_overview_cards %}
+    <h2>Overview Summary</h2>
+    <div class="overview-card">
+        <p><strong>Total Users:</strong> {{ total_users|default:0 }}</p>
+        <p><strong>Total Clients:</strong> {{ total_clients|default:0 }}</p>
+        <p><strong>Active Tickets:</strong> {{ active_tickets|default:0 }}</p>
+        <p><strong>Avg. Resolution Time (Days):</strong> {{ avg_resolution_days|default:"N/A" }}</p>
+    </div>
+    {% endif %}
+
+    {% if include_ticket_trends_chart %}
+    <h2>Ticket Trends (Current Year)</h2>
+    <div class="chart-placeholder">
+        Chart data for Ticket Trends would be rendered here if PDF generation supported dynamic charts.
+        <br>
+        Tickets Created: {{ ticket_trends_data.tickets_created }}
+        <br>
+        Tickets Completed: {{ ticket_trends_data.tickets_completed }}
+    </div>
+    {% endif %}
+
+    {% if include_employee_distribution_chart %}
+    <h2>Employee Status Distribution</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Status</th>
+                <th>Count</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in employee_status_distribution %}
+            <tr>
+                <td>{{ item.status|capitalize }}</td>
+                <td>{{ item.count }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="2" class="text-center">No employee status data.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    {% if include_client_distribution_chart %}
+    <h2>Client Status Distribution</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Status</th>
+                <th>Count</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in client_status_distribution %}
+            <tr>
+                <td>{{ item.status|capitalize }}</td>
+                <td>{{ item.count }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="2" class="text-center">No client status data.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    {% if include_ticket_status_distribution_chart %}
+    <h2>Ticket Status Distribution</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Status</th>
+                <th>Count</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in ticket_status_distribution %}
+            <tr>
+                <td>{{ item.status|replace:"_" " "|title }}</td>
+                <td>{{ item.count }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="2" class="text-center">No ticket status data.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    {% if include_recent_activity %}
+    <h2>Recent Activity</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Content</th>
+                <th>URL</th>
+                <th>Created At</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for activity in recent_activities %}
+            <tr>
+                <td>{{ activity.content }}</td>
+                <td>{{ activity.url }}</td>
+                <td>{{ activity.created_at|date:"Y-m-d H:i:s" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3" class="text-center">No recent activity.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+</body>
+</html>
