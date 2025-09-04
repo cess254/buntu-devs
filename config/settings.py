@@ -184,6 +184,9 @@ DATABASES = {
     )
 }
 
+CSRF_TRUSTED_ORIGINS = [
+    'https://web-production-cbb43.up.railway.app',
+]
 
 
 # Password validation
