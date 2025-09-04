@@ -6,16 +6,14 @@ from django.conf import settings
 from django.conf.urls.static import static
 from core.views import CustomPasswordResetView
 
-# Start with an empty list for static/media patterns
+
 urlpatterns = []
 
-# If in DEBUG mode, add the static and media patterns FIRST.
-# This is the key change.
 if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
-# Now, add your application's URL patterns AFTER the static ones.
+
 urlpatterns += [
     path('', include(('core.urls', 'core'), namespace='core')),
     path('django-admin/', admin.site.urls),

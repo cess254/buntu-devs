@@ -1,0 +1,1707 @@
+:root {
+    --primary-color: #36393f; 
+    --secondary-color: #4f545c; 
+    --background-light: #2b2d30; 
+    --text-dark: #e0e0e0; 
+    --text-light: #f0f0f0; 
+    --border-color: #5c6166; /* Grey border color */
+    --table-header-bg: #4f545c; /* Slightly lighter dark grey for table headers */
+    --table-row-hover-bg: #5c6166; /* Slightly lighter hover background for table rows */
+    --card-bg: var(--header-bg); /* Dark background for cards, matching header */
+    --input-bg: #4f545c; /* Dark background for input fields */
+    --input-border: rgba(90, 98, 104, 0.2); /* Very subtle border for input fields */
+    --button-primary-bg: #007bff; /* Blue for primary buttons */
+    --button-primary-hover-bg: #0056b3; /* Darker blue on hover */
+    --button-secondary-bg: #6c757d; /* Grey for secondary buttons */
+    --button-secondary-hover-bg: #545b62; /* Darker grey on hover */
+    --success-color: #28a745; /* Green for success messages */
+    --info-color: #17a2b8; /* Cyan for info messages */
+    --warning-color: #ffc107; /* Yellow for warning messages */
+    --danger-color: #dc3545; /* Red for danger messages */
+    --link-color: #8ab4f8; /* Light blue for links */
+    --link-hover-color: #a2c4fa; /* Lighter blue on link hover */
+    --sidebar-bg: #36393f; /* Dark background for sidebar */
+    --sidebar-link-color: #ffffff; /* White text for sidebar links */
+    --sidebar-link-hover-bg: #4f545c; /* Darker grey on sidebar link hover */
+    --header-bg: #36393f; /* Dark background for header */
+    --header-text-color: #e0e0e0; /* Light text for header */
+    --dropdown-bg: #36393f; /* Dark background for dropdowns, matching card-bg for consistency */
+    --dropdown-item-hover-bg: #4f545c; /* Smoother hover background for dropdown items */
+    --modal-bg: #36393f; /* Dark background for modals */
+    --modal-header-bg: #36393f; /* Dark header for modals */
+    --modal-border-color: #5c6166; /* Grey border for modals */
+    --table-light-grey-bg: #363636f7; /* Light grey for table background */
+    --table-light-grey-striped-bg: #e8e8e8; /* Slightly darker light grey for striped rows */
+    --table-light-grey-hover-bg: #877d7d; /* Light grey for table row hover */
+    --table-light-grey-header-bg: #615e5e; /* Slightly darker light grey for table headers */
+    --table-dark-text: #f2f2f2; /* Dark text for light table backgrounds */
+}
+
+body {
+    background-color: #2c2c2c !important; /* Soft light dark change for body background */
+    color: var(--text-dark);
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; /* Consistent font */
+    font-size: 0.7rem; /* Reduced by 20% from assumed 1rem base */
+}
+
+.navbar, .sidebar {
+    background-color: #36393f !important; /* Targeted change for navbar and sidebar background */
+    border-right: 1px solid var(--border-color); /* Subtle border for separation */
+}
+
+.navbar.navbar-expand-lg.navbar-light.bg-white.shadow-sm {
+    background-color: var(--header-bg) !important;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1) !important;
+}
+
+.navbar .form-control {
+    background-color: var(--input-bg) !important;
+    color: var(--text-dark) !important;
+    border-color: var(--input-border) !important;
+}
+
+.navbar .form-control::placeholder {
+    color: #888 !important; /* Refined placeholder color for better contrast in dark mode */
+}
+
+.navbar .input-group-text {
+    background-color: var(--input-bg) !important;
+    color: var(--text-dark) !important;
+    border-color: var(--input-border) !important;
+}
+
+.navbar-brand, .sidebar .nav-link, .sidebar-text {
+    color: #ffffff !important; /* Ensure white color for header icons, sidebar links, and sidebar text in dark mode */
+    padding: 0.35rem 0.5rem; /* Consistent padding */
+    border-radius: 0.175rem; /* Slightly rounded corners */
+    margin: 0.25rem 0; /* Spacing between links */
+}
+
+.navbar-brand:hover, .sidebar .nav-link:hover, .sidebar-text:hover {
+    background-color: var(--sidebar-link-hover-bg);
+    color: #ffffff !important; /* Ensure white color on hover for sidebar links and text */
+}
+
+.navbar-nav .nav-link i {
+    color: var(--text-dark) !important; /* Ensure header icons are visible in dark mode */
+}
+
+.card {
+    background-color: #333333 !important; /* Targeted change for card background */
+    color: var(--text-dark);
+    border: none; /* Remove explicit border */
+    box-shadow: 0 0 0 0.25px rgba(255, 255, 255, 0.03); /* Very thin and slightly visible white shadow for border effect */
+    border-radius: 0.75rem; /* Consistent rounded corners */
+}
+
+.card-header {
+    background-color: #222222 !important; /* Targeted change for card header background */
+    color: var(--header-text-color);
+    border-bottom: 1px solid var(--border-color); /* Consistent border */
+    padding: 1rem 1.5rem; /* Consistent padding */
+    font-weight: 600; /* Make header text bolder */
+}
+
+/* Table improvements for contrast and readability */
+.table {
+    --bs-table-bg: var(--table-light-grey-bg);
+    --bs-table-striped-bg: var(--table-light-grey-striped-bg);
+    --bs-table-hover-bg: var(--table-light-grey-hover-bg);
+    --bs-table-color: var(--table-dark-text);
+    color: var(--table-dark-text);
+    border-collapse: separate; /* Allows for rounded corners on table */
+    border-spacing: 0; /* Remove default spacing */
+}
+
+.table thead th {
+    background-color: var(--table-light-grey-header-bg);
+    color: var(--table-dark-text);
+    border-bottom: 1px solid var(--border-color); /* Ensure border is visible */
+    border-left: none;
+    border-right: none;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+}
+
+.table tbody tr {
+    border-bottom: 1px solid var(--border-color); /* Ensure border is visible */
+}
+
+.table tbody tr td {
+    padding: 0.75rem 1rem;
+    color: var(--table-dark-text);
+    border-left: none;
+    border-right: none;
+    border-top: none; /* Remove top border for cells */
+}
+
+.table-bordered {
+    border: 1px solid var(--border-color); /* Add border to the entire table */
+}
+
+.table-bordered th,
+.table-bordered td {
+    border: 0.1px solid var(--border-color); /* Make borders thinner */
+}
+
+.table-bordered thead th {
+    border-bottom-width: 0.1px; /* Make header bottom border thinner */
+    
+}
+
+.table-striped {
+    --bs-table-bg: var(--table-light-grey-bg);
+    --bs-table-striped-bg: var(--table-light-grey-striped-bg);
+}
+
+.table tbody tr:hover {
+    background-color: var(--table-light-grey-hover-bg);
+}
+
+.table-striped {
+    --bs-table-bg: var(--table-light-grey-bg); /* Default background for table-striped */
+    --bs-table-striped-bg: var(--table-light-grey-striped-bg); /* Background for even rows in table-striped */
+}
+
+.table tbody td i {
+    color: var(--text-light); /* Adjust icon color for dark theme */
+    margin-right: 0.5rem; /* Spacing for icons next to text */
+}
+
+/* Status badges and deadlines for improved contrast */
+.ticket-status-badge {
+    padding: .35em .6em; /* Slightly larger padding */
+    border-radius: .3rem; /* Slightly more rounded */
+    font-weight: 600; /* Bolder text */
+    text-transform: uppercase; /* Uppercase for status */
+    letter-spacing: 0.5px; /* Slight letter spacing */
+    color: var(--text-dark); /* Ensure text is dark for contrast on colored badges */
+}
+
+.status-pending { background-color: var(--warning-color); color: #333; } /* Specific color for pending */
+.status-completed { background-color: var(--success-color); color: #333; } /* Specific color for completed */
+.status-high { background-color: var(--danger-color); color: var(--text-dark); } /* Specific color for high priority */
+.status-medium { background-color: var(--info-color); color: var(--text-dark); } /* Specific color for medium priority */
+.status-low { background-color: var(--secondary-color); color: var(--text-dark); } /* Specific color for low priority */
+.status-overdue { background-color: var(--danger-color); color: var(--text-dark); font-weight: 700; } /* Highlight overdue */
+
+.table > tbody > tr > td a {
+    color: var(--link-color);
+    text-decoration: none;
+    font-weight: 500; /* Slightly bolder links */
+}
+
+.table > tbody > tr > td a:hover {
+    color: var(--link-hover-color);
+    text-decoration: underline;
+}
+
+.table .btn-outline-primary {
+    color: var(--link-color);
+    border-color: var(--link-color);
+    padding: 0.375rem 0.75rem; /* Consistent button padding */
+    border-radius: 0.375rem; /* Consistent button border-radius */
+}
+
+.table .btn-outline-primary:hover {
+    background-color: var(--link-color);
+    color: var(--background-light);
+}
+
+.table .btn-outline-danger {
+    color: var(--danger-color);
+    border-color: var(--danger-color);
+    padding: 0.375rem 0.75rem; /* Consistent button padding */
+    border-radius: 0.375rem; /* Consistent button border-radius */
+}
+
+.table .btn-outline-danger:hover {
+    background-color: var(--danger-color);
+    color: var(--text-dark);
+}
+
+.form-control {
+    background-color: #444444 !important; /* Targeted change for input fields background */
+    color: var(--text-dark);
+    border-color: rgba(90, 98, 104, 0.2); /* Very subtle border for input fields */
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 0.375rem; /* Consistent rounded corners */
+    padding: 0.4rem 0.8rem; /* Reduced by 20% */
+    font-size: 0.8rem; /* Reduced by 20% */
+}
+
+.form-control:focus {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--button-primary-bg);
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25); /* Stronger focus shadow */
+}
+
+.form-select {
+    background-color: #444444 !important; /* Targeted change for select fields background */
+    color: var(--text-dark);
+    border-color: transparent; /* Remove default border */
+    border-radius: 0.375rem; /* Slightly more rounded corners for a smoother look */
+    padding: 0.4rem 0.8rem; /* Reduced by 20% */
+    font-size: 0.8rem; /* Reduced by 20% */
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23f8f9fa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+}
+
+.form-select:focus {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--button-primary-bg);
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25); /* Stronger focus shadow */
+}
+
+.pagination .page-link {
+    background-color: var(--card-bg);
+    color: var(--link-color);
+    border-color: var(--border-color);
+}
+
+.pagination .page-link:hover {
+    background-color: var(--table-row-hover-bg);
+    color: var(--link-hover-color);
+    border-color: var(--border-color);
+}
+
+.pagination .page-item.active .page-link {
+    background-color: var(--button-primary-bg);
+    border-color: var(--button-primary-bg);
+    color: var(--text-dark);
+}
+
+.pagination .page-item.disabled .page-link {
+    background-color: var(--card-bg);
+    color: var(--text-light);
+    border-color: var(--border-color);
+}
+
+.btn-primary {
+    background-color: var(--button-primary-bg);
+    border-color: var(--button-primary-bg);
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background-color: var(--button-primary-hover-bg);
+    border-color: var(--button-primary-hover-bg);
+}
+
+.btn-secondary {
+    background-color: var(--button-secondary-bg);
+    border-color: var(--button-secondary-bg);
+    color: #ffffff;
+}
+
+.btn-secondary:hover {
+    background-color: var(--button-secondary-hover-bg);
+    border-color: var(--button-secondary-hover-bg);
+    color: #ffffff;
+}
+
+a {
+    color: var(--link-color);
+}
+
+a:hover {
+    color: var(--link-hover-color);
+}
+
+.dropdown-menu {
+    background-color: var(--dropdown-bg);
+    border: 1px solid rgba(92, 97, 100, 0.2); /* Smoother, subtle border for dropdowns */
+    border-radius: 0.375rem; /* Consistent border-radius with form elements */
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); /* Light smooth box shadow */
+}
+
+.dropdown-item {
+    color: var(--text-dark);
+    padding: 0.5rem 1rem; /* More padding for better touch targets */
+}
+
+.dropdown-item:hover {
+    background-color: var(--dropdown-item-hover-bg);
+    color: var(--text-dark);
+    border-radius: 0.25rem; /* Slightly rounded corners for hover state */
+}
+
+/* Dark theme specific styles for dropdowns */
+.dark-theme .dropdown-menu {
+    background-color: var(--header-bg) !important; /* Use header color for consistency */
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5) !important;
+}
+
+.dark-theme .dropdown-header {
+    color: var(--header-text-color) !important;
+}
+
+.dark-theme .dropdown-item {
+    color: var(--text-dark) !important;
+}
+
+.dark-theme .dropdown-item:hover {
+    background-color: var(--dropdown-item-hover-bg) !important;
+    color: var(--text-dark) !important;
+}
+
+.dark-theme .dropdown-divider {
+    border-top-color: var(--border-color) !important;
+}
+
+.dark-theme .notification-unread {
+    background-color: var(--background-light) !important;
+    color: var(--text-dark) !important;
+}
+
+.dark-theme .notification-read {
+    background-color: var(--header-bg) !important; /* Use header color for consistency */
+    color: var(--text-light) !important;
+}
+
+.dark-theme .dropdown-item .text-muted {
+    color: var(--text-light) !important;
+}
+
+/* Ensure all modals use header background color for consistency */
+.modal-content {
+    background-color: var(--header-bg) !important;
+    color: var(--text-dark) !important;
+    border-radius: 0.5rem;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.modal-header {
+    background-color: var(--header-bg) !important;
+    border-bottom-color: var(--border-color) !important;
+    color: var(--header-text-color) !important;
+}
+
+.modal-body {
+    background-color: var(--header-bg) !important;
+    color: var(--text-dark) !important;
+}
+
+.modal-footer {
+    background-color: var(--header-bg) !important;
+    border-top-color: var(--border-color) !important;
+}
+
+.card-body {
+    background-color: #36393f !important; /* Dark background for cards */
+    border: 1px solid rgba(255, 255, 255, 0.02) !important;
+    color: var(--text-dark) !important;
+    border: 1px solid rgba(255, 255, 255, 0.02); /* Very faint white border */
+}
+
+/* Specific styles for employee portal elements */
+.employee-dashboard-card {
+    background-color: var(--card-bg) !important;
+    color: var(--text-dark) !important;
+    border-color: var(--border-color) !important;
+}
+
+.employee-dashboard-card .card-title {
+    color: var(--header-text-color);
+}
+
+.employee-dashboard-card .card-text {
+    color: var(--text-light);
+}
+
+/* Override for all cards and their sections in dark theme for testing */
+body.dark-theme .card,
+body.dark-theme .card-header,
+body.dark-theme .card-body,
+body.dark-theme .card-footer {
+    background-color: var(--header-bg) !important;
+    border-color: var(--header-bg) !important; /* Ensure borders also match header background */
+}
+
+.text-muted {
+    color: var(--text-light) !important;
+}
+
+.text-dark {
+    color: var(--text-dark) !important;
+}
+
+.card-title {
+    color: var(--header-text-color);
+}
+
+.ticket-status-badge {
+    /* Default badge styles, will be overridden by specific status classes */
+    color: var(--text-dark);
+    padding: .25em .4em;
+    border-radius: .25rem;
+}
+
+/* Example status colors (adjust as needed) */
+.status-open { background-color: var(--info-color); }
+.status-in-progress { background-color: var(--warning-color); }
+.status-resolved { background-color: var(--success-color); }
+.status-closed { background-color: var(--secondary-color); }
+.status-reopened { background-color: var(--danger-color); }
+
+/* Adjustments for specific elements if needed */
+.main-content {
+    background-color: var(--background-light);
+}
+
+.footer {
+    background-color: var(--header-bg);
+    color: var(--header-text-color);
+    border-top-color: var(--border-color);
+}
+
+/* Modal Overrides for Professional Look */
+.modal-content {
+    border: none;
+    box-shadow: none; /* Remove any default box-shadow */
+}
+
+/* Make 'x' buttons white on dark mode */
+.modal-header .btn-close {
+    filter: invert(1) grayscale(1) brightness(2); /* Make the X icon white */
+    color: var(--text-dark); /* Ensure the color is white if it's a character */
+}
+
+.dark-theme .modal-header .btn-close {
+    filter: invert(1) grayscale(1) brightness(2); /* Make the X icon white */
+    color: var(--text-dark); /* Ensure the color is white if it's a character */
+}
+
+/* Dark theme specific styles for settings page */
+.dark-theme .settings-container .card {
+    background-color: #36393f !important; /* Targeted change for settings container card background */
+    border: 0.5px solid rgba(255, 255, 255, 0.05); /* Very thin and slightly visible white shadow for border effect */
+    color: var(--text-dark);
+    border-radius: 0.75rem; /* Curved corners */
+}
+
+.dark-theme .settings-container .card-header {
+    background-color: #36393f !important; /* Soft light dark change for settings container card header background */
+    color: var(--header-text-color);
+    border-bottom-color: var(--border-color);
+}
+
+.dark-theme .settings-container .list-group-item {
+    background-color: #36393f !important; /* Dark background for cards */
+    color: #ffffff;
+    border-bottom: 0.25px solid rgba(98, 98, 98, 0.161) !important; /* Very thin and slightly visible white line for list item separation */
+}
+
+.dark-theme .settings-container .list-group-item-action.active {
+    background-color: #007bff !important; /* Blue for active sidebar link */
+    color: #ffffff;
+    border-color: #007bff !important; /* Blue for active sidebar link border */
+}
+
+.dark-theme .settings-container .list-group-item-action:hover {
+    background-color: var(--dropdown-item-hover-bg);
+    color: #ffffff !important; /* Ensure white color on hover for settings list items */
+}
+
+.dark-theme .active-profile-display {
+    background-color: var(--background-light) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-dark) !important;
+}
+
+.dark-theme .input-group-text {
+    background-color: var(--input-bg) !important;
+    color: var(--text-dark) !important;
+    border-color: var(--input-border) !important;
+}
+
+.dark-theme .form-check-label {
+    color: var(--text-dark) !important;
+}
+
+.dark-theme .toggle-container {
+    background-color: var(--background-light);
+    border-color: var(--border-color);
+}
+
+.dark-theme .toggle-label {
+    color: var(--text-dark);
+}
+
+.dark-theme .form-switch .form-check-input {
+    background-color: var(--card-bg);
+    border-color: var(--secondary-color);
+    border-radius: 0.25em; /* Rounded corners for switch checkboxes */
+}
+
+.dark-theme .form-switch .form-check-input:checked {
+    background-color: var(--button-primary-bg);
+    border-color: var(--button-primary-bg);
+}
+
+.dark-theme .form-switch .form-check-input::after {
+    background-color: var(--text-dark);
+}
+
+.dark-theme .section-title,
+.dark-theme .settings-title {
+    color: #e0e0e0 !important; /* Consistent light grey for section and settings titles */
+    border-bottom-color: var(--border-color);
+}
+
+.dark-theme .setting-card {
+    background-color: #36393f !important; /* Targeted change for setting card background */
+    border: 0.5px solid rgba(255, 255, 255, 0.05); /* Very thin and slightly visible white shadow for border effect */
+    border-radius: 0.75rem; /* Curved corners */
+}
+
+.dark-theme .setting-label {
+    color: var(--text-dark);
+}
+
+.dark-theme .form-label {
+    color: var(--text-dark);
+}
+
+.dark-theme .form-label i {
+    color: var(--text-light);
+}
+
+.dark-theme .form-control-custom {
+    background-color: #444444 !important; /* Targeted change for custom form control background */
+    color: var(--text-dark);
+    border-color: rgba(90, 98, 104, 0.2); /* Very subtle border for input fields */
+}
+
+.dark-theme .form-control-custom:focus {
+    border-color: var(--button-primary-bg);
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25);
+}
+
+.dark-theme .footer-actions {
+    background-color: var(--header-bg);
+    border-top-color: var(--border-color);
+}
+
+.dark-theme .btn-save {
+    background: linear-gradient(135deg, var(--button-primary-bg) 0%, var(--button-primary-hover-bg) 100%);
+    color: #ffffff;
+}
+
+.dark-theme .btn-save:hover {
+    box-shadow: 0 6px 15px rgba(0, 123, 255, 0.4);
+}
+
+.dark-theme .btn-outline-secondary {
+    color: #ffffff;
+    border-color: var(--border-color);
+}
+
+.dark-theme .btn-outline-secondary:hover {
+    background-color: var(--button-secondary-hover-bg);
+    border-color: var(--button-secondary-hover-bg);
+    color: #ffffff;
+}
+
+.dark-theme .modal-content {
+    background-color: #36393f; /* Dark background for modals */
+    /* border-color: var(--modal-border-color); */ /* Removed conflicting border-color */
+    color: var(--text-dark);
+    border-radius: 0.5rem; /* Smoother border-radius for modals */
+    border: none !important; /* Ensure no default border */
+    box-shadow: none !important; /* Ensure no default box-shadow */
+}
+
+.dark-theme .modal-header {
+    background-color: var(--modal-header-bg);
+    border-bottom-color: var(--modal-border-color);
+    color: var(--header-text-color);
+}
+
+.dark-theme .modal-footer {
+    border-top-color: var(--modal-border-color);
+}
+
+.dark-theme .toggle-label .fas.fa-comments {
+    color: var(--link-color);
+}
+
+.dark-theme .toggle-label .fas.fa-eye-slash {
+    color: var(--text-light);
+}
+
+.dark-theme .toggle-label .fas.fa-users {
+    color: var(--success-color);
+}
+
+.dark-theme .toggle-label .fas.fa-user-shield {
+    color: var(--danger-color);
+}
+
+.dark-theme .toggle-label .fas.fa-thumbtack {
+    color: var(--warning-color);
+}
+
+.dark-theme .toggle-label .fas.fa-bookmark {
+    color: var(--info-color);
+}
+
+.dark-theme .toggle-label .fas.fa-thumbs-up {
+    color: var(--link-color);
+}
+
+.dark-theme .toggle-label .fas.fa-text-width {
+    color: var(--secondary-color);
+}
+
+.dark-theme .status-badge.badge-active {
+    background: rgba(40, 167, 69, 0.2);
+    color: var(--success-color);
+}
+
+.dark-theme .status-badge.badge-disabled {
+    background: rgba(220, 53, 69, 0.2);
+    color: var(--danger-color);
+}
+
+.dark-theme .test-btn {
+    background: rgba(0, 123, 255, 0.1);
+    color: var(--button-primary-bg);
+}
+
+.dark-theme .test-btn:hover {
+    background: rgba(0, 123, 255, 0.2);
+}
+
+.dark-theme .cancel-button {
+    border: 1px solid var(--button-secondary-bg); /* Use secondary button color for consistency */
+    color: var(--text-light); /* Lighter text for better contrast */
+    background-color: var(--button-secondary-bg); /* Solid background for a smoother look */
+    border-radius: 0.375rem; /* Consistent border-radius */
+}
+
+.dark-theme .cancel-button:hover {
+    background-color: var(--button-secondary-hover-bg); /* Darker hover state */
+    color: var(--text-dark); /* Dark text on hover */
+    border-color: var(--button-secondary-hover-bg);
+}
+
+/* Dark theme specific styles for comments page */
+.dark-theme .stats-card .card-body .card-title,
+.dark-theme .stats-card .card-body h3 {
+    color: var(--text-dark);
+}
+
+.dark-theme .admin-card {
+    background-color: #36393f; /* Dark background for cards */
+    border: none; /* Remove explicit border */
+    box-shadow: 0 0 0 0.25px rgba(255, 255, 255, 0.03); /* Very thin and slightly visible white shadow for border effect */
+}
+
+.dark-theme .admin-card .card-header {
+    background-color: var(--header-bg);
+    border-bottom-color: var(--border-color);
+}
+
+.dark-theme .custom-tabs .nav-link {
+    color: var(--text-light);
+}
+
+.dark-theme .custom-tabs .nav-link.active {
+    color: var(--link-color);
+    border-bottom-color: var(--link-color);
+    background-color: transparent;
+}
+
+.dark-theme .nav-tabs {
+    border-bottom: 1px solid rgba(59, 58, 58, 0.333); /* Thin and slightly dark horizontal line */
+}
+
+.dark-theme .nav-tabs .nav-link {
+    border-color: rgba(67, 67, 67, 0.25); /* Thin and slightly dark border for non-active tabs */
+}
+
+.dark-theme .nav-tabs .nav-link:hover {
+    border-bottom: 1px solid var(--link-color); /* Subtle stroke on hover */
+    color: var(--link-color); /* Change text color on hover */
+}
+
+.dark-theme .nav-tabs .nav-link.active {
+    background-color: var(--button-primary-bg);
+    color: var(--text-dark);
+    border-color: var(--button-primary-bg);
+}
+
+.dark-theme .search-input-wrapper .form-control {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--input-border);
+}
+
+.dark-theme .search-input-wrapper .form-control::placeholder {
+    color: #888; /* Refined placeholder color for better contrast in dark mode */
+}
+
+.dark-theme .btn-outline-secondary {
+    background-color: var(--button-secondary-bg);
+    color: var(--text-dark);
+    border-color: var(--button-secondary-bg);
+}
+
+.dark-theme .btn-outline-secondary:hover {
+    background-color: var(--button-secondary-hover-bg);
+    border-color: var(--button-secondary-hover-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .filter-btn {
+    background-color: var(--card-bg);
+    border-color: var(--border-color);
+    color: var(--text-dark);
+}
+
+.dark-theme .filter-btn:hover {
+    background-color: var(--dropdown-item-hover-bg);
+    border-color: var(--border-color);
+    color: var(--text-dark);
+}
+
+.dark-theme .modal-content {
+    background-color: #36393f; /* Dark background for modals */
+    /* border-color: var(--modal-border-color); */ /* Removed conflicting border-color */
+    color: var(--text-dark);
+    border-radius: 0.5rem; /* Smoother border-radius for modals */
+    border: none !important; /* Ensure no default border */
+    box-shadow: none !important; /* Ensure no default box-shadow */
+}
+
+.dark-theme .modal-header {
+    background-color: var(--modal-header-bg);
+    border-bottom-color: var(--modal-border-color);
+    color: var(--header-text-color);
+}
+
+.dark-theme .modal-body {
+    background-color: var(--modal-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .modal-footer {
+    background-color: var(--modal-header-bg);
+    border-top-color: var(--modal-border-color);
+}
+
+.dark-theme .form-label {
+    color: var(--text-dark);
+}
+
+.dark-theme .form-control-sm {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--input-border);
+    padding: 0.3rem 0.6rem; /* Reduced by 20% from typical .form-control-sm padding */
+    font-size: 0.7rem; /* Reduced by 20% from typical .form-control-sm font-size */
+}
+
+.dark-theme .form-control-sm:focus {
+    border-color: var(--button-primary-bg);
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25);
+}
+
+.dark-theme .card-body.d-flex { /* For the top controls section */
+    background-color: var(--card-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .form-select {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--input-border);
+    border-radius: 0.375rem; /* Consistent border-radius for dark theme form selects */
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23f8f9fa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+.dark-theme .form-select:focus {
+    border-color: var(--button-primary-bg);
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25);
+}
+
+.dark-theme .table .form-select {
+    border: 1px solid rgba(92, 97, 100, 0.2); /* Smoother, subtle border for table action dropdowns */
+    border-radius: 0.375rem; /* Consistent border-radius */
+}
+
+.dark-theme .table {
+    --bs-table-bg: var(--table-light-grey-bg);
+    --bs-table-striped-bg: var(--table-light-grey-striped-bg);
+    --bs-table-hover-bg: var(--table-light-grey-hover-bg);
+    --bs-table-color: var(--table-dark-text);
+    color: var(--table-dark-text);
+}
+
+.dark-theme .table thead th {
+    background-color: var(--table-light-grey-header-bg);
+    color: var(--table-dark-text);
+    border-color: transparent;
+    border-left: none; /* Remove vertical border */
+    border-right: none; /* Remove vertical border */
+}
+
+.dark-theme .table tbody tr {
+    border-bottom: 0.1px solid rgba(80, 80, 80, 0.3); /* Make borders thinner */
+}
+
+.dark-theme .table tbody tr td {
+    color: var(--table-dark-text);
+    border-left: none; /* Remove vertical border */
+    border-right: none; /* Remove vertical border */
+}
+
+.dark-theme .table tbody tr td .comment-content {
+    color: var(--table-dark-text); /* Ensure comment content text is dark */
+}
+
+.dark-theme .form-check-input {
+    background-color: var(--card-bg); /* Use card background color for unchecked checkboxes */
+    border-color: var(--secondary-color); /* Use secondary color for unchecked checkbox border */
+    border-radius: 0.25em; /* Rounded corners for checkboxes */
+}
+
+.dark-theme .form-check-input:checked {
+    background-color: var(--button-primary-bg);
+    border-color: var(--button-primary-bg);
+}
+
+.dark-theme .form-check-input::after {
+    background-color: var(--text-dark);
+}
+
+.dark-theme .ticket-link {
+    color: var(--link-color);
+    text-decoration: none;
+}
+
+.dark-theme .ticket-link:hover {
+    color: var(--link-hover-color);
+}
+
+.dark-theme .action-btn {
+    background-color: var(--secondary-color);
+    color: var(--text-dark);
+}
+
+.dark-theme .action-btn:hover {
+    background-color: var(--button-primary-hover-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .action-btn i {
+    color: var(--text-dark);
+}
+
+.dark-theme .action-btn:hover i {
+    color: var(--text-dark);
+}
+
+.dark-theme .card-footer.d-flex { /* For the table footer */
+    background-color: var(--header-bg);
+    border-top-color: var(--border-color);
+    color: var(--text-dark);
+}
+
+.dark-theme .pagination .page-link {
+    background-color: var(--card-bg);
+    color: var(--link-color);
+    border-color: var(--border-color);
+}
+
+.dark-theme .pagination .page-link:hover {
+    background-color: var(--table-row-hover-bg);
+    color: var(--link-hover-color);
+    border-color: var(--border-color);
+}
+
+.dark-theme .pagination .page-item.active .page-link {
+    background-color: var(--button-primary-bg);
+    border-color: var(--button-primary-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .pagination .page-item.disabled .page-link {
+    background-color: var(--card-bg);
+    color: var(--text-light);
+    border-color: var(--border-color);
+}
+
+/* Dark theme specific styles for tickets page */
+.dark-theme h1 {
+    color: var(--text-dark);
+}
+
+.dark-theme .btn-outline-primary {
+    color: var(--text-light); /* Unified text color for consistency */
+    border-color: var(--text-light); /* Unified border color for consistency */
+}
+
+.dark-theme .btn-outline-primary i {
+    color: var(--text-dark) !important; /* Ensure icon color is light */
+}
+
+.dark-theme .btn-outline-primary:hover {
+    background-color: var(--text-light); /* Unified hover background */
+    color: var(--background-light); /* Text color on hover */
+    border-color: var(--text-light); /* Unified hover border color */
+}
+
+.dark-theme .btn-outline-primary:hover i {
+    color: var(--background-light) !important; /* Ensure icon color changes on hover */
+}
+
+.dark-theme .form-control {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--input-border);
+}
+
+.dark-theme .form-control::placeholder {
+    color: var(--text-light);
+}
+
+.dark-theme .btn-outline-success {
+    background-color: var(--success-color);
+    border-color: var(--success-color);
+    color: #ffffff;
+}
+
+.dark-theme .btn-outline-success:hover {
+    background-color: var(--success-color);
+    border-color: var(--success-color);
+    color: #ffffff;
+}
+
+.dark-theme .modal-content {
+    background-color: var(--modal-bg);
+    /* border-color: var(--modal-border-color); */ /* Removed conflicting border-color */
+    color: var(--text-dark);
+    border: none !important; /* Ensure no default border */
+    box-shadow: none !important; /* Ensure no default box-shadow */
+}
+
+.dark-theme .modal-header {
+    background-color: var(--modal-header-bg);
+    border-bottom-color: var(--modal-border-color);
+    color: var(--header-text-color);
+}
+
+.dark-theme .modal-body {
+    background-color: var(--modal-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .modal-footer {
+    background-color: var(--modal-header-bg);
+    border-top-color: var(--modal-border-color);
+}
+
+.dark-theme .form-label {
+    color: var(--text-dark);
+}
+
+.dark-theme .form-select {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--input-border);
+}
+
+.dark-theme .form-select:focus {
+    border-color: var(--button-primary-bg);
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25);
+}
+
+.dark-theme .badge.bg-primary {
+    background-color: var(--button-primary-bg) !important;
+    color: var(--text-dark) !important;
+}
+
+.dark-theme .badge.bg-primary i {
+    color: var(--text-dark) !important;
+}
+
+.dark-theme .btn-outline-danger {
+    color: #ffffff; /* Unified text color for consistency */
+    border-color: var(--text-light); /* Unified border color for consistency */
+}
+
+.dark-theme .btn-outline-danger i {
+    color: var(--text-dark) !important; /* Ensure icon color is light */
+}
+
+.dark-theme .btn-outline-danger:hover {
+    background-color: var(--text-light); /* Unified hover background */
+    color: var(--background-light); /* Text color on hover */
+    border-color: var(--text-light); /* Unified hover border color */
+}
+
+.dark-theme .btn-outline-danger:hover i {
+    color: var(--background-light) !important; /* Ensure icon color changes on hover */
+}
+
+.dark-theme .table {
+    --bs-table-bg: var(--table-light-grey-bg);
+    --bs-table-striped-bg: var(--table-light-grey-striped-bg);
+    --bs-table-hover-bg: var(--table-light-grey-hover-bg);
+    --bs-table-color: var(--table-dark-text);
+    color: var(--table-dark-text);
+}
+
+.dark-theme .table thead th {
+    background-color: var(--table-light-grey-header-bg);
+    color: var(--table-dark-text);
+    border-color: transparent;
+}
+
+.dark-theme .table tbody tr {
+    border-bottom: 0.5px solid rgba(80, 80, 80, 0.3);
+}
+
+.dark-theme .table tbody tr td {
+    color: var(--table-dark-text);
+}
+
+.dark-theme .table tbody tr td .ticket-id-text {
+    color: var(--link-color);
+}
+
+.dark-theme .table tbody tr td .ticket-id-text:hover {
+    color: var(--link-hover-color);
+}
+
+.dark-theme .form-check-input {
+    background-color: var(--card-bg);
+    border-color: var(--secondary-color);
+    border-radius: 0.25em; /* Rounded corners for checkboxes */
+}
+
+.dark-theme .form-check-input:checked {
+    background-color: var(--button-primary-bg);
+    border-color: var(--button-primary-bg);
+}
+
+.dark-theme .form-check-input::after {
+    background-color: var(--text-dark);
+}
+
+.dark-theme .pagination .page-link {
+    background-color: var(--card-bg);
+    color: var(--link-color);
+    border-color: var(--border-color);
+}
+
+.dark-theme .pagination .page-link:hover {
+    background-color: var(--table-row-hover-bg);
+    color: var(--link-hover-color);
+    border-color: var(--border-color);
+}
+
+.dark-theme .pagination .page-item.active .page-link {
+    background-color: var(--button-primary-bg);
+    border-color: var(--button-primary-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .pagination .page-item.disabled .page-link {
+    background-color: var(--card-bg);
+    color: var(--text-light);
+    border-color: var(--border-color);
+}
+
+.dark-theme .btn-success {
+    background-color: var(--success-color);
+    border-color: var(--success-color);
+    color: var(--text-dark);
+}
+
+.dark-theme .btn-success:hover {
+    background-color: var(--success-color);
+    border-color: var(--success-color);
+    color: var(--text-dark);
+}
+
+.dark-theme .btn-warning {
+    background-color: var(--warning-color);
+    border-color: var(--warning-color);
+    color: var(--text-dark);
+}
+
+.dark-theme .btn-warning:hover {
+    background-color: var(--warning-color);
+    border-color: var(--warning-color);
+    color: var(--text-dark);
+}
+
+/* Dark theme specific styles for view_ticket page */
+.dark-theme .ticket-detail-card {
+    background-color: var(--card-bg);
+    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); /* Professional dark shadow */
+    color: var(--text-dark);
+}
+
+.dark-theme .ticket-detail-card .card-header {
+    background-color: var(--header-bg);
+    border-bottom-color: var(--border-color);
+    color: var(--header-text-color);
+}
+
+.dark-theme .ticket-detail-card .card-body {
+    background-color: var(--card-bg);
+    color: var(--text-dark);
+}
+
+/* Styles for the description and solution sections */
+.dark-theme .mb-4.ticket-detail-card {
+    background-color: var(--card-bg); /* Dark background for these sections */
+    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); /* Professional dark shadow */
+    padding: 1rem; /* Add some padding */
+    border-radius: 0.375rem; /* Rounded corners */
+}
+
+.dark-theme .mb-4.ticket-detail-card h6 {
+    color: var(--link-color) !important; /* Ensure primary text is visible */
+}
+
+.dark-theme .mb-4.ticket-detail-card p {
+    color: var(--text-dark) !important; /* Ensure body text is visible */
+}
+
+.dark-theme .ticket-detail-card .text-muted {
+    color: var(--text-light) !important; /* Ensure muted text is visible */
+}
+
+.dark-theme .position-sticky .bg-body-tertiary {
+    background-color: var(--card-bg) !important; /* Apply card background to sticky meta info */
+    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); /* Professional dark shadow */
+    color: var(--text-dark);
+}
+
+.dark-theme .position-sticky .text-muted {
+    color: var(--text-light) !important; /* Ensure muted text is visible */
+}
+
+.dark-theme .position-sticky strong {
+    color: var(--text-dark) !important; /* Ensure strong text is visible */
+}
+
+.dark-theme .position-sticky .text-primary {
+    color: var(--link-color) !important; /* Ensure primary text is visible */
+}
+
+.dark-theme .position-sticky .text-danger {
+    color: var(--danger-color) !important; /* Ensure danger text is visible */
+}
+
+.dark-theme .position-sticky .btn-success {
+    background-color: var(--success-color);
+    border-color: var(--success-color);
+    color: var(--text-dark);
+}
+
+.dark-theme .position-sticky .btn-success:hover {
+    background-color: var(--success-color);
+    border-color: var(--success-color);
+    color: var(--text-dark);
+}
+
+.dark-theme .position-sticky .btn-danger {
+    background-color: var(--danger-color);
+    border-color: var(--danger-color);
+    color: var(--text-dark);
+}
+
+.dark-theme .position-sticky .btn-danger:hover {
+    background-color: var(--danger-color);
+    border-color: var(--danger-color);
+    color: var(--text-dark);
+}
+
+.dark-theme .scrollable-solution {
+    background-color: var(--input-bg); /* Dark background for solution box */
+    border: 1px solid var(--input-border); /* Subtle border */
+    border-radius: 0.375rem; /* Rounded corners */
+    padding: 1rem;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3); /* Inset shadow for depth */
+    color: var(--text-dark);
+}
+
+.dark-theme .scrollable-solution p {
+    color: var(--text-dark) !important; /* Ensure text is visible */
+}
+
+
+.dark-theme .text-muted {
+    color: var(--text-light) !important;
+}
+
+.dark-theme h1,
+.dark-theme h2,
+.dark-theme h3,
+.dark-theme h4,
+.dark-theme h5,
+.dark-theme h6 {
+    color: var(--header-text-color) !important;
+}
+
+.dark-theme p {
+    color: var(--text-dark) !important;
+}
+
+.dark-theme a {
+    color: var(--link-color) !important;
+}
+
+.dark-theme a:hover {
+    color: var(--link-hover-color) !important;
+}
+
+.dark-theme .text-muted i {
+    color: var(--text-light) !important;
+}
+
+.dark-theme .card i {
+    color: var(--text-dark) !important;
+}
+
+.dark-theme .badge.bg-primary i {
+    color: var(--text-dark) !important;
+}
+
+.dark-theme .modal-title {
+    color: var(--header-text-color);
+}
+
+.dark-theme .modal-body p {
+    color: var(--text-dark);
+}
+
+.dark-theme .modal-body .fw-medium {
+    color: var(--text-dark);
+}
+
+.dark-theme .modal-body .form-label {
+    color: var(--text-dark);
+}
+
+.dark-theme .modal-body .form-control {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--input-border);
+}
+
+.dark-theme .modal-body .form-control:focus {
+    border-color: var(--button-primary-bg);
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25);
+}
+
+.dark-theme .modal-body .form-select {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--input-border);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23f8f9fa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+.dark-theme .modal-body .form-select:focus {
+    border-color: var(--button-primary-bg);
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25);
+}
+
+.dark-theme .modal-body .alert-danger {
+    background-color: rgba(220, 53, 69, 0.2);
+    color: var(--danger-color);
+    border-color: var(--danger-color);
+}
+
+.dark-theme .modal-footer .btn-secondary {
+    background-color: var(--button-secondary-bg);
+    border-color: var(--button-secondary-bg);
+    color: #ffffff;
+    border-radius: 0.375rem; /* Consistent border-radius */
+}
+
+.dark-theme .modal-footer .btn-secondary:hover {
+    background-color: var(--button-secondary-hover-bg);
+    border-color: var(--button-secondary-hover-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .modal-footer .btn-primary {
+    background-color: var(--button-primary-bg);
+    border-color: var(--button-primary-bg);
+    color: #ffffff;
+}
+
+.dark-theme .modal-footer .btn-primary:hover {
+    background-color: var(--button-primary-hover-bg);
+    border-color: var(--button-primary-hover-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .modal-footer .btn-danger {
+    background-color: var(--danger-color);
+    border-color: var(--danger-color);
+    color: #ffffff;
+}
+
+.dark-theme .modal-footer .btn-danger:hover {
+    background-color: var(--danger-color);
+    border-color: var(--danger-color);
+    color: var(--text-dark);
+}
+
+/* Dark theme specific styles for notifications page */
+.dark-theme .list-group-item {
+    background-color: var(--header-bg) !important; /* Set to match header background */
+    color: var(--text-dark);
+    border-color: var(--header-bg) !important; /* Ensure border also matches header background */
+     border-bottom: 0.25px solid var(--header-bg) !important; /* Ensure border also matches header background */
+}
+
+.dark-theme .list-group-item.notification-unread {
+    background-color: var(--background-light); /* Slightly different background for unread */
+}
+
+.dark-theme .list-group-item.notification-unread a {
+    color: var(--link-color);
+}
+
+.dark-theme .list-group-item.notification-read a {
+    color: var(--text-light);
+}
+
+.dark-theme .list-group-item a {
+    color: var(--link-color);
+}
+
+.dark-theme .list-group-item a:hover {
+    color: var(--link-hover-color);
+}
+
+.dark-theme .list-group-item .btn-link {
+    color: var(--text-light);
+}
+
+.dark-theme .list-group-item .btn-link:hover {
+    color: var(--link-hover-color);
+}
+
+.dark-theme .list-group-item .btn-danger {
+    color: var(--danger-color);
+}
+
+.dark-theme .list-group-item .btn-danger:hover {
+    color: var(--danger-color);
+}
+
+/* Scrollbar styles for dark theme */
+::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--background-light);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: var(--secondary-color);
+    border-radius: 10px;
+    border: 3px solid var(--background-light);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--primary-color);
+}
+
+/* Firefox scrollbar styles */
+html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--secondary-color) var(--background-light);
+}
+
+/* Comment Specific Dark Theme Styles */
+.dark-theme .comment {
+  background-color: var(--card-bg);
+  border: 0.5px solid rgba(101, 102, 104, 0.3); /* More subtle border for comments */
+}
+
+.dark-theme .comment-content p {
+  color: var(--text-dark); /* Ensure comment content text is visible */
+}
+
+.dark-theme .comment-actions {
+  border-top: 0.8px solid rgba(96, 94, 94, 0.6) !important; /* Add a subtle line above actions */
+  padding-top: 10px; /* Add padding above the line */
+}
+
+.dark-theme .comment-header .ms-3 a {
+  color: var(--link-color);
+}
+
+.dark-theme .comment-header .ms-3 a:hover {
+  color: var(--link-hover-color);
+}
+
+.dark-theme .comment-header .ms-3 a i {
+  color: var(--link-color);
+}
+
+.dark-theme .comment-action {
+  color: var(--text-light);
+}
+
+.dark-theme .comment-action:hover {
+  color: var(--link-color);
+}
+
+.dark-theme .reply-form .form-control {
+  background-color: var(--input-bg);
+  color: var(--text-dark);
+  border-color: var(--input-border);
+}
+
+.dark-theme .reply-form .form-control::placeholder {
+  color: var(--text-light);
+}
+
+.dark-theme .pinned-comment-border {
+  border-color: var(--info-color) !important; /* Make pinned comment border more visible */
+}
+
+.dark-theme .response-username {
+  color: var(--link-color) !important; /* Make @test text more visible */
+}
+
+/* Dark theme specific styles for comments section */
+.dark-theme .comments-section {
+    background-color: var(--card-bg); /* Use card background for the comments section */
+    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); /* Professional dark shadow */
+    padding: 1rem; /* Add some padding */
+    border-radius: 0.375rem; /* Rounded corners */
+}
+
+.dark-theme .comments-section summary {
+    color: var(--text-dark); /* Ensure summary text is dark */
+}
+
+.dark-theme .comments-section .comments-toggle {
+    color: var(--link-color) !important; /* Ensure toggle text is primary color */
+}
+
+.dark-theme .comments-section .comments-toggle svg {
+    color: var(--link-color) !important; /* Ensure arrow icon is primary color */
+}
+
+.dark-theme .comments-section .text-muted {
+    color: var(--text-light) !important; /* Ensure muted text is light */
+}
+
+.dark-theme .add-comment-form {
+    background-color: var(--card-bg); /* Use card background for the add comment form */
+    padding: 1rem; /* Add some padding */
+    border-radius: 0.375rem; /* Rounded corners */
+    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
+}
+
+.dark-theme .add-comment-form .user-avatar {
+    background-color: var(--secondary-color) !important; /* Darker background for avatar */
+    color: var(--text-dark) !important; /* Light text for avatar */
+}
+
+.dark-theme .add-comment-form .form-control {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--input-border);
+}
+
+.dark-theme .add-comment-form .form-control::placeholder {
+    color: var(--text-light);
+}
+
+.dark-theme .add-comment-form .character-count {
+    color: var(--text-light);
+}
+
+.dark-theme .add-comment-form .toggle-label {
+    color: var(--text-dark);
+}
+
+.dark-theme .add-comment-form .toggle-label i {
+    color: var(--text-light);
+}
+
+.dark-theme .add-comment-form .status-badge.badge-active {
+    background: rgba(40, 167, 69, 0.2);
+    color: var(--success-color);
+}
+
+.dark-theme .add-comment-form .status-badge.badge-disabled {
+    background: rgba(220, 53, 69, 0.2);
+    color: var(--danger-color);
+}
+
+.dark-theme .add-comment-form .btn-primary {
+    background-color: var(--button-primary-bg);
+    border-color: var(--button-primary-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .add-comment-form .btn-primary:hover {
+    background-color: var(--button-primary-hover-bg);
+    border-color: var(--button-primary-hover-bg);
+    color: var(--text-dark);
+}
+
+.dark-theme .alert-info {
+    background-color: rgba(23, 162, 184, 0.2);
+    color: var(--info-color);
+    border-color: var(--info-color);
+}
+
+/* Dark theme specific styles for create_ticket page */
+.dark-theme .card.shadow-sm {
+    background-color: #36393f; /* Dark background for cards */
+    border: none; /* Remove explicit border */
+    box-shadow: 0 0 0 0.25px rgba(255, 255, 255, 0.03); /* Very thin and slightly visible white shadow for border effect */
+    color: var(--text-dark);
+}
+
+.dark-theme .breadcrumb-item::before {
+    color: var(--text-light) !important; /* Ensure the breadcrumb separator is visible */
+}
+
+.dark-theme .breadcrumb-item a {
+    color: var(--text-light) !important;
+}
+
+.dark-theme .breadcrumb-item.active {
+    color: var(--link-color) !important;
+}
+
+.dark-theme .card {
+    background-color: #36393f; /* Dark background for cards */
+    border: none; /* Remove explicit border */
+} /* Added missing closing brace */
+
+.dark-theme .form-label {
+    color: var(--text-dark);
+}
+
+.dark-theme .form-control {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--input-border);
+}
+
+.dark-theme .form-control:focus {
+    border-color: var(--button-primary-bg);
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25);
+}
+
+.dark-theme .form-select {
+    background-color: var(--input-bg);
+    color: var(--text-dark);
+    border-color: var(--input-border);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23f8f9fa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+.dark-theme .form-select:focus {
+    border-color: var(--button-primary-bg);
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25);
+}
+
+.dark-theme .btn-primary {
+    background-color: var(--button-primary-bg);
+    border-color: var(--button-primary-bg);
+    color: #ffffff !important; /* Ensure white color for primary buttons */
+}
+
+.dark-theme .btn-primary:hover {
+    background-color: var(--button-primary-hover-bg);
+    border-color: var(--button-primary-hover-bg);
+    color: #ffffff !important; /* Ensure white color on hover for primary buttons */
+}
+
+.dark-theme .btn-secondary {
+    background-color: var(--button-secondary-bg);
+    border-color: var(--button-secondary-bg);
+    color: #ffffff !important; /* Ensure white color for secondary buttons */
+}
+
+.dark-theme .btn-secondary:hover {
+    background-color: var(--button-secondary-hover-bg);
+    border-color: var(--button-secondary-hover-bg);
+    color: #ffffff !important; /* Ensure white color on hover for secondary buttons */
+}
+
+/* Dark theme specific styles for notifications page */
+.dark-theme .list-group-item {
+    background-color: var(--card-bg);
+    color: var(--text-dark);
+    border-color: var(--border-color);
+     border-bottom: 0.25px solid rgba(98, 98, 98, 0.161) !important;
+}
+
+.dark-theme .list-group-item.notification-unread {
+    background-color: var(--background-light); /* Slightly different background for unread */
+}
+
+.dark-theme .list-group-item.notification-unread a {
+    color: var(--link-color);
+}
+
+.dark-theme .list-group-item.notification-read a {
+    color: var(--text-light);
+}
+
+.dark-theme .list-group-item a {
+    color: var(--link-color);
+}
+
+.dark-theme .list-group-item a:hover {
+    color: var(--link-hover-color);
+}
+
+.dark-theme .list-group-item .btn-link {
+    color: var(--text-light);
+}
+
+.dark-theme .list-group-item .btn-link:hover {
+    color: var(--link-hover-color);
+}
+
+.dark-theme .list-group-item .btn-danger {
+    color: var(--danger-color);
+}
+
+.dark-theme .list-group-item .btn-danger:hover {
+    color: var(--danger-color);
+}
+
+
+body.dark-theme #changePasswordModal .modal-body li::marker {
+    color: #ffffff !important; /* Make bullets white */
+}
+body.dark-theme #changePasswordModal .modal-body ul {
+    list-style-type: disc !important;
+    padding-left: 1.5rem; /* space for bullets */
+}
+body.dark-theme #changePasswordModal .modal-body li::marker {
+    color: #ffffff !important;
+}

@@ -5,17 +5,15 @@ __pycache__/
 # Virtual environment
 venv/
 env/
-
-# Environment variables
 .env
 
-# Django stuff
+
 *.log
 *.pot
 *.pyc
 db.sqlite3
 media/
-staticfiles/
+
 
 # VS Code
 .vscode/

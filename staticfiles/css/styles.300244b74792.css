@@ -1,0 +1,1613 @@
+/* Variables for a modern color palette */
+:root {
+  /* Light Theme Variables */
+  --primary-color: #4361ee;
+  --primary-dark: #3a0ca3;
+  --secondary-color: #6B7280;
+  --background-light: #F8F9FA;
+  --background-medium: #E9ECEF;
+  --text-dark: #212529;
+  --text-medium: #495057;
+  --text-light: #ADB5BD;
+  --border-color: #DEE2E6;
+  --success-color: #28A745;
+  --danger-color: #DC3545;
+  --warning-color: #FFC107;
+  --info-color: #17A2B8;
+  --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  --card-hover-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  --body-bg: #f0f2f5; /* Default body background */
+  --card-bg: #ffffff; /* Default card background */
+  --navbar-bg: #ffffff; /* Default navbar background */
+  --sidebar-bg: #0f172a; /* Default sidebar background */
+  --sidebar-text: #cbd5e1; /* Default sidebar text */
+  --sidebar-active-bg: #0d6efd; /* Default sidebar active background */
+  --sidebar-active-text: #ffffff; /* Default sidebar active text */
+  --sidebar-hover-bg: rgba(203, 213, 225, 0.1); /* Default sidebar hover background */
+  --table-header-bg: #e2e8f0; /* Default table header background */
+  --table-header-text: #334155; /* Default table header text */
+  --table-row-even-bg: #f8fafc; /* Default even row background */
+  --table-row-hover-bg: #eef2f6; /* Default row hover background */
+  --dropdown-bg: #ffffff; /* Default dropdown background */
+  --dropdown-item-hover-bg: rgba(0, 0, 0, 0.03); /* Default dropdown item hover */
+  --search-input-bg: rgba(255, 255, 255, 0.8); /* Default search input background */
+  --search-dropdown-bg: #ffffff; /* Default search dropdown background */
+  --search-dropdown-item-hover-bg: var(--background-medium); /* Default search dropdown item hover */
+  --toast-bg-success: #d4edda;
+  --toast-text-success: #155724;
+  --toast-bg-danger: #f8d7da;
+  --toast-text-danger: #721c24;
+  --toast-bg-warning: #fff3cd;
+  --toast-text-warning: #856404;
+  --toast-bg-info: #d1ecf1;
+  --toast-text-info: #0c5460;
+  --notification-unread-bg: #e0f7fa;
+  --notification-unread-border: var(--info-color);
+}
+
+/* Dark Theme Variables */
+body.dark-theme {
+  --primary-color: #66b3ff; /* Lighter blue for dark theme primary */
+  --primary-dark: #3385ff; /* Slightly darker blue for dark theme primary dark */
+  --secondary-color: #9CA3AF; /* Lighter grey for secondary elements */
+  --background-light: #1A202C; /* Dark background */
+  --background-medium: #2D3748; /* Slightly lighter dark background */
+  --text-dark: #E2E8F0; /* Light text for readability */
+  --text-medium: #A0AEC0; /* Medium grey for secondary text */
+  --text-light: #718096; /* Darker grey for subtle text */
+  --border-color: #4A5568; /* Dark border color */
+  --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --card-hover-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  --body-bg: #121212; /* Darkest background for the body */
+  --card-bg: #1E1E1E; /* Dark card background */
+  --navbar-bg: #1E1E1E; /* Dark navbar background */
+  --sidebar-bg: #1A202C; /* Dark sidebar background */
+  --sidebar-text: #E2E8F0; /* Light sidebar text */
+  --sidebar-active-bg: #3385ff; /* Dark theme sidebar active background */
+  --sidebar-active-text: #ffffff; /* Dark theme sidebar active text */
+  --sidebar-hover-bg: rgba(226, 232, 240, 0.1); /* Dark theme sidebar hover background */
+  --table-header-bg: #2D3748; /* Dark table header background */
+  --table-header-text: #E2E8F0; /* Light table header text */
+  --table-row-even-bg: #1A202C; /* Dark even row background */
+  --table-row-hover-bg: #2D3748; /* Dark row hover background */
+  --dropdown-bg: #2D3748; /* Dark dropdown background */
+  --dropdown-item-hover-bg: rgba(226, 232, 240, 0.1); /* Dark dropdown item hover */
+  --search-input-bg: rgba(45, 55, 72, 0.8); /* Dark search input background */
+  --search-dropdown-bg: #2D3748; /* Dark search dropdown background */
+  --search-dropdown-item-hover-bg: #4A5568; /* Dark search dropdown item hover */
+  --toast-bg-success: #1E3A24;
+  --toast-text-success: #A7F3D0;
+  --toast-bg-danger: #450A0A;
+  --toast-text-danger: #FECACA;
+  --toast-bg-warning: #4B3A08;
+  --toast-text-warning: #FCD34D;
+  --toast-bg-info: #0B4F6C;
+  --toast-text-info: #90CDF4;
+  --notification-unread-bg: #1A365D;
+  --notification-unread-border: #63B3ED;
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Inter', sans-serif;
+  color: var(--text-dark);
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+h1 { font-size: 1.8rem; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.3rem; }
+h4 { font-size: 1.15rem; }
+h5 { font-size: 0.9rem; }
+h6 { font-size: 0.7rem; }
+
+/* Links */
+a {
+  color: var(--primary-color);
+  transition: color 0.2s ease;
+}
+
+a:hover {
+  color: var(--primary-dark);
+}
+
+.ticket-link {
+  text-decoration: none;
+  color: #007bff; /* Set to a vibrant blue */
+  font-weight: bold; /* Make the text bold */
+}
+
+.ticket-link:hover {
+  text-decoration: none;
+  color: var(--primary-dark); /* Keep hover color consistent with other links */
+}
+
+.notification-link {
+  text-decoration: none;
+  color: var(--primary-color); /* Revert to using primary color variable */
+}
+
+.notification-link:hover {
+  color: var(--primary-dark); /* Keep hover color consistent with other links */
+}
+
+/* Buttons */
+.btn {
+  border-radius: 0.5rem; /* Slightly more rounded */
+  font-weight: 500;
+  padding: 0.75rem 1.25rem;
+  transition: all 0.2s ease;
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+
+.btn-outline-primary {
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--primary-color);
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background-color: var(--secondary-color);
+  border-color: var(--secondary-color);
+}
+
+.btn-secondary:hover {
+  background-color: #5A606B;
+  border-color: #5A606B;
+}
+
+/* Forms */
+.form-control {
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-color);
+  padding: 0.6rem 0.8rem; /* Reduced by 20% */
+  font-size: 0.8rem; /* Reduced by 20% */
+  color: var(--text-dark);
+}
+
+.form-control:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 0.25rem rgba(74, 144, 226, 0.25); /* Primary color shadow */
+}
+
+.form-label {
+  font-weight: 500;
+  color: var(--text-medium);
+  margin-bottom: 0.4rem; /* Reduced by 20% */
+  font-size: 0.8rem; /* Added font-size for consistency */
+}
+
+/* Login Container (specific to login page) */
+.login-container {
+  max-width: 450px; /* Slightly wider */
+  margin: 100px auto; /* More vertical spacing */
+  padding: 40px; /* More padding */
+  background-color: #ffffff;
+  box-shadow: var(--card-shadow);
+  border-radius: 12px; /* More rounded */
+}
+
+/* Cards */
+.card {
+  border: none;
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  transition: all 0.3s ease;
+  height: auto;
+  font-size: 1rem;
+  padding: 1.5rem; /* Increased padding */
+  background-color: #ffffff;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--card-hover-shadow);
+}
+
+.card .card-title {
+  font-size: 1.6rem; /* Slightly larger title */
+  font-weight: 700; /* Bolder title */
+  color: var(--text-dark);
+  margin-bottom: 0.75rem;
+}
+.card .card-text {
+  font-size: 0.8rem; /* Reduced by 20% */
+  color: var(--text-medium);
+}
+.card .card-footer {
+  padding: 1rem 1.5rem; /* Adjusted padding to match card */
+  background-color: var(--background-medium);
+  border-top: 1px solid var(--border-color);
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+  margin: 1.5rem -1.5rem -1.5rem; /* Negative margin to align with card edges */
+}
+
+/* Alerts/Messages */
+.alert {
+  border-radius: 0.5rem;
+  padding: 1rem 1.5rem;
+  font-size: 0.95rem;
+  border: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+
+/* Badges */
+.badge {
+  border-radius: 50px;
+  padding: 0.4em 0.8em;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Modals */
+.modal {
+  display: none; /* Hidden by default */
+  position: fixed; /* Stay in place */
+  z-index: 1050; /* Sit on top */
+  left: 0;
+  top: 0;
+  width: 100%; /* Full width */
+  height: 100%; /* Full height */
+  overflow: hidden; /* Disable scroll */
+  background-color: rgba(0,0,0,0.5); /* Black w/ opacity */
+  justify-content: center; /* Center content horizontally */
+  align-items: center; /* Center content vertically */
+  padding-right: 0 !important; /* Override Bootstrap's padding-right for scrollbar */
+}
+
+.modal.show {
+  display: flex; /* Show with flex to center content */
+}
+
+.modal-dialog {
+  position: relative;
+  width: auto;
+  margin: 1.75rem auto;
+  pointer-events: none;
+  max-width: 500px; /* Bootstrap default modal-dialog width */
+}
+
+.modal-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  pointer-events: auto;
+  background-color: #fff;
+  background-clip: padding-box;
+  border: none; /* Removed default border */
+  border-radius: 12px; /* More rounded corners */
+  outline: 0;
+  box-shadow: var(--card-hover-shadow); /* Use existing shadow variable */
+}
+
+.modal-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 1.5rem 0.5rem 1.5rem; /* Adjusted padding */
+  border-bottom: none; /* Removed default border */
+}
+
+.modal-title {
+  margin-bottom: 0;
+  line-height: 1.5;
+  font-size: 1.5rem; /* Larger title */
+  font-weight: 700; /* Bolder title */
+  color: var(--text-dark);
+}
+
+.modal-header .close {
+  padding: 0.5rem 0.5rem;
+  margin: -0.5rem -0.5rem -0.5rem auto;
+  background-color: transparent;
+  border: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #000;
+  text-shadow: 0 1px 0 #fff;
+  opacity: .5;
+}
+
+.modal-header .close:hover {
+  opacity: .75;
+}
+
+.modal-body {
+  position: relative;
+  flex: 1 1 auto;
+  padding: 1rem 1.5rem; /* Adjusted padding */
+  color: var(--text-dark); /* Ensure text in modal body is visible */
+}
+
+.modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.5rem 1.5rem 1.5rem 1.5rem; /* Adjusted padding */
+  border-top: none; /* Removed default border */
+}
+
+.modal-footer > * {
+  margin: 0.25rem;
+}
+
+body.modal-open {
+  overflow: hidden !important;
+  padding-right: 0px !important;
+}
+
+/* Specific modal styles for viewTicketModal */
+#viewTicketModal .modal-body h6 {
+  color: var(--text-dark);
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+#viewTicketModal .form-label {
+  color: var(--text-medium);
+  font-size: 0.875rem;
+  margin-bottom: 0.25rem;
+}
+
+#viewTicketModal .fw-medium {
+  font-weight: 500;
+  color: var(--text-dark);
+}
+
+#viewTicketModal #view-description {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  color: var(--text-medium);
+}
+
+/* General layout adjustments (if used outside admin portal) */
+.container {
+  max-width: 960px; /* Slightly wider container for general pages */
+  padding: 20px;
+}
+
+/* Sidebar collapsible styles */
+.sidebar {
+  width: 240px;
+  min-width: 240px;
+  background-color: #0f172a; /* Dark navy background */
+  transition: width 0.3s ease, min-width 0.3s ease; /* Smoother transition */
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  overflow-x: hidden;
+  z-index: 1040; /* Ensure sidebar is above sticky navbar (default z-index 1020) */
+  box-shadow: 0 2px 10px rgba(0,0,0,0.2); /* Darker shadow for dark theme */
+  padding-top: 1rem; /* Compact padding */
+  display: flex;
+  flex-direction: column;
+  color: #cbd5e1; /* Soft grey for text */
+}
+
+.sidebar.collapsed {
+  width: 100px; /* Compact width */
+  min-width: 60px;
+  overflow: hidden; /* Prevent content from expanding sidebar */
+}
+
+.sidebar.collapsed .sidebar-text {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  transition: opacity 0.2s ease; /* Faster fade out for text */
+}
+
+.sidebar.collapsed .nav-link {
+  justify-content: center; /* Center icons when collapsed */
+  padding: 0; /* Remove all padding */
+  width: 40px; /* Set fixed width for icon */
+  height: 40px; /* Set fixed height for icon */
+  display: flex; /* Ensure flex properties apply */
+  align-items: center; /* Center vertically */
+  background-color: transparent !important; /* Ensure no background */
+  border-radius: 0 !important; /* Remove any border-radius */
+}
+
+.sidebar.collapsed .nav-link:hover {
+  background-color: transparent !important; /* Ensure no background on hover when collapsed */
+}
+
+.sidebar.collapsed .nav-link.active {
+  background-color: transparent !important; /* Remove background for active links when sidebar is collapsed */
+}
+
+.sidebar.collapsed .nav-link i {
+  margin-right: 0; /* Remove margin for icons */
+  background-color: transparent !important; /* Ensure no background on icons when collapsed */
+  border-radius: 0 !important; /* Remove any border-radius */
+}
+
+.sidebar.collapsed .sidebar-brand {
+  display: none; /* Hide brand when collapsed */
+}
+
+.sidebar-toggle-container {
+  width: 100%;
+  padding: 0 1rem; /* Match sidebar padding */
+  box-sizing: border-box; /* Include padding in width */
+}
+
+.sidebar.collapsed .sidebar-toggle-container {
+  justify-content: center !important; /* Center the toggle button when collapsed */
+  padding: 0; /* Remove padding when collapsed */
+}
+
+
+/* Sidebar dropdown fix for Tickets */
+.sidebar .dropdown-menu.position-static {
+  z-index: 1;
+  margin-bottom: 80px;
+  pointer-events: auto; 
+  background-color: #0f172a; 
+  border-radius: 12px; /* Rounded corners for dropdown */
+  padding: 0.5rem 0; /* Compact padding */
+  box-shadow: 0 5px 20px rgba(0,0,0,0.1); /* Softer shadow */
+  border: none;
+}
+
+.sidebar .dropdown-menu.position-static .dropdown-item {
+  cursor: pointer;
+  color: #cbd5e1; /* Soft grey for dropdown items */
+  padding: 0.5rem 1rem; /* Compact padding */
+  font-size: 0.875rem; /* fs-sm */
+  transition: background-color 0.2s ease, color 0.2s ease;
+  border-radius: 8px; /* Rounded corners for items */
+  margin: 0 10px; /* Horizontal margin for items */
+  width: calc(100% - 20px); /* Adjust width for margin */
+}
+
+.sidebar .dropdown-menu.position-static .dropdown-item:hover {
+  background-color: rgba(203, 213, 225, 0.1); /* Slightly lighter grey for hover */
+  color: #e2e8f0; /* Lighter grey on hover */
+}
+
+.sidebar .dropdown-menu.position-static .dropdown-item.active {
+  background-color: #0d6efd; /* Vibrant blue for active */
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.sidebar .dropdown-menu.position-static .dropdown-item i {
+  font-size: 1rem; /* Consistent icon size */
+  margin-right: 0.5rem; /* Consistent icon spacing */
+}
+
+/* Tooltip styles for collapsed sidebar */
+.sidebar.collapsed .nav-link[data-bs-toggle="tooltip"] {
+  position: relative;
+}
+
+.sidebar.collapsed .nav-link[data-bs-toggle="tooltip"]:hover::after {
+  content: attr(title);
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  background-color: #334155; /* Dark background for tooltip */
+  color: #ffffff;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  z-index: 1001; /* Above sidebar */
+  margin-left: 10px; /* Spacing from icon */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.sidebar.collapsed .nav-link[data-bs-toggle="tooltip"]:hover::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+html {
+  height: 100%; /* Ensure html takes full height */
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem; /* Reduced by 20% from assumed 1rem base */
+  color: var(--text-dark);
+  line-height: 1.6;
+  background-color: var(--body-bg); /* Use variable for body background */
+  min-height: 100vh; /* Ensure body takes full viewport height */
+  display: flex; /* Enable flexbox for main layout */
+  overflow-x: hidden; /* Prevent horizontal scrolling */
+}
+
+/* Main content shift when sidebar collapses */
+#mainContent {
+  margin-left: 240px; /* Initial margin for expanded sidebar */
+  transition: margin-left 0.3s ease; /* Smoother transition */
+  flex-grow: 1; /* Allow main content to grow and fill space */
+  overflow-y: auto; /* Enable vertical scrolling for main content */
+  height: 100vh; /* Ensure main content takes full viewport height */
+  padding-top: 0; /* Remove default padding-top if any */
+}
+
+#mainContent.collapsed {
+  margin-left: 80px; /* Shift for collapsed sidebar with a 20px gap */
+}
+
+.sidebar .nav-link {
+  color: #cbd5e1; /* Soft grey for default links */
+  font-weight: 400;
+  padding: 0.5rem 1rem; /* Compact padding */
+  border-radius: 0.375rem; /* Bootstrap default rounded corners */
+  margin-bottom: 0.25rem; /* Compact spacing */
+  transition: background-color 0.2s ease, color 0.2s ease;
+  display: flex;
+  align-items: center;
+  font-size: 0.875rem; /* fs-sm */
+}
+
+.sidebar .nav-link i {
+  font-size: 1.25rem; /* fs-5 */
+  margin-right: 0.5rem; /* me-2 */
+  color: #a0aec0; /* A professional, slightly muted grey for inactive icons */
+}
+
+/* Specific colors for Employee Portal Settings Groups icons */
+.list-group-item .fas.fa-users-cog {
+    color: #6f42c1; /* Purple for Account & Security */
+}
+
+.list-group-item .fas.fa-bell {
+    color: #dc3545; /* Red for Notifications & Communication */
+}
+
+.list-group-item .fas.fa-ticket-alt {
+    color: #28a745; /* Green for Ticket Management Preferences */
+}
+
+.list-group-item .fas.fa-palette {
+    color: #007bff; /* Blue for Personalization & Display */
+}
+
+.sidebar .nav-link.active {
+  background-color: #0d6efd; /* Vibrant blue for active state */
+  font-weight: 500;
+  color: #ffffff; /* White text for active */
+  box-shadow: none; /* No shadow for active item */
+  transform: none; /* No transform */
+}
+
+.sidebar .nav-link.active i {
+  color: #ffffff; /* White for active icons */
+}
+
+.sidebar .nav-link:hover {
+  background-color: rgba(203, 213, 225, 0.1); /* Slightly lighter grey for hover */
+  color: #e2e8f0; /* Lighter grey on hover */
+  transform: none; /* No transform */
+}
+
+.sidebar-brand {
+  font-size: 1.25rem; /* fs-5 */
+  font-weight: 700; /* fw-bold */
+  letter-spacing: normal;
+  text-transform: none;
+  margin-bottom: 0;
+  color: #ffffff; /* White color for brand text */
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+
+.navbar {
+  border-bottom: 1px solid #e0e0e0;
+}
+
+
+.btn-outline-light {
+  border-color: #ecf0f1;
+  color: #ecf0f1;
+}
+
+.btn-outline-light:hover {
+  background-color: #ecf0f1;
+  color: #2c3e50;
+}
+
+.dropdown-menu {
+  border-radius: 8px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.dropdown-header {
+  font-weight: 600;
+  color: #7f8c8d;
+}
+
+
+.bg-primary {
+  background-color: #0d6efd !important; /* Vibrant blue */
+}
+
+.text-primary {
+  color: #0d6efd !important; /* Vibrant blue */
+}
+
+.text-success {
+  color: #2ecc71 !important;
+}
+
+.text-warning {
+  color: #f1c40f !important;
+}
+
+.text-danger {
+  color: #e74c3c !important; /* Default red for danger text */
+}
+
+/* Ensure text-danger is visible in modals, especially in dark theme */
+.modal-body .text-danger {
+  color: var(--danger-color) !important; /* Use the danger color variable */
+}
+
+/* Ensure small text is visible in modals, especially in dark theme */
+.modal-body small {
+  color: var(--text-medium) !important; /* Use a clearly visible text color */
+}
+
+/* Ensure list items (password requirements) in the change password modal are visible */
+#changePasswordModal .modal-body li {
+  color: var(--text-medium) !important; /* Ensure list item text is visible */
+  font-size: 0.8rem; /* Adjust font size for readability */
+}
+
+/* More specific rule for crispy form help text/errors in the change password modal */
+#changePasswordModal .modal-body .helptext,
+#changePasswordModal .modal-body ul.errorlist li {
+  color: #ffffff !important; /* Override to white for visibility in dark theme */
+  font-size: 0.8rem; /* Adjust font size for readability */
+}
+
+.text-info {
+  color: #17a2b8 !important; /* A distinct cyan for info */
+}
+
+.toast-messages .alert {
+  border-radius: 8px;
+  border: none;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}
+
+.toast-messages .alert-success {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.toast-messages .alert-danger {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.toast-messages .alert-warning {
+  background-color: #fff3cd;
+  color: #856404;
+}
+
+.toast-messages .alert-info {
+  background-color: #d1ecf1;
+  color: #0c5460;
+}
+
+
+.sidebar .nav-link.active .link-text {
+  font-weight: 600;
+}
+
+.sidebar .mb-4 h5 {
+  font-weight: 700;
+}
+
+.sidebar .mb-4 small {
+  color: #94a3b8 !important; /* Lighter grey for muted text */
+}
+
+.profile-dropdown .dropdown-header {
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.profile-dropdown .dropdown-item {
+  padding: 10px 15px;
+}
+
+.profile-dropdown .dropdown-item:hover {
+  background-color: #e9ecef;
+}
+
+.profile-dropdown .dropdown-item i {
+  color: #7f8c8d;
+}
+
+.profile-dropdown .dropdown-item.text-danger i {
+  color: #e74c3c;
+}
+
+
+/* Table styling */
+.table {
+  border-radius: 0.5rem;
+  /* Removed overflow: hidden to allow dropdowns to be visible */
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+.table thead th {
+  background-color: #e2e8f0; /* Light grey for table header */
+  color: #334155; /* Darker text */
+  font-weight: 600;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.table tbody tr:nth-of-type(even) {
+  background-color: #f8fafc; /* Very light grey */
+}
+
+.table tbody tr:hover {
+  background-color: #eef2f6; /* Slightly darker light grey on hover */
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+  background-color: #ffffff; /* White */
+}
+
+.table-striped tbody tr:nth-of-type(even) {
+  background-color: #f8fafc; /* Very light grey */
+}
+
+/* Pagination styling */
+.pagination .page-item .page-link {
+  border-radius: 0.375rem; /* Bootstrap default */
+  margin: 0 0.125rem; /* Compact margin */
+  border: 1px solid #cbd5e1;
+  color: #0d6efd; /* Vibrant blue */
+  transition: all 0.2s ease;
+}
+
+.pagination .page-item.active .page-link {
+  background-color: #0d6efd; /* Vibrant blue */
+  border-color: #0d6efd; /* Vibrant blue */
+  color: #ffffff;
+}
+
+.pagination .page-item .page-link:hover {
+  background-color: #e2e8f0; /* Lighter grey */
+  border-color: #e2e8f0;
+  color: #0d6efd; /* Vibrant blue */
+}
+
+/* Form styling */
+
+.form-control:focus {
+  border-color: #0d6efd; /* Vibrant blue */
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25); /* Vibrant blue shadow */
+}
+
+
+
+
+
+
+
+/* Fix for modal backdrop blurring and making page non-functional */
+body.modal-open {
+  overflow: hidden !important; /* Ensure no scrolling */
+  padding-right: 0px !important; /* Prevent content shifting if scrollbar disappears */
+}
+
+.modal-backdrop {
+  /* Ensure backdrop is visible but not blurring the content itself */
+  background-color: rgba(0, 0, 0, 0.5) !important; /* Standard semi-transparent black */
+  filter: none !important; /* Remove any blur filter */
+  z-index: 1040 !important; /* Ensure it's below the modal but above other content */
+}
+
+.modal {
+  z-index: 1050 !important; /* Ensure modal is above the backdrop */
+  overflow: auto !important; /* Allow modal content to scroll if needed */
+}
+
+
+/* Adjustments for the search dropdown */
+#searchDropdown {
+  background-color: #ffffff;
+}
+
+#searchDropdown .dropdown-item {
+  padding: 10px 15px;
+  color: #34495e;
+}
+
+#searchDropdown .dropdown-item:hover {
+  background-color: #f8f9fa;
+}
+
+/* Profile dropdown specific styling */
+.navbar-nav .dropdown-toggle .rounded-circle {
+  background-color: var(--primary-color) !important;
+}
+
+.navbar-nav .dropdown-menu .dropdown-header {
+  color: #334155; /* Darker text */
+}
+
+.navbar-nav .dropdown-menu .dropdown-item {
+  color: #334155; /* Darker text */
+}
+
+.navbar-nav .dropdown-menu .dropdown-item:hover {
+  background-color: #f1f5f9; /* Very light grey */
+}
+
+.navbar-nav .dropdown-menu .dropdown-item.text-danger {
+  color: #dc3545; /* Bootstrap default danger */
+}
+
+.navbar-nav .dropdown-menu .dropdown-item.text-danger:hover {
+  background-color: #f8d7da;
+}
+
+/* Adjustments for toast messages */
+.toast-messages .alert {
+  font-size: 0.95rem;
+}
+
+/* Adjustments for ticket cards */
+.ticket-card {
+  background-color: #ffffff; /* White */
+  border: 1px solid #e2e8f0; /* Light grey */
+}
+
+/* Dashboard icon square styling */
+.icon-square {
+  background-color: transparent !important;
+  border-radius: 0 !important;
+}
+
+.icon-square i {
+  color: #ffffff; /* Changed to white to match text-white class on icons */
+}
+
+
+/* Custom icon colors for dashboard cards */
+.icon-card-total-tickets { color: #0d6efd !important; } /* Blue */
+.icon-card-completed-tickets { color: #28a745 !important; } /* Green */
+.icon-card-pending-tickets { color: #ffc107 !important; } /* Yellow */
+.icon-card-high-priority-tickets { color: #dc3545 !important; } /* Red */
+
+/* Custom icon colors for client cards */
+.icon-client-total-clients { color: #0d6efd !important; } /* Blue */
+.icon-client-total-tickets { color: #17a2b8 !important; } /* Cyan */
+.icon-client-avg-tickets { color: #28a745 !important; } /* Green */
+
+/* Custom icon colors for employee cards */
+.icon-employee-total-employees { color: #0d6efd !important; } /* Blue */
+
+/* Custom icon colors for settings page icons */
+.icon-blue { color: #007bff !important; }
+.icon-green { color: #28a745 !important; }
+.icon-purple { color: #6f42c1 !important; }
+.icon-orange { color: #fd7e14 !important; } /* Professional orange */
+.icon-red { color: #dc3545 !important; }
+
+/* Styles for comment replies link */
+.comment-header .ms-3 {
+    flex-grow: 1; /* Allow it to take available space */
+    min-width: 0; /* Allow content to shrink if needed */
+}
+
+.comment-header .ms-3 a {
+    font-size: 0.85rem; /* Slightly smaller font for the link */
+    color: var(--primary-color); /* Use primary color for the link */
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 5px; /* Space between icon and text */
+}
+
+.comment-header .ms-3 a:hover {
+    color: var(--primary-dark);
+    text-decoration: underline;
+}
+
+.comment-header .ms-3 a i {
+    font-size: 0.9rem; /* Adjust icon size */
+    color: var(--primary-color); /* Ensure icon color matches link */
+}
+
+/* Styles for comment actions and replies toggle */
+.comment-actions {
+    display: flex;
+    align-items: center;
+    margin-top: 0.5rem; /* Space below comment content */
+}
+
+.comment-action {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--text-medium);
+    font-size: 0.9rem;
+    margin-right: 1rem; /* Space between actions */
+    transition: color 0.2s ease;
+}
+
+.comment-action:hover {
+    color: var(--primary-color);
+}
+
+.comment-action i {
+    margin-right: 5px;
+    font-size: 1rem;
+}
+
+.replies-toggle summary {
+    list-style: none; /* Remove default marker */
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+}
+
+.replies-toggle summary::-webkit-details-marker {
+    display: none; /* Hide default marker in Webkit browsers */
+}
+
+.replies-toggle .arrow-icon {
+    transition: transform 0.2s ease;
+    display: flex; /* Ensure flex for centering SVG */
+    align-items: center;
+    justify-content: center;
+}
+
+.replies-toggle[open] .arrow-icon {
+    transform: rotate(90deg); /* Rotate arrow when open */
+}
+
+.replies-toggle .replies {
+    margin-left: 0; /* Reset margin for nested replies container */
+}
+
+.icon-employee-total-tickets { color: #28a745 !important; } /* Green */
+.icon-employee-avg-tickets { color: #17a2b8 !important; } /* Cyan */
+.icon-employee-top-performer { color: #ffc107 !important; } /* Yellow */
+
+/* New styles for settings page layout */
+.settings-container {
+  display: flex;
+  height: calc(100vh - 70px); /* Adjust based on your navbar/header height */
+  overflow: hidden;
+  padding: 1rem;
+}
+
+#settingsList {
+  width: 240px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 70px; /* Match navbar height if sticky navbar exists */
+  height: calc(100vh - 70px);
+  overflow-y: auto;
+}
+
+.settings-content {
+  flex-grow: 1;
+  overflow-y: auto;
+  padding: 1rem;
+  height: 100%;
+}
+
+.settings-header {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+    color: white; /* Ensures text directly in header is white */
+    padding: 1.8rem 2rem;
+    border-radius: 16px 16px 0 0 !important;
+}
+
+.settings-header .settings-title {
+    color: white; /* Ensure title text is white */
+}
+
+.settings-header .settings-title i {
+    color: white; /* Ensure icon in title is white */
+}
+
+.settings-header .settings-subtitle {
+    color: rgba(255, 255, 255, 0.85); /* Slightly transparent white for subtitle */
+    font-size: 0.72em; /* Reduced by 20% from 0.9em */
+}
+
+/* Dashboard Specific Styles */
+.dashboard-card {
+  border-radius: 1rem; /* More rounded corners for dashboard cards */
+  overflow: hidden;
+  position: relative;
+  transition: all 0.3s ease;
+  background-color: #ffffff; /* White background for all cards */
+  border-left: 12px solid transparent; /* Left stroke */
+  border-right: 12px solid transparent; /* Right stroke */
+  box-shadow: var(--card-shadow); /* Keep original shadow */
+}
+
+.dashboard-card.card-completed {
+  border-left-color: var(--success-color) !important;
+  border-right-color: var(--success-color) !important;
+}
+
+.dashboard-card.card-pending {
+  border-left-color: var(--warning-color) !important;
+  border-right-color: var(--warning-color) !important;
+}
+
+.dashboard-card.card-high-priority {
+  border-left-color: var(--danger-color) !important;
+  border-right-color: var(--danger-color) !important;
+}
+
+.dashboard-card .card-body {
+  padding: 1rem; /* Reduced padding */
+  color: var(--text-dark); /* Ensure text is dark for readability */
+}
+
+.dashboard-card .card-title {
+  font-size: 1.75rem; /* Reduced font size */
+  color: var(--text-dark); /* Ensure title is dark */
+}
+
+.dashboard-card .card-text {
+  font-size: 0.9rem; /* Reduced font size */
+  color: var(--text-medium); /* Ensure text is readable */
+}
+
+.dashboard-card i {
+  font-size: 2.5rem !important; /* Highly reduced icon size */
+}
+
+.dashboard-card .card-footer {
+  background-color: var(--background-light); /* Light background for footer */
+  border-top: 1px solid var(--border-color); /* Subtle border */
+  padding: 0.5rem 1.5rem; /* Reduced padding */
+  color: var(--text-medium); /* Ensure footer text is readable */
+}
+
+.dashboard-card .card-footer .bi-arrow-right {
+  font-size: 0.8rem !important; /* Reduced arrow icon size */
+}
+
+.card-link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.card-link:hover .dashboard-card {
+  transform: translateY(-8px);
+  box-shadow: var(--card-hover-shadow);
+}
+
+
+/* Recent Activities List */
+.list-group-item {
+  border-color: var(--border-color);
+}
+
+.list-group-item:last-child {
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+
+/* Quick Actions Buttons */
+.btn-lg {
+  padding: 1rem 1.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: relative;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .content-wrapper {
+    margin-left: 0;
+  }
+
+  .main-content {
+    padding: 1rem;
+  }
+
+  .header {
+    padding: 1rem;
+  }
+
+.dashboard-card .card-body {
+    padding: 1rem; /* Further reduced for smaller screens */
+  }
+
+  .dashboard-card .card-title {
+    font-size: 1.75rem; /* Further reduced for smaller screens */
+  }
+
+  .dashboard-card .card-text {
+    font-size: 0.9rem; /* Further reduced for smaller screens */
+  }
+}
+
+/* Compose Message Button specific styles */
+.fixed-bottom.end-0.p-3 {
+    z-index: 9999; /* Ensure it's above all other content */
+    background-color: transparent; /* Ensure no background is hiding it */
+    border: none; /* Ensure no border is hiding it */
+}
+
+/* Custom styles for notifications and messages */
+.list-group-item-new {
+  background-color: #e0f7fa; /* A light cyan for new/unread items */
+  border-left: 5px solid var(--info-color); /* A prominent left border */
+}
+
+.list-group-item-read {
+  background-color: var(--background-light); /* Light background for read items */
+  color: var(--text-medium); /* Slightly muted text color */
+}
+
+.list-group-item-read .text-muted {
+  color: var(--text-light) !important; /* Even lighter timestamp */
+}
+
+/* Modern Header Styles */
+.navbar {
+  border-bottom: none; /* Remove default border */
+  box-shadow: var(--card-shadow); /* Subtle shadow */
+}
+
+.navbar .form-control {
+  background-color: rgba(255, 255, 255, 0.8);
+  transition: all 0.3s ease;
+}
+
+.navbar .form-control:focus {
+  background-color: #ffffff;
+  box-shadow: 0 0 0 0.25rem rgba(74, 144, 226, 0.1);
+}
+
+.navbar-nav .nav-link.hover-effect {
+  transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.navbar-nav .nav-link.hover-effect:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+  transform: translateY(-2px);
+}
+
+.navbar-nav .dropdown-menu {
+  border: none;
+  box-shadow: var(--card-hover-shadow);
+  backdrop-filter: blur(10px);
+  background-color: rgba(255, 255, 255, 0.85);
+}
+
+.navbar-nav .dropdown-menu .dropdown-item {
+  transition: background-color 0.2s ease;
+}
+
+.navbar-nav .dropdown-menu .dropdown-item:hover {
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+.navbar-nav .dropdown-menu .dropdown-header {
+  color: var(--text-dark);
+  font-weight: 600;
+}
+
+.navbar-nav .dropdown-toggle .rounded-circle {
+  background-color: var(--primary-color) !important;
+}
+
+/* Mobile responsiveness for header */
+@media (max-width: 991.98px) {
+  .navbar .container-fluid {
+    flex-wrap: wrap;
+  }
+  .navbar .d-flex.me-auto {
+    width: 100%;
+    margin-bottom: 0.5rem;
+  }
+  .navbar-nav.ms-auto {
+    width: 100%;
+    justify-content: space-around;
+  }
+  .navbar-nav .nav-item {
+    margin-right: 0 !important;
+  }
+  .navbar-nav .nav-link {
+    padding: 0.5rem;
+  }
+.navbar-nav .dropdown-toggle .d-lg-inline {
+  display: none !important;
+}
+
+/* Autocomplete Suggestions Styles */
+.autocomplete-suggestions {
+  position: absolute;
+  border: 1px solid var(--border-color);
+  background-color: #fff;
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 1051; /* Ensure it's above modals and other elements */
+  width: 100%; /* Make it take the full width of its relative parent */
+  box-shadow: var(--card-hover-shadow); /* Use a more prominent shadow */
+  border-radius: 0.5rem;
+  margin-top: 0.25rem;
+  display: none; /* Hidden by default */
+  top: 100%; /* Position it directly below the input */
+  left: 0;
+  padding: 0.5rem 0; /* Add some vertical padding to the container */
+}
+
+.autocomplete-item {
+  padding: 0.75rem 1rem; /* Increase padding for better clickability */
+  cursor: pointer;
+  font-size: 0.95rem; /* Slightly larger font */
+  color: var(--text-dark);
+  transition: background-color 0.2s ease;
+}
+
+.autocomplete-item:hover {
+  background-color: var(--background-medium);
+}
+
+/* Search Input Wrapper for Autocomplete */
+.search-input-wrapper {
+  display: inline-block; /* Treat as inline-block to respect flex container but allow absolute positioning inside */
+  vertical-align: top; /* Align with other inline elements in flex */
+  position: relative; /* Ensure absolute positioning of suggestions is relative to this */
+  flex-grow: 1; /* Allow it to grow within the flex container */
+  margin-right: 0.5rem; /* Add back a small margin to separate from search button */
+}
+
+.search-input-wrapper .form-control {
+  width: 100%; /* Ensure input takes full width of its wrapper */
+}
+}
+
+/* Keyframe animation for blinking effect (matching admin portal) */
+@keyframes blink-highlight {
+  0%, 100% { background-color: transparent; } /* Default background or white */
+  70% { background-color: #d1ecf1; } /* Highlight color (light blue) */
+}
+
+/* Class to apply the highlight effect to a row (matching admin portal) */
+.highlight-row td {
+  /* Apply background to table cells to ensure full row highlight */
+  animation: blink-highlight 0.5s ease-in-out 5; /* 0.5s duration, 5 iterations for 2.5 seconds total */
+}
+
+/* Custom styles for status badges */
+.status-badge {
+  display: inline-block;
+  padding: 0.25em 0.6em;
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: 0.375rem;
+  color: white; /* Default text color for badges */
+}
+
+.badge-active {
+  background-color: var(--success-color);
+}
+
+.badge-disabled {
+  background-color: var(--danger-color);
+}
+/* Comment Section Styles from admin.css */
+.comments-section {
+    background: var(--card-bg);
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: var(--card-shadow);
+}
+
+.comments-toggle {
+    cursor: pointer;
+    padding: 10px 0;
+    display: flex;
+    align-items: center;
+    font-size: 1.1rem;
+    transition: all 0.3s;
+}
+
+.comments-toggle:hover {
+    color: var(--primary-dark);
+}
+
+.arrow {
+    transition: transform 0.3s;
+}
+
+.comments-toggle[aria-expanded="true"] .arrow {
+    transform: rotate(90deg);
+}
+
+.comment {
+    position: relative;
+    padding: 20px;
+    border-radius: 8px;
+    background: var(--card-bg);
+    margin-bottom: 15px;
+    border: 1px solid var(--border-color);
+    transition: all 0.3s;
+}
+
+.comment:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border-color: #d0d7e0;
+}
+
+.reply {
+    margin-left: 40px;
+    border-left: 3px solid var(--border-color); /* Using existing border-color variable */
+    padding-left: 15px;
+}
+
+.user-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 14px;
+    color: white;
+    flex-shrink: 0;
+}
+
+.avatar-wavy-teal {
+    background-color: #00796b; /* A teal color similar to the image */
+    border-radius: 50%; /* Circular shape */
+    width: 30px; /* Reduced by a quarter */
+    height: 30px; /* Reduced by a quarter */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 13.5px; /* Reduced by a quarter */
+    color: white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); /* Subtle shadow for depth */
+}
+
+.comment-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.comment-user {
+    font-weight: 600;
+    margin-right: 8px;
+}
+
+.comment-meta {
+    font-size: 0.85rem;
+    color: var(--text-medium);
+}
+
+.comment-badge {
+    font-size: 0.75rem;
+    padding: 3px 8px;
+    border-radius: 12px;
+    margin-left: 8px;
+}
+
+.badge-public {
+    background-color: rgba(13, 110, 253, 0.1);
+    color: var(--primary-color);
+}
+
+.badge-private {
+    background-color: rgba(108, 117, 125, 0.1);
+    color: var(--secondary-color);
+}
+
+.comment-content {
+    line-height: 1.6;
+    color: var(--text-dark);
+    margin-bottom: 15px;
+}
+
+.comment-actions {
+    display: flex;
+    gap: 15px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+}
+
+.comment-action {
+    display: flex;
+    align-items: center;
+    color: var(--text-medium);
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+
+.comment-action:hover {
+    color: var(--primary-color);
+}
+
+.comment-action i {
+    margin-right: 5px;
+    font-size: 1rem;
+}
+
+.add-comment-form {
+    background: var(--background-light);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 25px;
+}
+
+.visibility-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+}
+
+.character-count {
+    font-size: 0.85rem;
+    color: var(--text-medium);
+    text-align: right;
+}
+
+.mention-results {
+    position: absolute; /* Ensure absolute positioning */
+    max-height: 200px;
+    overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border-radius: 6px;
+    background-color: var(--card-bg); /* Ensure it has a background */
+    z-index: 1052; /* Higher than modals and other elements */
+}
+
+.list-group-item {
+    cursor: pointer;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    padding: 10px 15px;
+}
+
+.list-group-item:last-child {
+    border-bottom: none;
+}
+
+.list-group-item:hover {
+    background-color: var(--background-medium);
+}
+
+.replies-toggle {
+    font-size: 0.85rem;
+    color: var(--primary-color);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    margin-top: 5px;
+}
+
+.replies-toggle i {
+    margin-right: 5px;
+    transition: transform 0.3s;
+}
+
+.replies-toggle[aria-expanded="true"] i {
+    transform: rotate(90deg);
+}
+
+.reply-form {
+    margin-top: 15px;
+    padding: 15px;
+    background: var(--background-light);
+    border-radius: 8px;
+    border: 1px dashed var(--border-color);
+}
+
+@media (max-width: 768px) {
+    .reply {
+        margin-left: 20px;
+    }
+    
+    .replies-container {
+        margin-left: 10px;
+        padding-left: 15px;
+    }
+    
+    .comment-actions {
+        gap: 10px;
+    }
+}
+
+.response-username {
+    color: var(--primary-color); /* Use the primary color for the username */
+    font-weight: 600; /* Make it bold for emphasis */
+}
+
+/* New style for pinned comments */
+.pinned-comment-border {
+    border: 2px solid #8B4513 !important; /* Brown color */
+    box-shadow: 0 4px 15px rgba(139, 69, 19, 0.2); /* Subtle brown shadow */
+}
+
+/* Styles for ticket detail cards (description, solution, issue) */
+.ticket-detail-card {
+    background: var(--card-bg);
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: var(--card-shadow);
+    margin-bottom: 20px;
+    border: 1px solid var(--border-color);
+}
+
+.ticket-detail-card h6 {
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.ticket-detail-card p {
+    margin-bottom: 0;
+    line-height: 1.6;
+}
+
+/* Style for readonly textareas to look like plain text */
+textarea[readonly].form-control {
+    background-color: transparent; /* No background */
+    border: none; /* No border */
+    box-shadow: none; /* No shadow */
+    resize: none; /* Prevent resizing */
+    padding: 0; /* Remove padding */
+    color: var(--text-dark); /* Inherit text color */
+    font-size: 1rem; /* Match paragraph font size */
+    line-height: 1.6; /* Match paragraph line height */
+    height: auto; /* Adjust height to content */
+    min-height: 50px; /* Minimum height for readability */
+    overflow: hidden; /* Prevent scrolling */
+}

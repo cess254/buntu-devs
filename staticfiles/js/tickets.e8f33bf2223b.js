@@ -1,0 +1,610 @@
+
+
+// Helper function to show a Bootstrap toast
+function showToast(message, type = 'success') {
+  const toastContainer = document.getElementById('toast-container-fixed');
+  if (toastContainer) {
+    const toastHtml = `
+      <div class="toast align-items-center text-white bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+          <div class="toast-body">
+            ${message}
+          </div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+      </div>
+    `;
+    const toastWrapper = document.createElement('div');
+    toastWrapper.innerHTML = toastHtml;
+    const toastElement = toastWrapper.firstElementChild; // Get the actual toast div
+    toastContainer.appendChild(toastElement);
+    const toast = new bootstrap.Toast(toastElement, { autohide: true, delay: 5000 });
+    toast.show();
+  } else {
+    console.error('Toast container #toast-container-fixed not found!');
+  }
+}
+
+// Handle View and Reassign buttons
+document.addEventListener('DOMContentLoaded', function () {
+  // The view-ticket modal functionality is removed as per the new requirement to open as a page.
+  // The anchor tag in tickets.html now directly links to the view_ticket URL.
+
+  // Reassign Ticket (uses the same modal as Edit)
+  document.querySelectorAll('.reassign-ticket').forEach(link => {
+    link.addEventListener('click', function (event) {
+      // Populate the new reassign modal
+      const button = event.currentTarget;
+      document.getElementById('reassign-ticket-id').value = button.getAttribute('data-id');
+      document.getElementById('reassign-modal-ticket-title').textContent = `#${button.getAttribute('data-id')} - ${button.getAttribute('data-title')}`;
+      document.getElementById('reassign-current-technician-id').value = button.getAttribute('data-technician');
+      document.getElementById('reassign-current-technician-name').textContent = button.getAttribute('data-technician-name') || 'Unassigned';
+      
+      // Pre-select the current technician in the new technician dropdown
+      const newTechnicianSelect = document.getElementById('new-technician-select');
+      newTechnicianSelect.value = button.getAttribute('data-technician');
+
+      // Clear any previous error messages
+      document.getElementById('reassign-error-message').classList.add('d-none');
+      document.getElementById('reassign-error-message').textContent = '';
+
+      const reassignModalElement = document.getElementById('reassignTicketModal');
+      if (reassignModalElement) {
+        const reassignModal = new bootstrap.Modal(reassignModalElement);
+        console.log('Reassign modal object created:', reassignModal);
+        reassignModal.show();
+      } else {
+        console.error('ReassignTicketModal element not found!');
+      }
+    });
+  });
+
+  // Handle Reassign Ticket form submission
+  const reassignForm = document.getElementById('reassign-ticket-form');
+  if (reassignForm) {
+    reassignForm.addEventListener('submit', function(event) {
+      event.preventDefault(); // Prevent default form submission
+
+      const ticketId = document.getElementById('reassign-ticket-id').value;
+      const newTechnicianId = document.getElementById('new-technician-select').value;
+      const currentTechnicianId = document.getElementById('reassign-current-technician-id').value;
+      const ticketTitle = document.getElementById('reassign-modal-ticket-title').textContent;
+      const newTechnicianName = document.getElementById('new-technician-select').selectedOptions[0].text;
+      const currentTechnicianName = document.getElementById('reassign-current-technician-name').textContent;
+      const errorMessageDiv = document.getElementById('reassign-error-message');
+
+      if (newTechnicianId === currentTechnicianId) {
+        errorMessageDiv.textContent = 'Please select a different technician to reassign the ticket.';
+        errorMessageDiv.classList.remove('d-none');
+        return;
+      }
+
+      fetch(reassignForm.action, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ticket_id: ticketId,
+          new_technician_id: newTechnicianId
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Store data to be used after modal closes
+          window.reassignedTicketId = ticketId;
+          window.reassignedCurrentTechnicianName = currentTechnicianName; // Store current technician name
+          window.reassignedNewTechnicianName = newTechnicianName;
+          window.reassignedNewTechnicianId = newTechnicianId;
+          window.reassignSuccess = true; // Flag for success
+
+          // Close modal
+          bootstrap.Modal.getInstance(document.getElementById('reassignTicketModal')).hide();
+
+        } else {
+          // Keep modal open and display error message
+          errorMessageDiv.textContent = data.message || 'Unable to reassign ticket. Please try again.';
+          errorMessageDiv.classList.remove('d-none');
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        errorMessageDiv.textContent = 'An unexpected error occurred. Please try again.';
+        errorMessageDiv.classList.remove('d-none');
+      });
+    });
+  }
+
+});
+
+
+// Handle assign ticket button click
+const assignButtons = document.querySelectorAll(".assign-ticket-btn");
+assignButtons.forEach(btn => {
+  btn.addEventListener("click", function () {
+    const ticketId = this.getAttribute("data-id");
+    const ticketTitle = this.getAttribute("data-title");
+    document.getElementById("assignTicketId").value = ticketId;
+    document.getElementById("assignModalTicketTitle").textContent = ticketTitle;
+  });
+});
+
+// Handle the reassignTicketModal hidden event to show the toast
+const reassignTicketModalElement = document.getElementById('reassignTicketModal');
+if (reassignTicketModalElement) {
+  reassignTicketModalElement.addEventListener('hidden.bs.modal', function () {
+    // Remove any lingering backdrops
+    const backdrops = document.querySelectorAll('.modal-backdrop');
+    backdrops.forEach(backdrop => backdrop.remove());
+
+    if (window.reassignSuccess) {
+      // Construct the specific success message
+      const successMessage = `Ticket #${window.reassignedTicketId} has been reassigned from ${window.reassignedCurrentTechnicianName} to ${window.reassignedNewTechnicianName}.`;
+
+      // Optionally update the ticket row inline
+      const ticketId = window.reassignedTicketId;
+      const ticketLink = document.querySelector(`a.view-ticket[data-id="${ticketId}"]`);
+      let ticketRow = null;
+      if (ticketLink) {
+        ticketRow = ticketLink.closest('tr.clickable-row');
+      }
+
+      if (ticketRow) {
+        // Find the cell containing the technician's name. Assuming it's the 6th column (index 5)
+        // based on the tickets.html structure: Checkbox, ID, Title, Status, Priority, Technician, Assigned To, Client, Created At, Deadline, Actions
+        const technicianCell = ticketRow.querySelector('td:nth-child(6)'); 
+        if (technicianCell) {
+          technicianCell.textContent = window.reassignedNewTechnicianName;
+        }
+
+        // Update data-technician and data-technician-name on the reassign button for future reassignments
+        // The reassign button is in the 7th column ("Assigned To") of the same row
+        const reassignButton = ticketRow.querySelector('.reassign-ticket');
+        if (reassignButton) {
+          reassignButton.setAttribute('data-technician', window.reassignedNewTechnicianId);
+          reassignButton.setAttribute('data-technician-name', window.reassignedNewTechnicianName);
+        }
+      }
+
+      showToast(successMessage, 'success');
+      // Clear the stored data and flag
+      delete window.reassignSuccess;
+      delete window.reassignedTicketId;
+      delete window.reassignedCurrentTechnicianName;
+      delete window.reassignedNewTechnicianName;
+      delete window.reassignedNewTechnicianId;
+    }
+  });
+}
+
+// Ensure other modal backdrops are removed when modals are hidden
+document.querySelectorAll('.modal:not(#reassignTicketModal)').forEach(modalElement => {
+  modalElement.addEventListener('hidden.bs.modal', function () {
+    const backdrops = document.querySelectorAll('.modal-backdrop');
+    backdrops.forEach(backdrop => backdrop.remove());
+  });
+});
+
+// Select All Checkbox functionality
+document.addEventListener('DOMContentLoaded', function() {
+  const selectAllCheckbox = document.getElementById('select-all-tickets');
+  const ticketCheckboxes = document.querySelectorAll('.ticket-checkbox');
+  const bulkActionGoButton = document.getElementById('bulk-action-go');
+  const selectedTicketsCountSpan = document.getElementById('selected-tickets-count');
+  const bulkActionSelect = document.getElementById('bulk-action-select');
+  const bulkActionForm = document.getElementById('bulk-action-form');
+
+  function updateSelectedCount() {
+    const checkedCount = document.querySelectorAll('.ticket-checkbox:checked').length;
+    selectedTicketsCountSpan.textContent = `${checkedCount} of ${totalTicketsCountFromDjango} selected`;
+    bulkActionGoButton.disabled = checkedCount === 0;
+    // No need to reset dropdown value here, as it's now pre-selected in HTML
+  }
+
+  // Function to set the "Go" button's behavior based on selected action
+  function setGoButtonBehavior() {
+    const selectedAction = bulkActionSelect.value;
+    if (selectedAction === 'assign') {
+      bulkActionForm.action = "{% url 'adminportal:bulk_assign_tickets' %}";
+      bulkActionGoButton.removeAttribute('data-bs-toggle'); // Prevent automatic modal opening
+      bulkActionGoButton.removeAttribute('data-bs-target'); // Prevent automatic modal opening
+      bulkActionGoButton.type = 'button'; // Ensure it's a button
+    } else if (selectedAction === 'delete') {
+      bulkActionForm.action = "{% url 'adminportal:bulk_delete_tickets' %}";
+      bulkActionGoButton.removeAttribute('data-bs-toggle');
+      bulkActionGoButton.removeAttribute('data-bs-target');
+      bulkActionGoButton.type = 'button'; // Change to button for delete as well
+    } else if (selectedAction === 'reassign_selected') {
+      bulkActionForm.action = "{% url 'adminportal:bulk_reassign_tickets' %}";
+      bulkActionGoButton.setAttribute('data-bs-toggle', 'modal');
+      bulkActionGoButton.setAttribute('data-bs-target', '#bulkReassignTicketsModal');
+      bulkActionGoButton.type = 'button'; // Change to button to prevent immediate form submission
+    }
+  }
+
+  if (selectAllCheckbox) {
+    selectAllCheckbox.addEventListener('change', function() {
+      ticketCheckboxes.forEach(checkbox => {
+        checkbox.checked = this.checked;
+      });
+      updateSelectedCount();
+    });
+  }
+
+  ticketCheckboxes.forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+      if (!this.checked) {
+        selectAllCheckbox.checked = false;
+      } else {
+        const allChecked = Array.from(ticketCheckboxes).every(cb => cb.checked);
+        selectAllCheckbox.checked = allChecked;
+      }
+      updateSelectedCount();
+    });
+  });
+
+  // Handle bulk action dropdown change
+  if (bulkActionSelect) {
+    bulkActionSelect.addEventListener('change', setGoButtonBehavior);
+  }
+
+  // Handle "Go" button click for bulk actions
+  if (bulkActionGoButton) {
+    bulkActionGoButton.addEventListener('click', function(event) {
+      const selectedAction = bulkActionSelect.value;
+      const selectedTicketIds = Array.from(document.querySelectorAll('.ticket-checkbox:checked')).map(cb => cb.value);
+
+      if (selectedTicketIds.length === 0) {
+        event.preventDefault(); // Prevent submission if no tickets are selected
+        window.location.href = `/tickets?message=no_tickets_selected&action=${selectedAction}`;
+        return;
+      }
+
+      if (selectedAction === 'assign' || selectedAction === 'reassign_selected') {
+        event.preventDefault(); // Prevent form submission for assign/reassign to allow validation
+
+        fetch(validateBulkActionUrl, {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            ticket_ids: selectedTicketIds,
+            action: selectedAction
+          })
+        })
+        .then(response => response.json())
+        .then(data => {
+          console.log('Response from validate_bulk_action:', data); // Debug log
+          if (data.success) {
+            const eligibleTicketIds = data.eligible_ticket_ids;
+            console.log('Eligible Ticket IDs:', eligibleTicketIds); // Debug log
+
+            if (selectedAction === 'assign') {
+              if (eligibleTicketIds && eligibleTicketIds.length > 0) {
+                document.getElementById('bulkAssignTicketIds').value = JSON.stringify(eligibleTicketIds);
+                document.getElementById('bulkAssignCount').textContent = eligibleTicketIds.length;
+                const bulkAssignModal = new bootstrap.Modal(document.getElementById('bulkAssignTicketsModal'));
+                bulkAssignModal.show();
+
+                // Show an info toast if some tickets were filtered out
+                if (data.message && eligibleTicketIds.length < selectedTicketIds.length) {
+                showToast(data.message, 'info');
+              }
+            } else {
+              // If no eligible tickets after validation, show a danger toast and do not open the modal
+              showToast(data.message || 'No eligible tickets found for assignment. They might already be assigned.', 'danger');
+              // Reset the bulk action select dropdown to its default placeholder
+              const bulkActionSelect = document.getElementById('bulk-action-select');
+              if (bulkActionSelect) {
+                bulkActionSelect.selectedIndex = 0;
+                bulkActionSelect.dispatchEvent(new Event('change')); // Trigger change to update Go button state
+              }
+            }
+            } else if (selectedAction === 'reassign_selected') {
+              if (eligibleTicketIds && eligibleTicketIds.length > 0) {
+                document.getElementById('bulkReassignTicketIds').value = JSON.stringify(eligibleTicketIds);
+                document.getElementById('bulkReassignCount').textContent = eligibleTicketIds.length;
+                const bulkReassignModal = new bootstrap.Modal(document.getElementById('bulkReassignTicketsModal'));
+                bulkReassignModal.show();
+                // Show a toast message if some tickets were filtered out
+                if (data.message && eligibleTicketIds.length < selectedTicketIds.length) {
+                  showToast(data.message, 'info');
+                }
+              } else {
+                showToast(data.message || 'No eligible tickets found for re-assignment.', 'danger');
+              }
+            }
+          } else {
+            showToast(data.message, 'danger');
+          }
+        })
+        .catch(error => {
+          console.error('Error during bulk action validation:', error);
+          showToast('An unexpected error occurred during validation. Please try again.', 'danger');
+        });
+      } else if (selectedAction === 'delete') {
+        event.preventDefault(); // Prevent default form submission for delete to show modal
+        document.getElementById('bulkDeleteTicketIds').value = JSON.stringify(selectedTicketIds); // Populate hidden input
+        document.getElementById('delete-count').textContent = selectedTicketIds.length;
+        const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmationModal'));
+        deleteModal.show();
+      } else {
+        // This block should ideally not be hit if 'assign' is always selected by default
+        event.preventDefault(); // Prevent submission if no action is selected
+        showToast('Please select a valid action.', 'danger');
+      }
+    });
+  }
+
+  // Handle confirmation for deleting tickets
+  const confirmDeleteTicketsBtn = document.getElementById('confirm-delete-tickets');
+  if (confirmDeleteTicketsBtn) {
+    confirmDeleteTicketsBtn.addEventListener('click', function() {
+      const selectedTicketIds = JSON.parse(document.getElementById('bulkDeleteTicketIds').value);
+      const deleteUrl = document.getElementById('bulk-action-form').getAttribute('data-delete-url');
+      const deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmationModal'));
+
+      fetch(deleteUrl, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ ticket_ids: selectedTicketIds })
+      })
+      .then(response => {
+        if (!response.ok) {
+          return response.json().then(errorData => {
+            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+          }).catch(() => {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          });
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data.success) {
+          // Close the modal
+          if (deleteModal) {
+            deleteModal.hide();
+          }
+          // Store success message in sessionStorage before reloading
+          sessionStorage.setItem('bulkDeleteSuccessMessage', data.message);
+          // Reset the bulk action select dropdown to its default placeholder
+          const bulkActionSelect = document.getElementById('bulk-action-select');
+          if (bulkActionSelect) {
+            bulkActionSelect.selectedIndex = 0;
+            bulkActionSelect.dispatchEvent(new Event('change')); // Trigger change to update Go button state
+          }
+          location.reload(); // Reload the page to reflect the deletion
+        } else {
+          // This block should ideally not be reached if response.ok is checked,
+          // unless the backend explicitly sends success: false with a 200 OK.
+          if (deleteModal) {
+            deleteModal.hide();
+          }
+          showToast(data.message || 'An error occurred during deletion.', 'danger');
+          console.error('Bulk delete failed:', data.message);
+        }
+      })
+      .catch(error => {
+        // Close the modal and show a generic error
+        if (deleteModal) {
+          deleteModal.hide();
+        }
+        showToast(error.message || 'An unexpected error occurred. Please try again.', 'danger');
+        console.error('Error during bulk delete fetch:', error);
+      });
+    });
+  }
+
+  // Handle Bulk Assign Tickets form submission
+  const bulkAssignTicketsForm = document.getElementById('bulkAssignTicketsForm');
+  if (bulkAssignTicketsForm) {
+    bulkAssignTicketsForm.addEventListener('submit', function(event) {
+      event.preventDefault(); // Prevent default form submission
+
+      const ticketIds = JSON.parse(document.getElementById('bulkAssignTicketIds').value);
+      const employeeId = document.getElementById('bulkEmployeeSelect').value;
+      const employeeName = document.getElementById('bulkEmployeeSelect').selectedOptions[0].text;
+      const errorMessageDiv = document.getElementById('bulk-assign-error-message');
+
+      if (!employeeId) {
+        errorMessageDiv.textContent = 'Please select an employee to assign the tickets to.';
+        errorMessageDiv.classList.remove('d-none');
+        return;
+      }
+
+      fetch(bulkAssignTicketsForm.action, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ticket_ids: ticketIds,
+          employee_id: employeeId
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Store data to be used after modal closes
+          window.bulkAssignSuccess = true;
+          window.bulkAssignedCount = ticketIds.length;
+          window.bulkAssignedEmployeeName = employeeName;
+
+          // Close modal
+          bootstrap.Modal.getInstance(document.getElementById('bulkAssignTicketsModal')).hide();
+
+          // Optionally, refresh the page or update table rows
+          location.reload(); // Simple refresh for now
+        } else {
+          errorMessageDiv.textContent = data.message || 'Unable to bulk assign tickets. Please try again.';
+          errorMessageDiv.classList.remove('d-none');
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        errorMessageDiv.textContent = 'An unexpected error occurred. Please try again.';
+        errorMessageDiv.classList.remove('d-none');
+      });
+    });
+  }
+
+  // Handle Bulk Reassign Tickets form submission
+  const bulkReassignTicketsForm = document.getElementById('bulkReassignTicketsForm');
+  if (bulkReassignTicketsForm) {
+    bulkReassignTicketsForm.addEventListener('submit', function(event) {
+      event.preventDefault(); // Prevent default form submission
+
+      const ticketIds = JSON.parse(document.getElementById('bulkReassignTicketIds').value);
+      const employeeId = document.getElementById('bulkReassignEmployeeSelect').value;
+      const employeeName = document.getElementById('bulkReassignEmployeeSelect').selectedOptions[0].text;
+      const errorMessageDiv = document.getElementById('bulk-reassign-error-message');
+
+      if (!employeeId) {
+        errorMessageDiv.textContent = 'Please select an employee to reassign the tickets to.';
+        errorMessageDiv.classList.remove('d-none');
+        return;
+      }
+
+      fetch(bulkReassignTicketsForm.action, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ticket_ids: ticketIds,
+          employee_id: employeeId
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Store data to be used after modal closes
+          window.bulkReassignSuccess = true;
+          window.bulkReassignedCount = ticketIds.length;
+          window.bulkReassignedEmployeeName = employeeName;
+
+          // Close modal
+          bootstrap.Modal.getInstance(document.getElementById('bulkReassignTicketsModal')).hide();
+
+          // Optionally, refresh the page or update table rows
+          location.reload(); // Simple refresh for now
+        } else {
+          errorMessageDiv.textContent = data.message || 'Unable to bulk reassign tickets. Please try again.';
+          errorMessageDiv.classList.remove('d-none');
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        errorMessageDiv.textContent = 'An unexpected error occurred. Please try again.';
+        errorMessageDiv.classList.remove('d-none');
+      });
+    });
+  }
+
+  // Handle the bulkAssignTicketsModal hidden event to show the toast
+  const bulkAssignTicketsModalElement = document.getElementById('bulkAssignTicketsModal');
+  if (bulkAssignTicketsModalElement) {
+    bulkAssignTicketsModalElement.addEventListener('hidden.bs.modal', function () {
+      const backdrops = document.querySelectorAll('.modal-backdrop');
+      backdrops.forEach(backdrop => backdrop.remove());
+
+      if (window.bulkAssignSuccess) {
+        const successMessage = `${window.bulkAssignedCount} tickets have been successfully assigned to ${window.bulkAssignedEmployeeName}.`;
+        showToast(successMessage, 'success');
+        delete window.bulkAssignSuccess;
+        delete window.bulkAssignedCount;
+        delete window.bulkAssignedEmployeeName;
+      }
+      // Reset the bulk action select dropdown to its default placeholder
+      const bulkActionSelect = document.getElementById('bulk-action-select');
+      if (bulkActionSelect) {
+        bulkActionSelect.selectedIndex = 0;
+        bulkActionSelect.dispatchEvent(new Event('change')); // Trigger change to update Go button state
+      }
+    });
+  }
+
+  // Handle the bulkReassignTicketsModal hidden event to show the toast
+  const bulkReassignTicketsModalElement = document.getElementById('bulkReassignTicketsModal');
+  if (bulkReassignTicketsModalElement) {
+    bulkReassignTicketsModalElement.addEventListener('hidden.bs.modal', function () {
+      const backdrops = document.querySelectorAll('.modal-backdrop');
+      backdrops.forEach(backdrop => backdrop.remove());
+
+      if (window.bulkReassignSuccess) {
+        const successMessage = `${window.bulkReassignedCount} tickets have been successfully reassigned to ${window.bulkReassignedEmployeeName}.`;
+        showToast(successMessage, 'success');
+        delete window.bulkReassignSuccess;
+        delete window.bulkReassignedCount;
+        delete window.bulkReassignedEmployeeName;
+      }
+      // Reset the bulk action select dropdown to its default placeholder
+      const bulkActionSelect = document.getElementById('bulk-action-select');
+      if (bulkActionSelect) {
+        bulkActionSelect.selectedIndex = 0;
+        bulkActionSelect.dispatchEvent(new Event('change')); // Trigger change to update Go button state
+      }
+    });
+  }
+
+  // Initial setup on page load
+  setGoButtonBehavior(); // Set initial state of the Go button
+  updateSelectedCount(); // Update selected count and disable/enable Go button
+  
+  // Explicitly trigger change event to ensure button behavior is set for default selected option
+  if (bulkActionSelect) {
+    bulkActionSelect.dispatchEvent(new Event('change'));
+  }
+
+  // Handle entries per page change
+  const entriesPerPageSelect = document.getElementById('entries-per-page');
+  if (entriesPerPageSelect) {
+    entriesPerPageSelect.addEventListener('change', function() {
+      const selectedValue = this.value;
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('per_page', selectedValue);
+      currentUrl.searchParams.set('page', 1); // Reset to first page when changing entries per page
+      window.location.href = currentUrl.toString();
+    });
+  }
+
+  // Check for bulk delete success message in sessionStorage after page load
+  const bulkDeleteSuccessMessage = sessionStorage.getItem('bulkDeleteSuccessMessage');
+  if (bulkDeleteSuccessMessage) {
+    sessionStorage.removeItem('bulkDeleteSuccessMessage'); // Clear the message immediately
+
+    showToast(bulkDeleteSuccessMessage, 'success');
+  }
+
+  // Comment box visibility toggle
+  const addCommentButton = document.getElementById('addCommentButton');
+  const commentBoxContainer = document.getElementById('commentBoxContainer');
+  const cancelCommentButton = document.getElementById('cancelCommentButton');
+
+  console.log('addCommentButton:', addCommentButton);
+  console.log('commentBoxContainer:', commentBoxContainer);
+  console.log('cancelCommentButton:', cancelCommentButton);
+
+  if (addCommentButton && commentBoxContainer && cancelCommentButton) {
+    addCommentButton.addEventListener('click', function() {
+      console.log('Add comment button clicked');
+      addCommentButton.style.display = 'none';
+      commentBoxContainer.style.display = 'block';
+    });
+
+    cancelCommentButton.addEventListener('click', function() {
+      console.log('Cancel button clicked');
+      commentBoxContainer.style.display = 'none';
+      addCommentButton.style.display = 'block';
+    });
+  }
+});
