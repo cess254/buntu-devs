@@ -14,7 +14,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 load_dotenv()
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -68,10 +68,10 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'allauth.account.middleware.AccountMiddleware',
-    'core.middleware.SessionTimeoutMiddleware', # Custom session timeout middleware
-    'core.middleware.SystemSettingsMiddleware', # Custom system settings middleware (includes timezone and date format)
+    'core.middleware.SessionTimeoutMiddleware', 
+    'core.middleware.SystemSettingsMiddleware', 
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'core.middleware.MaintenanceModeMiddleware', # Custom maintenance mode middleware
+    'core.middleware.MaintenanceModeMiddleware', 
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -84,11 +84,11 @@ TEMPLATES = [
         'OPTIONS': {
           'context_processors': [
     'django.template.context_processors.debug',
-    'django.template.context_processors.request',  # required by allauth
+    'django.template.context_processors.request', 
     'django.template.context_processors.static',
     'django.contrib.auth.context_processors.auth',
     'django.contrib.messages.context_processors.messages',
-    'core.context_processors.header_data',  # your custom processor
+    'core.context_processors.header_data',  
 ],
 
         },
@@ -97,30 +97,30 @@ TEMPLATES = [
 
 # Allauth settings
 AUTHENTICATION_BACKENDS = [
-    'django.contrib.auth.backends.ModelBackend', # Django's default
-    'allauth.account.auth_backends.AuthenticationBackend', # Allauth specific
+    'django.contrib.auth.backends.ModelBackend', 
+    'allauth.account.auth_backends.AuthenticationBackend',
 ]
 
-LOGIN_REDIRECT_URL = '/' # Redirect to home after login
-ACCOUNT_LOGOUT_REDIRECT_URL = '/login/' # Redirect to login after logout
+LOGIN_REDIRECT_URL = '/' 
+ACCOUNT_LOGOUT_REDIRECT_URL = '/login/' 
 
-ACCOUNT_LOGIN_METHOD = {'email'}  # Replaces ACCOUNT_AUTHENTICATION_METHOD
+ACCOUNT_LOGIN_METHOD = {'email'}  
 
 ACCOUNT_SIGNUP_FIELDS = [
-    'email*',        # required email field
-    'password1*',    # required password field
-    'password2*',    # required confirm-password field
+    'email*',        
+    'password1*',   
+    'password2*',   
 ]
 
 ACCOUNT_SESSION_REMEMBER = True
 ACCOUNT_UNIQUE_EMAIL = True
 
 # Custom User Model Integration for Allauth
-ACCOUNT_USER_MODEL_USERNAME_FIELD = 'username' # Your custom User model's username field
-ACCOUNT_USER_MODEL_EMAIL_FIELD = 'email' # Your custom User model's email field
+ACCOUNT_USER_MODEL_USERNAME_FIELD = 'username' 
+ACCOUNT_USER_MODEL_EMAIL_FIELD = 'email'
 
 # Social Account Providers
-SOCIALACCOUNT_LOGIN_ON_GET = True # This will skip the confirmation page
+SOCIALACCOUNT_LOGIN_ON_GET = True 
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
         'SCOPE': [
@@ -242,17 +242,16 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
 
 # Session settings for timeout
-SESSION_EXPIRE_AT_BROWSER_CLOSE = False # Session will not expire when browser closes
-SESSION_COOKIE_AGE = 1200 # Default to 20 minutes (20 * 60 seconds)
-SESSION_SAVE_EVERY_REQUEST = True # Save session on every request to update expiry
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False 
+SESSION_COOKIE_AGE = 1200
+SESSION_SAVE_EVERY_REQUEST = True 
 
 # Email settings
-# Email settings
-EMAIL_BACKEND = 'core.email_backends.DynamicEmailBackend' # Use the custom dynamic email backend
+EMAIL_BACKEND = 'core.email_backends.DynamicEmailBackend' 
 
-# Fallback/default settings for the DynamicEmailBackend if SystemSetting is not available
+
 # These will be overridden by SystemSetting values if they exist
-EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.your-email-provider.com')
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() == 'true'
 EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', 'False').lower() == 'true'
