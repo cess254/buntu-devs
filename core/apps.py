@@ -1,21 +1,17 @@
 from django.apps import AppConfig
-
+from django.contrib.auth import get_user_model
 
 class CoreConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'core'
 
     def ready(self):
-        import core.signals
+        import core.signals 
 
-
-from django.contrib.auth import get_user_model
-from django.conf import settings
-
-class YourAppConfig(AppConfig):
-    name = 'your_app'
-
-    def ready(self):
         User = get_user_model()
-        if not User.objects.filter(email="admin1212@gmail.com").exists():
-            User.objects.create_superuser(email="admin1212@gmail.com", password="1212admin")
+        admin_email = "admin1212@gmail.com"
+        admin_password = "1212admin"
+
+        if not User.objects.filter(email=admin_email).exists():
+            User.objects.create_superuser(email=admin_email, password=admin_password)
+            print(f"Superuser {admin_email} created.")
