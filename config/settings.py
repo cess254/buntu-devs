@@ -21,10 +21,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY')
 
-# SECURITY WARNING: don't run with debug turned on in production!
+SECRET_KEY = os.getenv('SECRET_KEY')
 DEBUG =os.getenv('DEBUG')
 
 ALLOWED_HOSTS = ['*']
@@ -39,7 +37,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'django.contrib.sites', # Added for django.contrib.sites
+    'django.contrib.sites', 
     'core',
     "crispy_forms",
     "crispy_bootstrap5", 
@@ -51,10 +49,10 @@ INSTALLED_APPS = [
     'allauth',
     'allauth.account',
     'allauth.socialaccount',
-    'allauth.socialaccount.providers.google', # Google provider
+    'allauth.socialaccount.providers.google',
 ]
 
-SITE_ID = 2 # Required for django.contrib.sites
+SITE_ID = 1
 
 AUTH_USER_MODEL = 'core.User'
 
