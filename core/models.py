@@ -35,7 +35,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
   # if you have a custom manager
 
-import datetime # Add this import at the top of the file
+import datetime
 
 
 
@@ -48,7 +48,7 @@ class User(AbstractUser):
     STATUS_CHOICES = (
         ('active', 'Active'),
         ('inactive', 'Inactive'),
-        ('locked', 'Locked'), # Added 'locked' status
+        ('locked', 'Locked'),
     )
 
     username = models.CharField(max_length=150, unique=False, blank=True, null=True)
@@ -56,42 +56,42 @@ class User(AbstractUser):
     role = models.CharField(max_length=10, choices=ROLE_CHOICES)
     specialization = models.CharField(max_length=100, blank=True, null=True)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='active')
-    phone_number = models.CharField(max_length=20, blank=True, null=True) # New: For profile information
+    phone_number = models.CharField(max_length=20, blank=True, null=True)
 
     # Account & Security
-    two_factor_enabled = models.BooleanField(default=False) # New: User-specific 2FA
+    two_factor_enabled = models.BooleanField(default=False)
 
     # Notifications & Communication Preferences
     email_notifications_enabled = models.BooleanField(default=False)
-    email_new_ticket_assigned = models.BooleanField(default=False) # New
-    email_ticket_status_change = models.BooleanField(default=False) # New
-    email_new_comment = models.BooleanField(default=False) # New
+    email_new_ticket_assigned = models.BooleanField(default=False)
+    email_ticket_status_change = models.BooleanField(default=False)
+    email_new_comment = models.BooleanField(default=False)
     notify_on_assignment = models.BooleanField(default=False)
-    notify_on_completion = models.BooleanField(default=False) # Existing, re-purposed for status change
-    notify_on_new_comment = models.BooleanField(default=False) # New
-    notify_on_sla_breach = models.BooleanField(default=False) # New
-    in_app_notifications_enabled = models.BooleanField(default=True) # New
-    desktop_new_ticket_assigned = models.BooleanField(default=False) # New
-    desktop_ticket_status_change = models.BooleanField(default=False) # New
-    desktop_new_comment = models.BooleanField(default=False) # New
-    default_comment_visibility = models.CharField(max_length=10, choices=[('public', 'Public'), ('private', 'Private')], default='public') # New
-    notify_on_comment_reply = models.BooleanField(default=False) # New
-    notify_on_mention = models.BooleanField(default=False) # New
+    notify_on_completion = models.BooleanField(default=False)
+    notify_on_new_comment = models.BooleanField(default=False)
+    notify_on_sla_breach = models.BooleanField(default=False)
+    in_app_notifications_enabled = models.BooleanField(default=True)
+    desktop_new_ticket_assigned = models.BooleanField(default=False)
+    desktop_ticket_status_change = models.BooleanField(default=False)
+    desktop_new_comment = models.BooleanField(default=False)
+    default_comment_visibility = models.CharField(max_length=10, choices=[('public', 'Public'), ('private', 'Private')], default='public')
+    notify_on_comment_reply = models.BooleanField(default=False)
+    notify_on_mention = models.BooleanField(default=False)
 
     # Ticket Management Preferences
-    default_ticket_view = models.CharField(max_length=20, default='open') # New
-    default_ticket_sorting = models.CharField(max_length=20, default='newest') # New
-    default_ticket_priority = models.CharField(max_length=10, choices=[('low', 'Low'), ('medium', 'Medium'), ('high', 'High'), ('urgent', 'Urgent')], default='medium') # New
-    default_ticket_admin = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='default_assigned_tickets', limit_choices_to={'role': 'admin'}) # New
-    sla_reminder_threshold = models.IntegerField(default=30) # New
+    default_ticket_view = models.CharField(max_length=20, default='open')
+    default_ticket_sorting = models.CharField(max_length=20, default='newest')
+    default_ticket_priority = models.CharField(max_length=10, choices=[('low', 'Low'), ('medium', 'Medium'), ('high', 'High'), ('urgent', 'Urgent')], default='medium')
+    default_ticket_admin = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='default_assigned_tickets', limit_choices_to={'role': 'admin'})
+    sla_reminder_threshold = models.IntegerField(default=30)
 
     # Personalization & Display Preferences
-    theme_preference = models.CharField(max_length=10, choices=[('light', 'Light'), ('dark', 'Dark')], default='light') # New
-    accent_color = models.CharField(max_length=7, default="#007bff") # New
-    language_preference = models.CharField(max_length=10, default="en") # New
-    timezone_preference = models.CharField(max_length=50, default="UTC") # New
-    date_format_preference = models.CharField(max_length=20, default="Y-m-d") # New
-    profile_picture = models.ImageField(upload_to='profile_pics/', null=True, blank=True) # New field for profile picture
+    theme_preference = models.CharField(max_length=10, choices=[('light', 'Light'), ('dark', 'Dark')], default='light')
+    accent_color = models.CharField(max_length=7, default="#007bff")
+    language_preference = models.CharField(max_length=10, default="en")
+    timezone_preference = models.CharField(max_length=50, default="UTC")
+    date_format_preference = models.CharField(max_length=20, default="Y-m-d")
+    profile_picture = models.ImageField(upload_to='profile_pics/', null=True, blank=True)
 
     # Account Lockout Fields
     failed_login_attempts = models.IntegerField(default=0)
@@ -121,11 +121,11 @@ class Client(models.Model):
         ('inactive', 'Inactive'),
     )
 
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='client_profile', null=True, blank=True) # Link to User model
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='client_profile', null=True, blank=True)
     name = models.CharField(max_length=100)
-    email = models.EmailField(unique=True) # Ensure email is unique for clients
-    phone = models.CharField(max_length=20, blank=True, null=True) # Make phone optional
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='active') # New status field
+    email = models.EmailField(unique=True)
+    phone = models.CharField(max_length=20, blank=True, null=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='active')
     created_at = models.DateTimeField(default=timezone.now, editable=False)
 
     def __str__(self):
@@ -140,10 +140,10 @@ class Ticket(models.Model):
     ]
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),                # Ticket created but not worked on
-        ('pending_approval', 'Pending Approval'),  # Technician completed and submitted
-        ('completed', 'Completed'),            # Admin approved the solution
-        ('rejected', 'Rejected'),              # Admin rejected the solution
+        ('pending', 'Pending'),
+        ('pending_approval', 'Pending Approval'),
+        ('completed', 'Completed'),
+        ('rejected', 'Rejected'),
     ]
 
     title = models.CharField(max_length=255)
@@ -173,7 +173,7 @@ class Ticket(models.Model):
     
     # UPDATED HERE
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
-    resolved_at = models.DateTimeField(null=True, blank=True) # New field for resolution time
+    resolved_at = models.DateTimeField(null=True, blank=True)
     
     issue_description = models.TextField(null=True, blank=True)
     solution = models.TextField(null=True, blank=True)
@@ -189,8 +189,8 @@ class Notification(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications')
     content = models.TextField()
     url = models.URLField(blank=True)
-    target_id = models.IntegerField(null=True, blank=True)  # New field to store the ID of the target object
-    target_type = models.CharField(max_length=50, null=True, blank=True) # New field to store the type of the target object (e.g., 'employee')
+    target_id = models.IntegerField(null=True, blank=True)
+    target_type = models.CharField(max_length=50, null=True, blank=True)
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -211,7 +211,7 @@ class MessageThread(models.Model):
 class Message(models.Model):
     thread = models.ForeignKey('MessageThread', on_delete=models.CASCADE, null=True, blank=True)
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='sent_messages')
-    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='received_messages', null=True, blank=True) # Added recipient field
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='received_messages', null=True, blank=True)
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     is_read = models.BooleanField(default=False)
@@ -324,12 +324,12 @@ class SystemSetting(models.Model):
     enable_comments_pin = models.BooleanField(default=True)
     enable_comment_bookmarks = models.BooleanField(default=True)
     enable_comment_likes = models.BooleanField(default=True)
-    comments_public_by_default = models.BooleanField(default=True) # New field for default comment visibility
+    comments_public_by_default = models.BooleanField(default=True)
 
     # Users & Authentication Settings
     password_min_length = models.IntegerField(default=8)
     account_lockout_attempts = models.IntegerField(default=5)
-    account_lockout_duration_minutes = models.IntegerField(default=15) # New field for lockout duration
+    account_lockout_duration_minutes = models.IntegerField(default=15)
     session_timeout_minutes = models.IntegerField(default=30)
     two_factor_authentication_enabled = models.BooleanField(default=False)
     new_user_default_role = models.CharField(max_length=10, choices=[('client', 'Client'), ('employee', 'Employee')], default='client')
@@ -341,12 +341,12 @@ class SystemSetting(models.Model):
     smtp_port = models.IntegerField(blank=True, null=True)
     smtp_username = models.CharField(max_length=255, blank=True, null=True)
     smtp_password = models.CharField(max_length=255, blank=True, null=True)
-    smtp_use_tls = models.BooleanField(default=True) # New field for TLS
-    smtp_use_ssl = models.BooleanField(default=False) # New field for SSL
+    smtp_use_tls = models.BooleanField(default=True)
+    smtp_use_ssl = models.BooleanField(default=False)
     email_templates_path = models.CharField(max_length=255, blank=True, null=True)
     notification_preferences_enabled = models.BooleanField(default=True)
     global_notification_method = models.CharField(max_length=30, choices=[('email', 'Email'), ('email_and_messages', 'Email & Messages'), ('email_and_notifications', 'Email & Notifications'), ('in_app', 'In-App'), ('messages', 'Messages')], default='email')
-    send_new_user_welcome_email = models.BooleanField(default=True) # New field for new user notification
+    send_new_user_welcome_email = models.BooleanField(default=True)
 
     def clean(self):
         from django.core.exceptions import ValidationError
@@ -364,12 +364,12 @@ class Comment(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True)
     client = models.ForeignKey(Client, on_delete=models.CASCADE, null=True, blank=True)
     content = models.TextField()
-    is_public = models.BooleanField(default=True) # Added field for public/private comments
-    parent_comment = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies') # New field for nested comments
-    is_pinned = models.BooleanField(default=False) # New field for pinning comments
+    is_public = models.BooleanField(default=True)
+    parent_comment = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies')
+    is_pinned = models.BooleanField(default=False)
     bookmarked_by = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='bookmarked_comments', blank=True)
     likes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='liked_comments', blank=True)
-    likes_count = models.IntegerField(default=0) # Added to match database schema
+    likes_count = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

@@ -4,7 +4,7 @@ from core.models import Ticket, Client, User, Notification, SystemSetting, Ticke
 from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db.models import Count, Q, Avg, DurationField, ExpressionWrapper, F, Case, When, Value, IntegerField, CharField
-from django.db.models.functions import ExtractMonth # Import ExtractMonth
+from django.db.models.functions import ExtractMonth
 from datetime import datetime
 from django.http import JsonResponse, HttpResponseBadRequest, HttpResponse
 from django.utils import timezone
@@ -14,16 +14,16 @@ from django.contrib.auth.hashers import make_password
 import secrets
 import string
 import json
-from django.template.loader import render_to_string # For rendering email templates
-from django.core.mail import EmailMessage # For sending HTML emails
-from django.contrib.auth.tokens import default_token_generator # For password reset token
-from django.utils.encoding import force_bytes # For encoding user ID
-from django.utils.http import urlsafe_base64_encode # For encoding user ID
-from django.urls import reverse # For generating URLs
-from django.conf import settings # For accessing SITE_URL or similar setting
-import csv # For CSV reports
-from io import BytesIO # For PDF reports
-from xhtml2pdf import pisa # For PDF reports
+from django.template.loader import render_to_string
+from django.core.mail import EmailMessage 
+from django.contrib.auth.tokens import default_token_generator 
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode 
+from django.urls import reverse
+from django.conf import settings 
+import csv
+from io import BytesIO
+from xhtml2pdf import pisa
 
 from django.urls import reverse_lazy
 
@@ -58,15 +58,15 @@ def admin_dashboard(request):
         'top_clients': top_clients,
         'technician_workload': technician_workload,
         'recent_activity': recent_activity,
-        'system_settings': system_settings, # Pass system settings
-        'active_ticket_profile': active_ticket_profile, # Pass active ticket profile
+        'system_settings': system_settings,
+        'active_ticket_profile': active_ticket_profile,
     }
     return render(request, 'adminportal/dashboard.html', context)
 
 @user_passes_test(is_admin)
 def clients_view(request):
     query = request.GET.get('q', '')
-    per_page = int(request.GET.get('per_page', 10)) # Get per_page from request, default to 10
+    per_page = int(request.GET.get('per_page', 10))
     highlight_id = request.GET.get('highlight_id')
     highlight_type = request.GET.get('highlight_type')
 
@@ -85,24 +85,21 @@ def clients_view(request):
     if highlight_id and highlight_type == 'client':
         try:
             target_client = Client.objects.get(id=highlight_id)
-            # Find the index of the target client in the filtered and ordered list
-            # This requires fetching all IDs, which can be inefficient for very large datasets
-            # A more efficient way would be to use database-specific window functions or
-            # estimate the page based on ordering. For now, this approach is simpler.
+           
             all_client_ids = list(clients_list.values_list('id', flat=True))
             if target_client.id in all_client_ids:
                 target_index = all_client_ids.index(target_client.id)
                 target_page_number = (target_index // per_page) + 1
                 page = str(target_page_number)
             else:
-                # If client not found in the current filtered list, clear highlight
+               
                 highlight_id = None
                 highlight_type = None
         except Client.DoesNotExist:
             highlight_id = None
             highlight_type = None
         except Exception as e:
-            # Log the error for debugging
+            
             print(f"Error calculating page for highlight_id: {e}")
             highlight_id = None
             highlight_type = None
@@ -125,8 +122,8 @@ def clients_view(request):
         'avg_tickets_per_client': round(avg_tickets_per_client, 1),
         'search_query': query,
         'per_page': per_page,
-        'highlight_id': highlight_id, # Pass highlight_id to template
-        'highlight_type': highlight_type, # Pass highlight_type to template
+        'highlight_id': highlight_id,
+        'highlight_type': highlight_type,
     }
     return render(request, 'adminportal/clients.html', context)
 
@@ -136,7 +133,7 @@ def toggle_client_status(request, client_id):
         system_settings = SystemSetting.objects.first()
         if not (system_settings and system_settings.user_status_management_enabled):
             messages.error(request, 'User status management is currently disabled in system settings.')
-            return redirect('adminportal:clients') # Redirect here if disabled
+            return redirect('adminportal:clients')
 
         client = get_object_or_404(Client, id=client_id)
         new_status = request.POST.get('status')
@@ -146,8 +143,8 @@ def toggle_client_status(request, client_id):
             messages.success(request, f'Client status updated to {client.status.capitalize()}.')
 
             if new_status == 'inactive':
-                if client.user: # Check if client has an associated user
-                    # Generate activation link
+                if client.user:
+                   
                     uid = urlsafe_base64_encode(force_bytes(client.user.pk))
                     token = default_token_generator.make_token(client.user)
                     activation_path = reverse('core:activate_client_account', kwargs={'uidb64': uid, 'token': token})
@@ -162,7 +159,7 @@ def toggle_client_status(request, client_id):
 
                     if system_settings and system_settings.default_from_email:
                         try:
-                            from django.core.mail import get_connection # Import get_connection here
+                            from django.core.mail import get_connection
                             connection_params = {
                                 'host': system_settings.smtp_host,
                                 'port': system_settings.smtp_port,
@@ -193,8 +190,8 @@ def toggle_client_status(request, client_id):
                     messages.warning(request, "Client does not have an associated user account. Deactivation email not sent.")
         else:
             messages.error(request, 'Invalid status provided.')
-        return redirect('adminportal:clients') # Always redirect after POST
-    return redirect('adminportal:clients') # Redirect for GET requests or if not POST
+        return redirect('adminportal:clients')
+    return redirect('adminportal:clients')
 
 @user_passes_test(is_admin)
 def add_client_page(request):
@@ -209,45 +206,43 @@ def handle_add_client_submission(request):
 
     if not (name and email and phone):
         messages.error(request, "Please fill in all required fields (Name, Email, Phone).")
-        return redirect('adminportal:add_client') # Redirect back to the form page
+        return redirect('adminportal:add_client')
 
     if User.objects.filter(email=email).exists():
         messages.error(request, "A user with this email already exists.")
-        return redirect('adminportal:add_client') # Redirect back to the form page
-
-    # Generate a random password for the new client
+        return redirect('adminportal:add_client')
+    
     characters = string.ascii_letters + string.digits + string.punctuation
-    default_password = ''.join(secrets.choice(characters) for i in range(12)) # 12-character random password
+    default_password = ''.join(secrets.choice(characters) for i in range(12))
 
     system_settings = SystemSetting.objects.first()
     initial_status = 'active'
     if system_settings and system_settings.user_status_management_enabled:
-        # If status management is enabled, new users are active by default, but could be changed later.
-        # For now, we'll keep it active as there's no setting for default new user status other than role.
-        pass 
+        
+        pass
 
     # Create the User object for the client
     user = User.objects.create(
         email=email,
-        username=name, # Using client name as username
+        username=name,
         role='client',
         password=make_password(default_password),
-        status=initial_status, # Set initial status based on setting
+        status=initial_status,
     )
     user.save()
 
     # Create the Client object and link it to the User
-    client_obj = Client.objects.create(user=user, name=name, email=email, phone=phone, status=initial_status) # Set initial status for client
+    client_obj = Client.objects.create(user=user, name=name, email=email, phone=phone, status=initial_status)
     
     # Construct the URL for the client's page with a highlight parameter
     client_url = reverse('adminportal:clients') + f'?highlight_id={client_obj.id}&highlight_type=client'
 
     # Create a notification for the new client creation
     Notification.objects.create(
-        user=request.user, # The admin who created the client
+        user=request.user,
         content=f"New Client Created: {name}",
         url=client_url,
-        target_id=client_obj.id, # Use client_obj.id here
+        target_id=client_obj.id,
         target_type='client'
     )
 
@@ -284,11 +279,11 @@ def handle_add_client_submission(request):
             email_message = EmailMessage(
                 email_subject,
                 email_html_content,
-                system_settings.default_from_email, # Use default_from_email from SystemSetting
+                system_settings.default_from_email,
                 [email],
-                connection=connection # Pass the explicit connection
+                connection=connection
             )
-            email_message.content_subtype = "html" # Main content is now HTML
+            email_message.content_subtype = "html"
             email_message.send(fail_silently=False)
             messages.success(request, f"Client '{name}' was successfully added. An email with login details has been sent to {email}.")
         except Exception as e:
@@ -303,14 +298,13 @@ def edit_client(request):
     if request.method == 'POST':
         client_id = request.POST.get('client_id')
         client = get_object_or_404(Client, id=client_id)
-        user = get_object_or_404(User, email=client.email) # Assuming client email is unique and links to user
+        user = get_object_or_404(User, email=client.email)
 
         # Store old values for comparison BEFORE updating the client object
         old_client_name = client.name
         old_client_email = client.email
         old_client_phone = client.phone
-        old_client_status = client.status # Store old status
-
+        old_client_status = client.status
         client.name = request.POST.get('name')
         client.email = request.POST.get('email')
         client.phone = request.POST.get('phone')
@@ -325,7 +319,7 @@ def edit_client(request):
                 return redirect('adminportal:clients')
         else:
             # If status management is disabled, ensure status is not changed via this form
-            client.status = old_client_status # Revert to old status if management is disabled
+            client.status = old_client_status
             messages.warning(request, 'User status management is disabled. Client status was not changed.')
 
 
@@ -350,12 +344,12 @@ def edit_client(request):
 
         if changed_details:
             email_subject = "Your Client Account Details Have Been Updated"
-            system_settings = SystemSetting.objects.first() # Ensure system_settings is available for the template
+            system_settings = SystemSetting.objects.first()
             email_html_content = render_to_string('emails/client_details_changed.html', {
                 'client_name': client.name,
                 'changed_details': changed_details,
                 'timestamp': timezone.now(),
-                'system_settings': system_settings, # Pass system_settings to the template
+                'system_settings': system_settings,
             })
 
             if system_settings and system_settings.default_from_email:
@@ -375,9 +369,9 @@ def edit_client(request):
                     email_message = EmailMessage(
                         email_subject,
                         email_html_content,
-                        system_settings.default_from_email, # Use default_from_email from SystemSetting
-                        [client.email], # Send to the new email if it changed
-                        connection=connection # Pass the explicit connection
+                        system_settings.default_from_email,
+                        [client.email],
+                        connection=connection
                     )
                     email_message.content_subtype = "html"
                     email_message.send(fail_silently=False)
@@ -407,13 +401,13 @@ def delete_client(request, client_id):
     except Exception as e:
         messages.error(request, f"Error deleting associated user for client '{client.name}': {e}")
     
-    client.delete() # Delete the Client object itself
+    client.delete()
     return redirect('adminportal:clients')
 
 @user_passes_test(is_admin)
 def employees_view(request):
     query = request.GET.get('q', '')
-    per_page = int(request.GET.get('per_page', 10)) # Get per_page from request, default to 10
+    per_page = int(request.GET.get('per_page', 10))
     highlight_id = request.GET.get('highlight_id')
     highlight_type = request.GET.get('highlight_type')
 
@@ -473,8 +467,8 @@ def employees_view(request):
         'top_performer': top_performer,
         'search_query': query,
         'per_page': per_page,
-        'highlight_id': highlight_id, # Pass highlight_id to template
-        'highlight_type': highlight_type, # Pass highlight_type to template
+        'highlight_id': highlight_id,
+        'highlight_type': highlight_type,
     }
     
     return render(request, 'adminportal/employees.html', context)
@@ -493,15 +487,15 @@ def handle_add_employee_submission(request):
 
     if not (name and email and specialization and role):
         messages.error(request, "Please fill in all required fields (Name, Email, Specialization, Role).")
-        return redirect('adminportal:add_employee') # Redirect back to the form page
+        return redirect('adminportal:add_employee')
 
     if User.objects.filter(email=email).exists():
         messages.error(request, 'A user with this email already exists.')
-        return redirect('adminportal:add_employee') # Redirect back to the form page
+        return redirect('adminportal:add_employee')
     
     # Generate a random password for the new employee
     characters = string.ascii_letters + string.digits + string.punctuation
-    default_password = ''.join(secrets.choice(characters) for i in range(12)) # 12-character random password
+    default_password = ''.join(secrets.choice(characters) for i in range(12))
 
     system_settings = SystemSetting.objects.first()
     initial_status = 'active'
@@ -514,10 +508,10 @@ def handle_add_employee_submission(request):
     user = User.objects.create_user(
         username=name,
         email=email,
-        role=role, # Use the role submitted from the form
+        role=role,
         specialization=specialization,
-        password=default_password, # create_user handles hashing
-        status=initial_status, # Set initial status based on setting
+        password=default_password,
+        status=initial_status,
     )
     # No need for user.save() here as create_user already saves
 
@@ -526,7 +520,7 @@ def handle_add_employee_submission(request):
 
     # Create a notification for the new employee creation
     Notification.objects.create(
-        user=request.user, # The admin who created the employee
+        user=request.user,
         content=f"New Employee Created: {name}",
         url=employee_url,
         target_id=user.id,
@@ -567,11 +561,11 @@ def handle_add_employee_submission(request):
             email_message = EmailMessage(
                 email_subject,
                 email_html_content,
-                system_settings.default_from_email, # Use default_from_email from SystemSetting
+                system_settings.default_from_email,
                 [email],
-                connection=connection # Pass the explicit connection
+                connection=connection
             )
-            email_message.content_subtype = "html" # Main content is now HTML
+            email_message.content_subtype = "html"
             email_message.send(fail_silently=False)
             messages.success(request, f"Employee '{name}' was successfully added. An email with login details has been sent to {email}.")
         except Exception as e:
@@ -614,14 +608,14 @@ def edit_employee(request):
         new_status = request.POST.get('status')
         system_settings = SystemSetting.objects.first()
         if system_settings and system_settings.user_status_management_enabled:
-            if new_status in ['active', 'inactive']: # Validate status value
+            if new_status in ['active', 'inactive']:
                 employee.status = new_status
             else:
                 messages.error(request, 'Invalid status provided for employee.')
-                return redirect('adminportal:employees') # Or handle as appropriate
+                return redirect('adminportal:employees')
         else:
             # If status management is disabled, ensure status is not changed via this form
-            employee.status = old_employee_status # Revert to old status if management is disabled
+            employee.status = old_employee_status
             messages.warning(request, 'User status management is disabled. Employee status was not changed.')
 
         employee.save()
@@ -640,17 +634,17 @@ def edit_employee(request):
 
         if changed_details:
             email_subject = "Your Employee Account Details Have Been Updated"
-            system_settings = SystemSetting.objects.first() # Ensure system_settings is available for the template
+            system_settings = SystemSetting.objects.first()
             email_html_content = render_to_string('emails/employee_details_changed.html', {
                 'employee_name': employee.username,
                 'changed_details': changed_details,
                 'timestamp': timezone.now(),
-                'system_settings': system_settings, # Pass system_settings to the template
+                'system_settings': system_settings,
             })
 
             if system_settings and system_settings.default_from_email:
                 try:
-                    from django.core.mail import get_connection # Import get_connection here
+                    from django.core.mail import get_connection
                     connection_params = {
                         'host': system_settings.smtp_host,
                         'port': system_settings.smtp_port,
@@ -666,9 +660,9 @@ def edit_employee(request):
                     email_message = EmailMessage(
                         email_subject,
                         email_html_content,
-                        system_settings.default_from_email, # Use default_from_email from SystemSetting
-                        [employee.email], # Send to the new email if it changed
-                        connection=connection # Pass the explicit connection
+                        system_settings.default_from_email,
+                        [employee.email],
+                        connection=connection
                     )
                     email_message.content_subtype = "html"
                     email_message.send(fail_silently=False)
@@ -688,10 +682,10 @@ def toggle_employee_status(request, employee_id):
             return redirect('adminportal:employees')
 
         employee = get_object_or_404(User, id=employee_id, role='employee')
-        old_status = employee.status # Store old status for comparison
+        old_status = employee.status
         new_status = request.POST.get('status')
         if new_status in ['active', 'inactive']:
-            employee.status = new_status.lower() # Ensure status is saved in lowercase
+            employee.status = new_status.lower()
             employee.save()
             messages.success(request, f'Employee status updated to {employee.status.capitalize()}.')
 
@@ -712,7 +706,7 @@ def toggle_employee_status(request, employee_id):
 
                 if system_settings and system_settings.default_from_email:
                     try:
-                        from django.core.mail import get_connection # Import get_connection here
+                        from django.core.mail import get_connection
                         connection_params = {
                             'host': system_settings.smtp_host,
                             'port': system_settings.smtp_port,
@@ -745,7 +739,7 @@ def toggle_employee_status(request, employee_id):
 def tickets_view(request):
     system_settings = SystemSetting.objects.first()
     if system_settings:
-        system_settings.refresh_from_db() # Ensure latest data
+        system_settings.refresh_from_db()
     tickets_list = Ticket.objects.select_related('creator', 'technician', 'client')
 
     # Global Search
@@ -757,7 +751,7 @@ def tickets_view(request):
     status_filter = request.GET.get('status')
     priority_filter = request.GET.get('priority')
     technician_filter = request.GET.get('technician')
-    client_filter = request.GET.get('client') # New client filter
+    client_filter = request.GET.get('client')
 
     if status_filter:
         if status_filter == 'overdue':
@@ -768,12 +762,12 @@ def tickets_view(request):
         tickets_list = tickets_list.filter(priority=priority_filter)
     if technician_filter:
         tickets_list = tickets_list.filter(technician_id=technician_filter)
-    if client_filter: # Apply client filter
+    if client_filter:
         tickets_list = tickets_list.filter(client_id=client_filter)
 
     # Sorting
-    sort_by = request.GET.get('sort_by', 'created_at') # Default sort by created_at
-    order = request.GET.get('order', 'desc') # Default order descending
+    sort_by = request.GET.get('sort_by', 'created_at')
+    order = request.GET.get('order', 'desc')
 
     if sort_by in ['id', 'title', 'created_at', 'deadline']:
         if order == 'desc':
@@ -786,7 +780,7 @@ def tickets_view(request):
     
     # Pagination
     page = request.GET.get('page', 1)
-    per_page = int(request.GET.get('per_page', 10)) # Get per_page from request, default to 10
+    per_page = int(request.GET.get('per_page', 10))
     paginator = Paginator(tickets_list, per_page)
 
     highlight_id = request.GET.get('highlight_id')
@@ -826,8 +820,8 @@ def tickets_view(request):
         'tickets': tickets,
         'clients': clients,
         'technicians': technicians,
-        'highlight_id': highlight_id, # Pass highlight_id to template
-        'highlight_type': highlight_type, # Pass highlight_type to template
+        'highlight_id': highlight_id,
+        'highlight_type': highlight_type,
     })
 
 
@@ -883,14 +877,14 @@ def handle_create_ticket_submission(request):
     ticket = Ticket(
         title=title,
         description=description,
-        priority=priority if priority else default_priority, # Use form value or default
-        status=default_status, # Always use default status from active ticket profile for new tickets
+        priority=priority if priority else default_priority,
+        status=default_status,
         deadline=deadline if deadline else None,
         client=get_object_or_404(Client, id=client_id),
         creator=request.user
     )
     if technician_id:
-        ticket.technician = technician # Assign the fetched technician
+        ticket.technician = technician
     ticket.save()
     messages.success(request, "Ticket created successfully.")
     return redirect('adminportal:tickets')
@@ -904,15 +898,15 @@ def review_ticket(request, ticket_id):
             comment = Comment(
                 ticket=ticket,
                 content=content,
-                user=request.user if request.user.is_authenticated else None # Assign the current user as the comment creator
+                user=request.user if request.user.is_authenticated else None
             )
             comment.save()
             messages.success(request, 'Comment added successfully.')
             return redirect('adminportal:review_ticket', ticket_id=ticket.id)
 
     users = User.objects.all()
-    system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
-    system_settings.refresh_from_db() # Ensure latest data
+    system_settings = SystemSetting.objects.get_or_create(pk=1)[0]
+    system_settings.refresh_from_db()
     
     # Fetch all comments and replies for the ticket, ordered for display
     # Order by created_at for main comments, and then by parent_comment's created_at for replies
@@ -923,10 +917,10 @@ def review_ticket(request, ticket_id):
 
     context = {
         'ticket': ticket,
-        'comments': comments, # Pass ordered comments to the template
+        'comments': comments,
         'users': users,
-        'system_settings': system_settings, # Pass system settings to context
-        'current_user_role': request.user.role, # Pass current user's role to context
+        'system_settings': system_settings,
+        'current_user_role': request.user.role,
     }
     return render(request, 'adminportal/review_ticket.html', context)
 
@@ -947,9 +941,9 @@ def view_ticket(request, ticket_id):
         'users': users,
         'system_settings': system_settings,
         'current_user_role': request.user.role,
-        'show_approval_buttons': False, # Explicitly set to False for this view
-        'highlight_id': highlight_id, # Pass highlight_id to template
-        'highlight_type': highlight_type, # Pass highlight_type to template
+        'show_approval_buttons': False,
+        'highlight_id': highlight_id,
+        'highlight_type': highlight_type,
     }
     return render(request, 'adminportal/view_ticket.html', context)
 
@@ -958,7 +952,7 @@ def approve_ticket(request, ticket_id):
     ticket = get_object_or_404(Ticket, id=ticket_id)
     if ticket.status == 'pending_approval':
         ticket.status = 'completed'
-        ticket.resolved_at = timezone.now() # Set resolved_at timestamp
+        ticket.resolved_at = timezone.now()
         ticket.save()
 
         if ticket.technician:
@@ -981,7 +975,7 @@ def approve_ticket(request, ticket_id):
                     'technician_name': ticket.technician.username,
                     'view_ticket_url': view_ticket_url,
                     'system_settings': system_settings,
-                    'request': request, # Pass request for scheme and host in email template
+                    'request': request,
                 })
 
                 try:
@@ -1034,7 +1028,7 @@ def reject_ticket(request, ticket_id):
             Notification.objects.create(
                 user=previous_technician,
                 content=f"Ticket #{ticket.id} was rejected. Reason: {rejection_reason}",
-                url=reverse('employeeportal:ticket_detail_page', args=[ticket.id]), # Link to employee portal ticket detail
+                url=reverse('employeeportal:ticket_detail_page', args=[ticket.id]),
                 target_id=ticket.id,
                 target_type='ticket'
             )
@@ -1050,7 +1044,7 @@ def reject_ticket(request, ticket_id):
                     'rejection_reason': rejection_reason,
                     'redo_ticket_url': redo_ticket_url,
                     'system_settings': system_settings,
-                    'request': request, # Pass request for scheme and host in email template
+                    'request': request,
                 })
 
                 try:
@@ -1159,7 +1153,7 @@ def assign_ticket(request):
                     'technician_name': employee.username,
                     'view_ticket_url': view_ticket_url,
                     'system_settings': system_settings,
-                    'request': request, # Pass request for scheme and host in email template
+                    'request': request,
                 })
 
                 try:
@@ -1205,6 +1199,10 @@ def reassign_ticket(request):
     if request.method == 'POST':
         try:
             data = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
+
+        try:
             ticket_id = data.get('ticket_id')
             new_technician_id = data.get('new_technician_id')
 
@@ -1217,7 +1215,7 @@ def reassign_ticket(request):
 
             new_technician = get_object_or_404(User, id=new_technician_id, role='employee')
             
-            old_technician = ticket.technician # Store the old technician before reassignment
+            old_technician = ticket.technician
 
             if old_technician == new_technician:
                 return JsonResponse({'success': False, 'message': 'Ticket is already assigned to this technician.'})
@@ -1286,8 +1284,6 @@ def reassign_ticket(request):
             return JsonResponse({'success': False, 'message': 'Ticket not found.'}, status=404)
         except User.DoesNotExist:
             return JsonResponse({'success': False, 'message': 'New technician not found or is not an employee.'}, status=404)
-        except json.JSONDecodeError:
-            return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
         except Exception as e:
             return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
     return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
@@ -1361,7 +1357,7 @@ def bulk_reassign_tickets(request):
                 return JsonResponse({'success': False, 'message': 'No tickets selected for re-assignment.'}, status=400)
             
             new_technician = None
-            if employee_id: # Employee ID can be empty to unassign
+            if employee_id:
                 new_technician = get_object_or_404(User, id=employee_id, role='employee')
             
             tickets_to_reassign = Ticket.objects.filter(id__in=ticket_ids)
@@ -1376,7 +1372,7 @@ def bulk_reassign_tickets(request):
             for ticket in tickets_to_reassign:
                 # Only reassign if currently assigned and different from new technician
                 if ticket.technician is not None and ticket.technician != new_technician:
-                    old_technician = ticket.technician # Store old technician for notification if needed
+                    old_technician = ticket.technician
                     ticket.technician = new_technician
                     ticket.save()
                     reassigned_count += 1
@@ -1392,7 +1388,7 @@ def bulk_reassign_tickets(request):
                                 'technician_name': new_technician.username,
                                 'view_ticket_url': view_ticket_url,
                                 'system_settings': system_settings,
-                                'request': request, # Pass request for scheme and host in email template
+                                'request': request,
                             })
 
                             try:
@@ -1418,9 +1414,7 @@ def bulk_reassign_tickets(request):
                                 )
                                 email_message.content_subtype = "html"
                                 email_message.send(fail_silently=False)
-                                # No message.success here, as it's handled below for the overall bulk action
                             except Exception as e:
-                                # Log error but don't fail the entire bulk operation
                                 print(f"Error sending reassignment email for ticket {ticket.id} to {new_technician.email}: {e}")
                 
             if reassigned_count > 0:
@@ -1489,7 +1483,7 @@ def validate_bulk_action(request):
         return JsonResponse({'success': False, 'message': 'Invalid JSON format.'}, status=400)
     except Exception as e:
         return JsonResponse({'success': False, 'message': f'An error occurred during validation: {str(e)}'}, status=500)
-
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
 
 from django.contrib.auth import update_session_auth_hash
 from .forms import ChangePasswordForm, SystemSettingsForm, TicketConfigurationForm, UsersAuthenticationForm, NotificationsEmailsForm, TicketCommentsForm
@@ -1532,10 +1526,10 @@ def test_smtp_connection(request):
                 'SMTP Connection Test',
                 'This is a test email from your Django application to verify SMTP settings.',
                 default_from_email,
-                [default_from_email], # Send test email to the configured sender email
+                [default_from_email],
                 connection=connection,
             )
-            email_message.content_subtype = "html" # Main content is now HTML
+            email_message.content_subtype = "html"
             email_message.send(fail_silently=False)
             return JsonResponse({'success': True, 'message': 'SMTP connection successful! Test email sent.'})
         except Exception as e:
@@ -1559,8 +1553,8 @@ def profile_settings(request):
         elif 'clear_profile_picture' in request.POST:
             # Handle clearing profile picture
             if user.profile_picture:
-                user.profile_picture.delete(save=False) # Delete the file from storage
-                user.profile_picture = None # Clear the field
+                user.profile_picture.delete(save=False)
+                user.profile_picture = None
                 user.save()
                 messages.success(request, 'Your profile picture was successfully removed!')
             else:
@@ -1571,7 +1565,7 @@ def profile_settings(request):
             form = ChangePasswordForm(user, request.POST)
             if form.is_valid():
                 user = form.save()
-                update_session_auth_hash(request, user)  # Important!
+                update_session_auth_hash(request, user)
                 messages.success(request, 'Your password was successfully updated!')
                 return redirect('adminportal:profile_settings')
             else:
@@ -1580,8 +1574,8 @@ def profile_settings(request):
         form = ChangePasswordForm(user)
 
     system_settings = SystemSetting.objects.first()
-    date_format = system_settings.date_format if system_settings else "M d, Y" # Default if no settings
-    system_timezone = system_settings.timezone if system_settings else "UTC" # Default if no settings
+    date_format = system_settings.date_format if system_settings else "M d, Y"
+    system_timezone = system_settings.timezone if system_settings else "UTC"
     
     completed_tickets = Ticket.objects.filter(creator=user, status='completed').count()
     pending_tickets = Ticket.objects.filter(creator=user, status='pending').count()
@@ -1593,8 +1587,8 @@ def profile_settings(request):
 
     # Assuming admin's address and contact email can be retrieved from the current user or system settings
     # For now, let's use placeholder values or try to get them from the user object if available
-    admin_address = "N/A" # Placeholder, update if there's a field for this in User or SystemSetting
-    admin_contact_email = user.email # Use the admin's email
+    admin_address = "N/A"
+    admin_contact_email = user.email
 
     # Fetch user's activities
     user_tickets_created = Ticket.objects.filter(creator=user).annotate(
@@ -1620,23 +1614,23 @@ def profile_settings(request):
                      list(user_comments) + \
                      list(user_notifications)
     
-    all_activities.sort(key=lambda x: x.activity_date, reverse=True) # Sort by activity_date descending
+    all_activities.sort(key=lambda x: x.activity_date, reverse=True)
 
     context = {
         'user': user,
         'form': form,
         'completed_tickets': completed_tickets,
         'pending_tickets': pending_tickets,
-        'user_tickets': Ticket.objects.filter(Q(creator=user) | Q(technician=user)).order_by('-created_at'), # Keep for the 'Tickets' tab
+        'user_tickets': Ticket.objects.filter(Q(creator=user) | Q(technician=user)).order_by('-created_at'),
         'date_format': date_format,
-        'system_timezone': system_timezone, # Pass system timezone to template
-        'now': timezone.now(), # Pass current time for overdue calculation
+        'system_timezone': system_timezone,
+        'now': timezone.now(),
         'total_tickets_overall': total_tickets_overall,
         'total_clients': total_clients,
         'total_employees': total_employees,
         'admin_address': admin_address,
         'admin_contact_email': admin_contact_email,
-        'all_activities': all_activities, # Pass all activities to the template
+        'all_activities': all_activities,
     }
     return render(request, 'adminportal/profile_settings.html', context)
 
@@ -1699,7 +1693,7 @@ def global_search_results_view(request):
     if query:
         tickets = Ticket.objects.filter(
             Q(title__icontains=query) | Q(description__icontains=query)
-        ).order_by('-created_at')[:20] # Limit results for full page
+        ).order_by('-created_at')[:20]
         
         clients = Client.objects.filter(
             Q(name__icontains=query) | Q(email__icontains=query)
@@ -1723,8 +1717,8 @@ def global_search_results_view(request):
 def settings_view(request):
     system_settings_instance, created = SystemSetting.objects.get_or_create(pk=1)
     if system_settings_instance:
-        system_settings_instance.refresh_from_db() # Ensure latest data
-    ticket_profiles = TicketConfigurationProfile.objects.all().order_by('created_at') # Order by creation date for new profiles to appear at the bottom
+        system_settings_instance.refresh_from_db()
+    ticket_profiles = TicketConfigurationProfile.objects.all().order_by('created_at')
     active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
     
     user_theme_preference = request.user.theme_preference if request.user.is_authenticated else 'light'
@@ -1741,17 +1735,17 @@ def settings_view(request):
                 messages.success(request, "System Settings updated successfully!")
             else:
                 messages.error(request, "Error updating System Settings. Please check the form.")
-                system_settings_form = form # Pass the invalid form back to context
+                system_settings_form = form
         elif form_type == 'ticket_configuration':
             profile_id = request.POST.get('profile_id')
             if profile_id:
                 profile_instance = get_object_or_404(TicketConfigurationProfile, id=profile_id)
                 form = TicketConfigurationForm(request.POST, instance=profile_instance)
             else:
-                form = TicketConfigurationForm(request.POST) # For creating new profile
+                form = TicketConfigurationForm(request.POST)
 
             if form.is_valid():
-                print("TicketConfigurationForm is valid!") # Debug print
+                print("TicketConfigurationForm is valid!")
                 new_profile = form.save(commit=False)
                 if new_profile.is_active:
                     # Deactivate all other profiles if this one is set to active
@@ -1759,7 +1753,7 @@ def settings_view(request):
                 new_profile.save()
                 messages.success(request, "Ticket Configuration Profile updated successfully!")
             else:
-                print("TicketConfigurationForm is NOT valid. Errors:", form.errors) # Debug print
+                print("TicketConfigurationForm is NOT valid. Errors:", form.errors)
                 # Check for the specific "name already exists" error on new profile creation
                 if not profile_id and 'name' in form.errors and 'Ticket configuration profile with this Name already exists.' in form.errors['name']:
                     # This is likely an unintended re-submission of a new profile form
@@ -1767,7 +1761,7 @@ def settings_view(request):
                     messages.warning(request, "Attempted to create a profile with an existing name. This might be an unintended form re-submission.")
                 else:
                     messages.error(request, "Error updating Ticket Configuration Profile. Please check the form.")
-                    ticket_config_form = form # Pass the invalid form back to context
+                    ticket_config_form = form
         elif form_type == 'users_authentication':
             form = UsersAuthenticationForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
@@ -1775,7 +1769,7 @@ def settings_view(request):
                 messages.success(request, "Users & Authentication Settings updated successfully!")
             else:
                 messages.error(request, "Error updating Users & Authentication Settings. Please check the form.")
-                users_auth_form = form # Pass the invalid form back to context
+                users_auth_form = form
         elif form_type == 'notifications_emails':
             form = NotificationsEmailsForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
@@ -1783,13 +1777,13 @@ def settings_view(request):
                 # and if default_from_email is provided.
                 if form.cleaned_data.get('send_new_user_welcome_email') and not form.cleaned_data.get('default_from_email'):
                     messages.error(request, "Cannot enable 'Send New User Welcome Email' without a 'Default From Email' address.")
-                    notifications_emails_form = form # Pass the invalid form back to context
+                    notifications_emails_form = form
                 else:
                     form.save()
                     messages.success(request, "Notifications & Emails Settings updated successfully!")
             else:
                 messages.error(request, "Error updating Notifications & Emails Settings. Please check the form.")
-                notifications_emails_form = form # Pass the invalid form back to context
+                notifications_emails_form = form
         elif form_type == 'ticket_comments':
             form = TicketCommentsForm(request.POST, instance=system_settings_instance)
             if form.is_valid():
@@ -1797,7 +1791,7 @@ def settings_view(request):
                 messages.success(request, "Ticket Comments Settings updated successfully!")
             else:
                 messages.error(request, "Error updating Ticket Comments Settings. Please check the form.")
-                ticket_comments_form = form # Pass the invalid form back to context
+                ticket_comments_form = form
         elif form_type == 'personalization_display':
             # Handle Personalization & Display form submission
             user = request.user
@@ -1808,7 +1802,7 @@ def settings_view(request):
     
     # Re-fetch active_ticket_profile and ticket_profiles after any POST request to ensure UI reflects latest state
     active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
-    ticket_profiles = TicketConfigurationProfile.objects.all().order_by('created_at') # Re-fetch all profiles
+    ticket_profiles = TicketConfigurationProfile.objects.all().order_by('created_at')
 
     # Initialize all forms for GET request or initial display (if not already set by POST)
     if 'system_settings_form' not in locals():
@@ -1818,30 +1812,30 @@ def settings_view(request):
         if active_ticket_profile:
             ticket_config_form = TicketConfigurationForm(instance=active_ticket_profile)
         else:
-            ticket_config_form = TicketConfigurationForm() # For creating a new one if none exist
+            ticket_config_form = TicketConfigurationForm()
 
     if 'users_auth_form' not in locals():
-        users_auth_form = UsersAuthenticationForm(instance=system_settings_instance) # Initialize with instance
+        users_auth_form = UsersAuthenticationForm(instance=system_settings_instance)
     
     if 'notifications_emails_form' not in locals():
-        notifications_emails_form = NotificationsEmailsForm(instance=system_settings_instance) # Initialize with instance
+        notifications_emails_form = NotificationsEmailsForm(instance=system_settings_instance)
     
     if 'ticket_comments_form' not in locals():
-        ticket_comments_form = TicketCommentsForm(instance=system_settings_instance) # Initialize the new form with instance
+        ticket_comments_form = TicketCommentsForm(instance=system_settings_instance)
 
     context = {
         'system_settings_form': system_settings_form,
         'ticket_config_form': ticket_config_form,
         'users_auth_form': users_auth_form,
         'notifications_emails_form': notifications_emails_form,
-        'ticket_comments_form': ticket_comments_form, # Add to context
+        'ticket_comments_form': ticket_comments_form,
         'ticket_profiles': ticket_profiles,
         'active_ticket_profile': active_ticket_profile,
-        'user_theme_preference': system_settings_instance.default_theme, # Use system default theme
-        'user_accent_color': request.user.accent_color if request.user.is_authenticated else '#007bff', # Keep user's accent color
-        'user_language_preference': request.user.language_preference if request.user.is_authenticated else 'en', # Keep user's language preference
-        'user_timezone_preference': request.user.timezone_preference if request.user.is_authenticated else 'UTC', # Keep user's timezone preference
-        'user_date_format_preference': request.user.date_format_preference if request.user.is_authenticated else 'Y-m-d', # Keep user's date format preference
+        'user_theme_preference': system_settings_instance.default_theme,
+        'user_accent_color': request.user.accent_color if request.user.is_authenticated else '#007bff',
+        'user_language_preference': request.user.language_preference if request.user.is_authenticated else 'en',
+        'user_timezone_preference': request.user.timezone_preference if request.user.is_authenticated else 'UTC',
+        'user_date_format_preference': request.user.date_format_preference if request.user.is_authenticated else 'Y-m-d',
     }
     return render(request, 'adminportal/settings.html', context)
 
@@ -2072,7 +2066,7 @@ def comments_view(request):
     filter_ticket_id = request.GET.get('ticket_id', '').strip()
     filter_start_date_str = request.GET.get('start_date', '').strip()
     filter_end_date_str = request.GET.get('end_date', '').strip()
-    filter_status = request.GET.get('status', '').strip() # 'visible' or 'hidden'
+    filter_status = request.GET.get('status', '').strip()
 
     all_comments_list = Comment.objects.select_related('ticket', 'user', 'parent_comment').annotate(
         is_bookmarked_by_user=Count(Case(When(bookmarked_by=request.user, then=1), output_field=IntegerField())),
@@ -2097,7 +2091,7 @@ def comments_view(request):
             all_comments_list = all_comments_list.filter(ticket__id=ticket_id_int)
         except ValueError:
             # Handle invalid ticket ID gracefully, e.g., return empty queryset or show error
-            all_comments_list = all_comments_list.none() # No comments if ticket_id is invalid
+            all_comments_list = all_comments_list.none()
 
     if filter_start_date_str:
         filter_start_date = parse_date(filter_start_date_str)
@@ -2157,7 +2151,7 @@ def comments_view(request):
     pinned_comments_paginator = Paginator(pinned_comments_list, per_page)
 
     page = request.GET.get('page', 1)
-    tab = request.GET.get('tab', 'all-comments') # Get current tab to paginate correctly
+    tab = request.GET.get('tab', 'all-comments')
 
     try:
         if tab == 'all-comments':
@@ -2169,21 +2163,21 @@ def comments_view(request):
         elif tab == 'pinned':
             comments = pinned_comments_paginator.page(page)
         else:
-            comments = all_comments_paginator.page(page) # Default to all comments
+            comments = all_comments_paginator.page(page)
     except PageNotAnInteger:
         comments = all_comments_paginator.page(1)
     except EmptyPage:
         comments = all_comments_paginator.page(all_comments_paginator.num_pages)
 
     context = {
-        'comments': comments, # This will be the paginated object for the active tab
+        'comments': comments,
         'all_comments_count': all_comments_list.count(),
         'bookmarked_comments_count': bookmarked_comments_list.count(),
         'liked_comments_count': liked_comments_list.count(),
         'pinned_comments_count': pinned_comments_list.count(),
         'search_query': query,
         'per_page': int(per_page),
-        'current_tab': tab, # Pass current tab to template for active state
+        'current_tab': tab,
         'filter_author': filter_author,
         'filter_ticket_id': filter_ticket_id,
         'filter_start_date': filter_start_date_str,
@@ -2277,7 +2271,7 @@ def toggle_pin_comment_ajax(request):
         try:
             data = json.loads(request.body)
             comment_id = data.get('comment_id')
-            is_pinned = data.get('is_pinned') # This will be a boolean
+            is_pinned = data.get('is_pinned')
 
             comment = get_object_or_404(Comment, id=comment_id)
             comment.is_pinned = is_pinned
@@ -2295,9 +2289,9 @@ def toggle_pin_comment_ajax(request):
                     'ticket_id': ticket.id,
                     'comments': comments,
                     'system_settings': system_settings,
-                    'request': request # Pass request to context for template logic (e.g., request.user)
+                    'request': request
                 },
-                request=request # Important for context processors and request-dependent template tags
+                request=request
             )
             
             messages.success(request, f"Comment {'pinned' if is_pinned else 'unpinned'} successfully!")
@@ -2447,699 +2441,3 @@ def bulk_unpin_comments(request):
     except Exception as e:
         return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
     return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
-
-@user_passes_test(is_admin)
-@require_POST
-def delete_comment_ajax(request, comment_id):
-    if request.headers.get('X-Requested-With') != 'XMLHttpRequest':
-        return JsonResponse({'success': False, 'message': 'Invalid request'}, status=400)
-    
-    try:
-        comment = get_object_or_404(Comment, id=comment_id)
-        comment.delete()
-        return JsonResponse({'success': True, 'message': 'Comment deleted successfully!'})
-    except Comment.DoesNotExist:
-        return JsonResponse({'success': False, 'message': 'Comment not found.'}, status=404)
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'}, status=500)
-
-
-def get_users_json(request):
-    query = request.GET.get('q', '').strip()
-    users = User.objects.all()
-    if query:
-        users = users.filter(Q(username__icontains=query) | Q(email__icontains=query))
-    return JsonResponse(list(users.values('id', 'username', 'role')), safe=False)
-
-@login_required
-def get_mentionable_users_json(request):
-    query = request.GET.get('q', '').strip()
-    ticket_id = request.GET.get('ticket_id') # Optional: for client-specific mentions
-    
-    system_settings = SystemSetting.objects.get_or_create(pk=1)[0]
-    # Ensure the system settings are fresh from the database
-    system_settings.refresh_from_db() 
-    mentionable_users_queryset = User.objects.none() # Start with an empty queryset
-
-    current_user_role = request.user.role
-
-    if current_user_role == 'admin':
-        if system_settings.mention_clients:
-            # Admins can mention clients (who are also Users with role 'client')
-            mentionable_users_queryset |= User.objects.filter(role='client')
-        if system_settings.mention_employees:
-            mentionable_users_queryset |= User.objects.filter(role='employee')
-        if system_settings.mention_admins:
-            mentionable_users_queryset |= User.objects.filter(role='admin')
-    elif current_user_role == 'employee':
-        if system_settings.mention_employees:
-            # Employees can mention other employees
-            mentionable_users_queryset |= User.objects.filter(role='employee')
-        if system_settings.mention_admins:
-            # Employees can mention admins
-            mentionable_users_queryset |= User.objects.filter(role='admin')
-    elif current_user_role == 'client':
-        if system_settings.mention_employees and ticket_id:
-            try:
-                ticket = Ticket.objects.get(id=ticket_id)
-                if ticket.technician:
-                    # Clients can only mention the assigned technician for that ticket
-                    mentionable_users_queryset |= User.objects.filter(id=ticket.technician.id)
-            except Ticket.DoesNotExist:
-                pass # No technician to mention if ticket doesn't exist or no technician assigned
-
-    # Apply search query to the combined queryset
-    if query:
-        mentionable_users_queryset = mentionable_users_queryset.filter(
-            Q(username__icontains=query) | Q(email__icontains=query)
-        )
-    
-    # Ensure unique users and exclude the current user from suggestions
-    mentionable_users_queryset = mentionable_users_queryset.distinct().exclude(id=request.user.id)
-
-    # Format the results
-    results = list(mentionable_users_queryset.values('id', 'username', 'role'))
-    return JsonResponse(results, safe=False)
-
-@user_passes_test(is_admin)
-def comment_search_suggestions(request):
-    query = request.GET.get('q', '').strip()
-    suggestions = []
-    if query:
-        # Search for comments where content, ticket title, or user username contains the query
-        comments = Comment.objects.filter(
-            Q(content__icontains=query) |
-            Q(ticket__title__icontains=query) |
-            Q(user__username__icontains=query)
-        ).values_list('content', flat=True).distinct()[:10] # Limit to 10 suggestions
-        
-        # Add ticket titles and usernames as suggestions if they match
-        ticket_titles = Ticket.objects.filter(title__icontains=query).values_list('title', flat=True).distinct()[:5]
-        user_usernames = User.objects.filter(username__icontains=query).values_list('username', flat=True).distinct()[:5]
-
-        suggestions = list(comments) + list(ticket_titles) + list(user_usernames)
-        suggestions = sorted(list(set(suggestions)), key=lambda x: x.lower()) # Remove duplicates and sort
-
-    return JsonResponse({'suggestions': suggestions})
-
-@user_passes_test(is_admin)
-@require_POST
-def share_comment(request, comment_id):
-    comment = get_object_or_404(Comment, id=comment_id)
-    share_with = request.POST.get('share_with')
-    # Here you would add the logic to handle the sharing of the comment
-    # For example, you could create a notification for the mentioned user
-    messages.success(request, f"Comment shared with {share_with}.")
-    return redirect('adminportal:review_ticket', ticket_id=comment.ticket.id)
-
-
-# Reports Views
-@user_passes_test(is_admin)
-@login_required
-def reports_overview(request):
-    # Overview Cards Data
-    total_users = User.objects.count()
-    total_clients = Client.objects.count()
-    active_tickets = Ticket.objects.exclude(status__in=['completed', 'rejected']).count()
-    
-    # Calculate average resolution time
-    # Only consider tickets that have been resolved (status='completed') and have a resolved_at timestamp
-    resolved_tickets = Ticket.objects.filter(status='completed', resolved_at__isnull=False)
-    
-    avg_resolution_time = resolved_tickets.annotate(
-        resolution_duration=ExpressionWrapper(F('resolved_at') - F('created_at'), output_field=DurationField())
-    ).aggregate(avg_time=Avg('resolution_duration'))['avg_time']
-
-    avg_resolution_days = None
-    if avg_resolution_time:
-        avg_resolution_days = round(avg_resolution_time.total_seconds() / (24 * 3600), 2)
-
-    # Ticket Trends Data (for chart - placeholder for now, will need actual data processing)
-    # Aggregate monthly ticket data for trends chart
-    # This is a simplified aggregation. For real-world, consider more robust time-series aggregation.
-    current_year = timezone.now().year
-    
-    tickets_created_monthly = Ticket.objects.filter(
-        created_at__year=current_year
-    ).annotate(month=ExtractMonth('created_at')).values('month').annotate(count=Count('id')).order_by('month')
-
-    tickets_completed_monthly = Ticket.objects.filter(
-        status='completed',
-        resolved_at__year=current_year
-    ).annotate(month=ExtractMonth('resolved_at')).values('month').annotate(count=Count('id')).order_by('month')
-
-    # Prepare data for JavaScript chart
-    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    tickets_created_counts = [0] * 12
-    tickets_completed_counts = [0] * 12
-
-    for data in tickets_created_monthly:
-        month_index = int(data['month']) - 1
-        tickets_created_counts[month_index] = data['count']
-
-    for data in tickets_completed_monthly:
-        month_index = int(data['month']) - 1
-        tickets_completed_counts[month_index] = data['count']
-
-    ticket_trends_data = {
-        'labels': months,
-        'tickets_created': tickets_created_counts,
-        'tickets_completed': tickets_completed_counts, # Changed from tickets_resolved
-    }
-
-    # Employee, Client, Ticket Distribution Data (for pie/doughnut charts)
-    employee_status_distribution = User.objects.filter(role='employee').values('status').annotate(count=Count('status'))
-    client_status_distribution = Client.objects.values('status').annotate(count=Count('status'))
-    ticket_status_distribution = Ticket.objects.values('status').annotate(count=Count('status'))
-
-    # Recent Activities
-    recent_activities = Notification.objects.filter(user=request.user).order_by('-created_at')[:5] # Or fetch from a more general activity log
-
-    context = {
-        'page_title': 'Reports Overview',
-        'total_users': total_users,
-        'total_clients': total_clients,
-        'active_tickets': active_tickets,
-        'avg_resolution_days': avg_resolution_days,
-        'ticket_trends_data': json.dumps(ticket_trends_data), # Convert to JSON for JS
-        'employee_status_distribution': json.dumps(list(employee_status_distribution)),
-        'client_status_distribution': json.dumps(list(client_status_distribution)),
-        'ticket_status_distribution': json.dumps(list(ticket_status_distribution)),
-        'recent_activities': recent_activities,
-    }
-    return render(request, 'adminportal/reports_overview.html', context)
-
-@user_passes_test(is_admin)
-@login_required
-def reports_users(request):
-    system_settings = SystemSetting.objects.first()
-    
-    # Overview Cards Data
-    total_users = User.objects.count()
-    
-    # Active Users (e.g., logged in within the last 30 days)
-    thirty_days_ago = timezone.now() - timezone.timedelta(days=30)
-    active_users = User.objects.filter(last_login__gte=thirty_days_ago).count()
-
-    # New Users This Month
-    current_month = timezone.now().month
-    current_year = timezone.now().year
-    new_users_this_month = User.objects.filter(
-        date_joined__month=current_month,
-        date_joined__year=current_year
-    ).count()
-
-    # User Status Distribution
-    user_status_distribution_queryset = User.objects.values('status').annotate(count=Count('status'))
-    user_status_distribution = {item['status']: item['count'] for item in user_status_distribution_queryset}
-
-    # User Registration Trends Data (for chart)
-    user_registration_monthly = User.objects.filter(
-        date_joined__year=current_year
-    ).annotate(month=ExtractMonth('date_joined')).values('month').annotate(count=Count('id')).order_by('month')
-
-    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    new_users_counts = [0] * 12
-    for data in user_registration_monthly:
-        month_index = int(data['month']) - 1
-        new_users_counts[month_index] = data['count']
-
-    # New Clients This Month
-    new_clients_this_month = Client.objects.filter(
-        created_at__month=current_month,
-        created_at__year=current_year
-    ).count()
-
-    # Client Registration Trends Data (for chart)
-    client_registration_monthly = Client.objects.filter(
-        created_at__year=current_year
-    ).annotate(month=ExtractMonth('created_at')).values('month').annotate(count=Count('id')).order_by('month')
-
-    new_clients_counts = [0] * 12
-    for data in client_registration_monthly:
-        month_index = int(data['month']) - 1
-        new_clients_counts[month_index] = data['count']
-
-    user_registration_trends_data = {
-        'labels': months,
-        'new_users': new_users_counts,
-        'new_clients': new_clients_counts,
-    }
-
-    # User Role Distribution Data (for chart)
-    user_role_distribution_queryset = User.objects.values('role').annotate(count=Count('role'))
-    user_role_labels = [item['role'].capitalize() for item in user_role_distribution_queryset]
-    user_role_counts = [item['count'] for item in user_role_distribution_queryset]
-    # Assign some default colors or fetch from a predefined palette
-    role_colors = ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796'] # Example colors
-    user_role_distribution_data = {
-        'labels': user_role_labels,
-        'counts': user_role_counts,
-        'colors': role_colors[:len(user_role_labels)], # Use enough colors for the roles
-    }
-
-    # All Users for the table
-    users = User.objects.all().order_by('-date_joined')
-
-    context = {
-        'page_title': 'User Reports',
-        'total_users': total_users,
-        'active_users': active_users,
-        'new_users_this_month': new_users_this_month,
-        'user_status_distribution': user_status_distribution, # Pass as dict for card display
-        'user_registration_trends_data': json.dumps(user_registration_trends_data),
-        'user_role_distribution_data': json.dumps(user_role_distribution_data),
-        'users': users,
-    }
-    return render(request, 'adminportal/reports_users.html', context)
-
-@user_passes_test(is_admin)
-@login_required
-def reports_tickets(request):
-    system_settings = SystemSetting.objects.first()
-
-    # Overview Cards Data
-    total_tickets = Ticket.objects.count()
-    open_tickets = Ticket.objects.exclude(status__in=['completed', 'rejected']).count()
-    completed_tickets = Ticket.objects.filter(status='completed').count()
-
-    # Calculate average resolution time
-    resolved_tickets = Ticket.objects.filter(status='completed', resolved_at__isnull=False)
-    avg_resolution_time = resolved_tickets.annotate(
-        resolution_duration=ExpressionWrapper(F('resolved_at') - F('created_at'), output_field=DurationField())
-    ).aggregate(avg_time=Avg('resolution_duration'))['avg_time']
-
-    avg_resolution_days = None
-    if avg_resolution_time:
-        avg_resolution_days = round(avg_resolution_time.total_seconds() / (24 * 3600), 2)
-
-    # Ticket Creation Trends Data (for chart)
-    current_year = timezone.now().year
-    ticket_creation_monthly = Ticket.objects.filter(
-        created_at__year=current_year
-    ).annotate(month=ExtractMonth('created_at')).values('month').annotate(count=Count('id')).order_by('month')
-
-    tickets_resolved_monthly = Ticket.objects.filter(
-        status='completed',
-        resolved_at__year=current_year
-    ).annotate(month=ExtractMonth('resolved_at')).values('month').annotate(count=Count('id')).order_by('month')
-
-    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    new_tickets_counts = [0] * 12
-    tickets_resolved_counts = [0] * 12
-
-    for data in ticket_creation_monthly:
-        month_index = int(data['month']) - 1
-        new_tickets_counts[month_index] = data['count']
-
-    for data in tickets_resolved_monthly:
-        month_index = int(data['month']) - 1
-        tickets_resolved_counts[month_index] = data['count']
-
-    ticket_creation_trends_data = {
-        'labels': months,
-        'new_tickets': new_tickets_counts,
-        'tickets_resolved': tickets_resolved_counts,
-    }
-
-    # Ticket Status Distribution Data (for chart)
-    ticket_status_distribution_queryset = Ticket.objects.values('status').annotate(count=Count('status'))
-    ticket_status_labels = [item['status'].replace('_', ' ').title() for item in ticket_status_distribution_queryset]
-    ticket_status_counts = [item['count'] for item in ticket_status_distribution_queryset]
-    status_colors = {
-        'pending': '#f6c23e',
-        'pending_approval': '#36b9cc',
-        'completed': '#1cc88a',
-        'rejected': '#e74a3b',
-        'default': '#858796'
-    }
-    # Retrieve the active ticket configuration profile
-    active_ticket_profile = TicketConfigurationProfile.objects.filter(is_active=True).first()
-
-    # Ensure the list comprehension correctly maps colors based on status
-    ticket_status_colors = [
-        (active_ticket_profile.pending_color if active_ticket_profile else status_colors['pending']) if item['status'] == 'pending' else
-        (active_ticket_profile.pending_approval_color if active_ticket_profile else status_colors['pending_approval']) if item['status'] == 'pending_approval' else
-        (active_ticket_profile.completed_color if active_ticket_profile else status_colors['completed']) if item['status'] == 'completed' else
-        (active_ticket_profile.rejected_color if active_ticket_profile else status_colors['rejected']) if item['status'] == 'rejected' else
-        status_colors['default']
-        for item in ticket_status_distribution_queryset
-    ]
-    ticket_status_distribution_data = {
-        'labels': ticket_status_labels,
-        'counts': ticket_status_counts,
-        'colors': ticket_status_colors,
-    }
-
-    # Ticket Priority Distribution Data (for chart)
-    ticket_priority_distribution_queryset = Ticket.objects.values('priority').annotate(count=Count('priority'))
-    ticket_priority_labels = [item['priority'].capitalize() for item in ticket_priority_distribution_queryset]
-    ticket_priority_counts = [item['count'] for item in ticket_priority_distribution_queryset]
-    priority_colors = {
-        'high': '#e74a3b',
-        'medium': '#f6c23e',
-        'low': '#1cc88a',
-        'default': '#858796'
-    }
-    ticket_priority_colors = [
-        (active_ticket_profile.high_priority_color if active_ticket_profile else priority_colors['high']) if item['priority'] == 'high' else
-        (active_ticket_profile.medium_priority_color if active_ticket_profile else priority_colors['medium']) if item['priority'] == 'medium' else
-        (active_ticket_profile.low_priority_color if active_ticket_profile else priority_colors['low']) if item['priority'] == 'low' else
-        priority_colors['default']
-        for item in ticket_priority_distribution_queryset
-    ]
-    ticket_priority_distribution_data = {
-        'labels': ticket_priority_labels,
-        'counts': ticket_priority_counts,
-        'colors': ticket_priority_colors,
-    }
-
-    # Tickets by Assignee Data (for chart)
-    tickets_by_assignee_queryset = User.objects.filter(
-        role='employee'
-    ).annotate(
-        assigned_ticket_count=Count('assigned_tickets')
-    ).order_by('-assigned_ticket_count')[:5] # Top 5 assignees
-
-    tickets_by_assignee_labels = [user.username for user in tickets_by_assignee_queryset]
-    tickets_by_assignee_counts = [user.assigned_ticket_count for user in tickets_by_assignee_queryset]
-    tickets_by_assignee_data = {
-        'labels': tickets_by_assignee_labels,
-        'counts': tickets_by_assignee_counts,
-    }
-
-    # All Tickets for the table
-    tickets = Ticket.objects.select_related('client', 'technician').order_by('-created_at')
-
-    context = {
-        'page_title': 'Ticket Reports',
-        'total_tickets': total_tickets,
-        'open_tickets': open_tickets,
-        'completed_tickets': completed_tickets,
-        'avg_resolution_days': avg_resolution_days,
-        'ticket_creation_trends_data': json.dumps(ticket_creation_trends_data),
-        'ticket_status_distribution_data': json.dumps(ticket_status_distribution_data),
-        'ticket_priority_distribution_data': json.dumps(ticket_priority_distribution_data),
-        'tickets_by_assignee_data': json.dumps(tickets_by_assignee_data),
-        'tickets': tickets,
-    }
-    return render(request, 'adminportal/reports_tickets.html', context)
-
-@user_passes_test(is_admin)
-@login_required
-def reports_clients(request):
-    context = {
-        'page_title': 'Client Reports',
-    }
-    return render(request, 'adminportal/reports_clients.html', context)
-
-@user_passes_test(is_admin)
-@login_required
-@require_POST
-def download_overview_report(request):
-    report_format = request.POST.get('format')
-    include_sections = request.POST.getlist('include_sections')
-
-    # Fetch data needed for the report
-    total_users = User.objects.count()
-    total_clients = Client.objects.count()
-    active_tickets = Ticket.objects.exclude(status__in=['completed', 'rejected']).count()
-    
-    resolved_tickets = Ticket.objects.filter(status='completed', resolved_at__isnull=False)
-    avg_resolution_time = resolved_tickets.annotate(
-        resolution_duration=ExpressionWrapper(F('resolved_at') - F('created_at'), output_field=DurationField())
-    ).aggregate(avg_time=Avg('resolution_duration'))['avg_time']
-    avg_resolution_days = round(avg_resolution_time.total_seconds() / (24 * 3600), 2) if avg_resolution_time else None
-
-    current_year = timezone.now().year
-    tickets_created_monthly = Ticket.objects.filter(
-        created_at__year=current_year
-    ).annotate(month=ExtractMonth('created_at')).values('month').annotate(count=Count('id')).order_by('month')
-    tickets_completed_monthly = Ticket.objects.filter(
-        status='completed',
-        resolved_at__year=current_year
-    ).annotate(month=ExtractMonth('resolved_at')).values('month').annotate(count=Count('id')).order_by('month')
-
-    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    tickets_created_counts = [0] * 12
-    tickets_completed_counts = [0] * 12
-    for data in tickets_created_monthly:
-        tickets_created_counts[int(data['month']) - 1] = data['count']
-    for data in tickets_completed_monthly:
-        tickets_completed_counts[int(data['month']) - 1] = data['count']
-    ticket_trends_data = {
-        'labels': months,
-        'tickets_created': tickets_created_counts,
-        'tickets_completed': tickets_completed_counts,
-    }
-
-    employee_status_distribution = User.objects.filter(role='employee').values('status').annotate(count=Count('status'))
-    client_status_distribution = Client.objects.values('status').annotate(count=Count('status'))
-    ticket_status_distribution = Ticket.objects.values('status').annotate(count=Count('status'))
-    recent_activities = Notification.objects.filter(user=request.user).order_by('-created_at')[:5]
-
-    if report_format == 'csv':
-        response = HttpResponse(content_type='text/csv')
-        response['Content-Disposition'] = 'attachment; filename="overview_report.csv"'
-        writer = csv.writer(response)
-        
-        if 'overview_cards' in include_sections:
-            writer.writerow(['Overview Report Summary'])
-            writer.writerow(['Total Users', total_users])
-            writer.writerow(['Total Clients', total_clients])
-            writer.writerow(['Active Tickets', active_tickets])
-            writer.writerow(['Avg. Resolution Time (Days)', avg_resolution_days if avg_resolution_days is not None else 'N/A'])
-            writer.writerow([])
-
-        if 'ticket_trends_chart' in include_sections:
-            writer.writerow(['Ticket Trends (Monthly)'])
-            writer.writerow(['Month', 'Tickets Created', 'Tickets Completed'])
-            for i, month in enumerate(months):
-                writer.writerow([month, tickets_created_counts[i], tickets_completed_counts[i]])
-            writer.writerow([])
-
-        if 'employee_distribution_chart' in include_sections:
-            writer.writerow(['Employee Status Distribution'])
-            writer.writerow(['Status', 'Count'])
-            for item in employee_status_distribution:
-                writer.writerow([item['status'].capitalize(), item['count']])
-            writer.writerow([])
-
-        if 'client_distribution_chart' in include_sections:
-            writer.writerow(['Client Status Distribution'])
-            writer.writerow(['Status', 'Count'])
-            for item in client_status_distribution:
-                writer.writerow([item['status'].capitalize(), item['count']])
-            writer.writerow([])
-
-        if 'ticket_status_distribution_chart' in include_sections:
-            writer.writerow(['Ticket Status Distribution'])
-            writer.writerow(['Status', 'Count'])
-            for item in ticket_status_distribution:
-                writer.writerow([item['status'].replace('_', ' ').title(), item['count']])
-            writer.writerow([])
-
-        if 'recent_activity' in include_sections:
-            writer.writerow(['Recent Activity'])
-            writer.writerow(['Content', 'URL', 'Created At'])
-            for activity in recent_activities:
-                writer.writerow([activity.content, activity.url, activity.created_at.strftime('%Y-%m-%d %H:%M:%S')])
-            writer.writerow([])
-
-        return response
-
-    elif report_format == 'pdf':
-        response = HttpResponse(content_type='application/pdf')
-        response['Content-Disposition'] = 'attachment; filename="overview_report.pdf"'
-
-        template_path = 'adminportal/reports/overview_report_pdf_template.html' # Create this template
-        context = {
-            'page_title': 'Reports Overview',
-            'include_overview_cards': 'overview_cards' in include_sections,
-            'include_ticket_trends_chart': 'ticket_trends_chart' in include_sections,
-            'include_employee_distribution_chart': 'employee_distribution_chart' in include_sections,
-            'include_client_distribution_chart': 'client_distribution_chart' in include_sections,
-            'include_ticket_status_distribution_chart': 'ticket_status_distribution_chart' in include_sections,
-            'include_recent_activity': 'recent_activity' in include_sections,
-            'total_users': total_users,
-            'total_clients': total_clients,
-            'active_tickets': active_tickets,
-            'avg_resolution_days': avg_resolution_days,
-            'ticket_trends_data': ticket_trends_data,
-            'employee_status_distribution': list(employee_status_distribution),
-            'client_status_distribution': list(client_status_distribution),
-            'ticket_status_distribution': list(ticket_status_distribution),
-            'recent_activities': recent_activities,
-            'request': request,
-        }
-        html = render_to_string(template_path, context)
-
-        result_file = BytesIO()
-        pisa_status = pisa.CreatePDF(html, dest=result_file)
-        if pisa_status.err:
-            return HttpResponse('We had some errors <pre>' + html + '</pre>')
-        return HttpResponse(result_file.getvalue(), content_type='application/pdf')
-
-    return HttpResponseBadRequest("Invalid report format requested.")
-
-@user_passes_test(is_admin)
-@login_required
-@require_POST
-def download_user_report(request):
-    report_format = request.POST.get('format')
-    include_sections = request.POST.getlist('include_sections') # Get list of selected sections
-
-    # Fetch data needed for the report
-    total_users = User.objects.count()
-    thirty_days_ago = timezone.now() - timezone.timedelta(days=30)
-    active_users = User.objects.filter(last_login__gte=thirty_days_ago).count()
-    current_month = timezone.now().month
-    current_year = timezone.now().year
-    new_users_this_month = User.objects.filter(
-        date_joined__month=current_month,
-        date_joined__year=current_year
-    ).count()
-    user_status_distribution_queryset = User.objects.values('status').annotate(count=Count('status'))
-    user_status_distribution = {item['status']: item['count'] for item in user_status_distribution_queryset}
-    users_data = User.objects.all().order_by('-date_joined')
-
-    if report_format == 'csv':
-        response = HttpResponse(content_type='text/csv')
-        response['Content-Disposition'] = 'attachment; filename="user_report.csv"'
-
-        writer = csv.writer(response)
-        
-        if 'overview_cards' in include_sections:
-            writer.writerow(['User Report Overview'])
-            writer.writerow(['Total Users', total_users])
-            writer.writerow(['Active Users (Last 30 Days)', active_users])
-            writer.writerow(['New Users (This Month)', new_users_this_month])
-            writer.writerow(['User Status Distribution (Active)', user_status_distribution.get('active', 0)])
-            writer.writerow(['User Status Distribution (Inactive)', user_status_distribution.get('inactive', 0)])
-            writer.writerow([]) # Blank line for separation
-
-        if 'user_list_table' in include_sections:
-            writer.writerow(['All Users'])
-            writer.writerow(['ID', 'Username', 'Email', 'Role', 'Status', 'Last Login', 'Date Joined'])
-            for user in users_data:
-                writer.writerow([
-                    user.id,
-                    user.username,
-                    user.email,
-                    user.role,
-                    user.status,
-                    user.last_login.strftime('%Y-%m-%d %H:%M:%S') if user.last_login else 'N/A',
-                    user.date_joined.strftime('%Y-%m-%d %H:%M:%S')
-                ])
-        return response
-
-    elif report_format == 'pdf':
-        response = HttpResponse(content_type='application/pdf')
-        response['Content-Disposition'] = 'attachment; filename="user_report.pdf"'
-
-        template_path = 'adminportal/reports/user_report_pdf_template.html' # Create this template
-        context = {
-            'page_title': 'User Report',
-            'include_overview_cards': 'overview_cards' in include_sections,
-            'include_user_list_table': 'user_list_table' in include_sections,
-            'total_users': total_users,
-            'active_users': active_users,
-            'new_users_this_month': new_users_this_month,
-            'user_status_distribution': user_status_distribution,
-            'users': users_data,
-            'request': request, # Pass request for absolute URLs if needed in template
-        }
-        html = render_to_string(template_path, context)
-
-        # Create a file-like object to write PDF data to
-        result_file = BytesIO()
-
-        # Convert HTML to PDF
-        pisa_status = pisa.CreatePDF(
-            html,                # the HTML to convert
-            dest=result_file)    # file handle to receive result
-
-        # If error, show error
-        if pisa_status.err:
-            return HttpResponse('We had some errors <pre>' + html + '</pre>')
-        return HttpResponse(result_file.getvalue(), content_type='application/pdf')
-
-    return HttpResponseBadRequest("Invalid report format requested.")
-
-@user_passes_test(is_admin)
-@login_required
-@require_POST
-def download_ticket_report(request):
-    report_format = request.POST.get('format')
-    include_sections = request.POST.getlist('include_sections')
-
-    # Fetch data needed for the report
-    total_tickets = Ticket.objects.count()
-    open_tickets = Ticket.objects.exclude(status__in=['completed', 'rejected']).count()
-    completed_tickets = Ticket.objects.filter(status='completed').count()
-
-    resolved_tickets = Ticket.objects.filter(status='completed', resolved_at__isnull=False)
-    avg_resolution_time = resolved_tickets.annotate(
-        resolution_duration=ExpressionWrapper(F('resolved_at') - F('created_at'), output_field=DurationField())
-    ).aggregate(avg_time=Avg('resolution_duration'))['avg_time']
-    avg_resolution_days = round(avg_resolution_time.total_seconds() / (24 * 3600), 2) if avg_resolution_time else None
-
-    tickets_data = Ticket.objects.select_related('client', 'technician').order_by('-created_at')
-
-    if report_format == 'csv':
-        response = HttpResponse(content_type='text/csv')
-        response['Content-Disposition'] = 'attachment; filename="ticket_report.csv"'
-        writer = csv.writer(response)
-
-        if 'overview_cards' in include_sections:
-            writer.writerow(['Ticket Report Overview'])
-            writer.writerow(['Total Tickets', total_tickets])
-            writer.writerow(['Open Tickets', open_tickets])
-            writer.writerow(['Completed Tickets', completed_tickets])
-            writer.writerow(['Avg. Resolution Time (Days)', avg_resolution_days if avg_resolution_days is not None else 'N/A'])
-            writer.writerow([])
-
-        if 'ticket_list_table' in include_sections:
-            writer.writerow(['All Tickets'])
-            writer.writerow(['ID', 'Title', 'Status', 'Priority', 'Client', 'Assigned To', 'Created At', 'Deadline', 'Resolved At'])
-            for ticket in tickets_data:
-                writer.writerow([
-                    ticket.id,
-                    ticket.title,
-                    ticket.status.capitalize(),
-                    ticket.priority.capitalize(),
-                    ticket.client.name if ticket.client else 'N/A',
-                    ticket.technician.username if ticket.technician else 'Unassigned',
-                    ticket.created_at.strftime('%Y-%m-%d %H:%M:%S'),
-                    ticket.deadline.strftime('%Y-%m-%d %H:%M:%S') if ticket.deadline else 'N/A',
-                    ticket.resolved_at.strftime('%Y-%m-%d %H:%M:%S') if ticket.resolved_at else 'N/A',
-                ])
-        return response
-
-    elif report_format == 'pdf':
-        response = HttpResponse(content_type='application/pdf')
-        response['Content-Disposition'] = 'attachment; filename="ticket_report.pdf"'
-
-        template_path = 'adminportal/reports/ticket_report_pdf_template.html' # Create this template
-        context = {
-            'page_title': 'Ticket Report',
-            'include_overview_cards': 'overview_cards' in include_sections,
-            'include_ticket_list_table': 'ticket_list_table' in include_sections,
-            'total_tickets': total_tickets,
-            'open_tickets': open_tickets,
-            'completed_tickets': completed_tickets,
-            'avg_resolution_days': avg_resolution_days,
-            'tickets': tickets_data,
-            'request': request,
-        }
-        html = render_to_string(template_path, context)
-
-        result_file = BytesIO()
-        pisa_status = pisa.CreatePDF(html, dest=result_file)
-        if pisa_status.err:
-            return HttpResponse('We had some errors <pre>' + html + '</pre>')
-        return HttpResponse(result_file.getvalue(), content_type='application/pdf')
-
-    return HttpResponseBadRequest("Invalid report format requested.")

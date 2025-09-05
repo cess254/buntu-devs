@@ -2,11 +2,11 @@ from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.utils import timezone # Import timezone
-from django.template.loader import render_to_string # Import render_to_string
-from django.urls import reverse, reverse_lazy # Import reverse and reverse_lazy
-from django.http import HttpResponseRedirect # Import HttpResponseRedirect
-from .models import SystemSetting, User, Ticket, Comment, Client # Import SystemSetting, User, Ticket, Comment, and Client model
+from django.utils import timezone
+from django.template.loader import render_to_string
+from django.urls import reverse, reverse_lazy
+from django.http import HttpResponseRedirect
+from .models import SystemSetting, User, Ticket, Comment, Client
 from django.utils.http import urlsafe_base64_decode
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_str
@@ -33,30 +33,26 @@ def user_login(request):
         try:
             user = User.objects.get(email=email)
         except User.DoesNotExist:
-            pass # User does not exist, will be handled by authenticate returning None
+            pass
 
-        system_settings = SystemSetting.objects.first() # Re-fetch system settings here to ensure it's available for this logic
+        system_settings = SystemSetting.objects.first()
 
-        if user: # Only apply lockout/inactive checks if user exists
+        if user:
             if system_settings and system_settings.user_status_management_enabled:
-                # Check if the account is locked
                 if user.is_locked():
                     messages.error(request, 'Your account is locked due to too many failed login attempts. Please try again later.')
                     return redirect('login')
 
-                # Check for inactive employee accounts
                 if user.role == 'employee' and user.status == 'inactive':
                     messages.error(request, 'Your account is inactive. Please contact the administrator.')
                     return redirect('login')
 
-        # Authenticate the user
         authenticated_user = authenticate(request, email=email, password=password)
 
         if authenticated_user is not None:
-            # Successful login: reset failed attempts and lockout
             authenticated_user.failed_login_attempts = 0
             authenticated_user.lockout_until = None
-            authenticated_user.status = 'active' # Ensure status is active on successful login
+            authenticated_user.status = 'active'
             authenticated_user.save()
             login(request, authenticated_user)
             if authenticated_user.role == 'admin':
@@ -66,7 +62,6 @@ def user_login(request):
             else:
                 messages.error(request, 'Invalid role assigned.')
         else:
-            # Failed login: increment attempts only if user exists
             if user:
                 user.failed_login_attempts += 1
                 system_settings = SystemSetting.objects.first()
@@ -96,19 +91,18 @@ def user_logout(request):
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import login
-from .models import User, Comment  # make sure this is your custom User model
+from .models import User, Comment
 from django.http import JsonResponse
-from allauth.account.utils import send_email_confirmation # Import send_email_confirmation
-from allauth.account.models import EmailAddress # Import EmailAddress
+from allauth.account.utils import send_email_confirmation
+from allauth.account.models import EmailAddress
 
-from .models import User, Client # make sure this is your custom User model and import Client
+from .models import User, Client
 
 def signup_client(request):
     if request.method == 'POST':
         email = request.POST.get('email')
         username = request.POST.get('username')
-        phone = request.POST.get('phone') # Get phone number
-        # No need for password and confirm_password here, allauth will handle it
+        phone = request.POST.get('phone')
 
         if User.objects.filter(email=email).exists():
             messages.error(request, "Email already exists.")
@@ -120,22 +114,19 @@ def signup_client(request):
         user = User.objects.create(
             email=email,
             username=username,
-            role=default_role, # Use the default role from SystemSetting
-            # Do not set password here, allauth will handle it
+            role=default_role,
         )
-        user.is_active = False # User is not active until email is verified
+        user.is_active = False
         user.save()
         
-        # Create a Client object only if the default role is 'client'
         if default_role == 'client':
             Client.objects.create(
-                user=user, # Link client to the newly created user
-                name=username, # Using username as client name
+                user=user,
+                name=username,
                 email=email,
                 phone=phone,
             )
         
-        # Send email confirmation for account activation
         send_email_confirmation(request, user, signup=True)
         messages.success(request, "Account created successfully! Please check your email for a verification link to set your password and activate your account.")
         return redirect('login')
@@ -168,14 +159,10 @@ def toggle_pin(request, comment_id):
     comment.is_pinned = not comment.is_pinned
     comment.save()
 
-    # Get all comments for the ticket, ordered by the Comment model's Meta class
-    # The Comment model's Meta class should handle ordering (pinned first, then by creation date)
     comments = Comment.objects.filter(ticket=comment.ticket).prefetch_related('bookmarked_by', 'likes')
     
-    # Get system settings for rendering comment items
     system_settings = SystemSetting.objects.first()
 
-    # Render each comment item individually
     updated_comment_items_html = []
     for c in comments:
         updated_comment_items_html.append(render_to_string(
@@ -203,7 +190,7 @@ def toggle_like(request, comment_id):
 
 
 @login_required
-def get_all_comments_for_ticket(request, comment_id): # comment_id is not strictly needed but kept for URL consistency
+def get_all_comments_for_ticket(request, comment_id):
     ticket_id = request.GET.get('ticket_id')
     if not ticket_id:
         return JsonResponse({'error': 'Ticket ID is required.'}, status=400)

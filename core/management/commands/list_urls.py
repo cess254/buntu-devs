@@ -11,9 +11,9 @@ class Command(BaseCommand):
 
     def _walk_patterns(self, patterns, prefix=""):
         for pattern in patterns:
-            if isinstance(pattern, URLPattern):  # actual route
+            if isinstance(pattern, URLPattern):
                 self.stdout.write(
                     f"{pattern.name} -> {prefix}{pattern.pattern}"
                 )
-            elif isinstance(pattern, URLResolver):  # included urls
+            elif isinstance(pattern, URLResolver): 
                 self._walk_patterns(pattern.url_patterns, prefix + str(pattern.pattern))

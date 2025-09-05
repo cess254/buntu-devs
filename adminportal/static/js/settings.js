@@ -1,6 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
   console.log('settings.js script loaded and DOMContentLoaded event fired.');
-  // Custom tab activation logic for settings page
   const settingsNavLinks = document.querySelectorAll('#settingsList .nav-link[data-section]');
   const settingsSections = document.querySelectorAll('.settings-section');
 
@@ -36,20 +35,20 @@ document.addEventListener('DOMContentLoaded', () => {
   if (settingsPageBody) {
     const settingsList = document.getElementById('settingsList');
     if (settingsList) {
-      settingsList.style.display = 'flex'; // Ensure it's visible and uses flex for column layout
+      settingsList.style.display = 'flex';
     }
   }
 
   settingsNavLinks.forEach(link => {
     link.addEventListener('click', function(event) {
-      event.preventDefault(); // Prevent default link behavior
+      event.preventDefault();
       const sectionId = this.getAttribute('data-section');
       activateSettingsSection(sectionId);
     });
   });
 
   // Initial tab activation based on URL hash or default to first tab
-  const initialHash = window.location.hash.substring(1); // Remove '#'
+  const initialHash = window.location.hash.substring(1);
   if (initialHash) {
     const targetTabLink = document.querySelector(`#settingsList a[data-section="${initialHash}"]`);
     if (targetTabLink) {
@@ -74,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (profileForm) {
         profileForm.classList.remove('d-none');
-        profileForm.style.display = 'block'; // Ensure it's displayed
+        profileForm.style.display = 'block';
         console.log('settings.js: profileForm display updated.');
     }
     if (showFormBtn) {
@@ -112,7 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     if (profileForm) {
         profileForm.classList.add('d-none');
-        profileForm.style.display = 'none'; // Ensure it's hidden
+        profileForm.style.display = 'none';
     }
     if (showFormBtn) {
         showFormBtn.classList.remove('d-none');
@@ -169,7 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (deleteProfileForm) {
               deleteProfileForm.action = profileUrl;
               const deleteProfileModalElement = document.getElementById('deleteProfileModal');
-              console.log('settings.js: deleteProfileModalElement found:', deleteProfileModalElement); // Debugging line
+              console.log('settings.js: deleteProfileModalElement found:', deleteProfileModalElement);
               if (deleteProfileModalElement) {
                   const deleteModal = new bootstrap.Modal(deleteProfileModalElement);
                   deleteModal.show();
@@ -184,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.form-check-input').forEach(switchEl => {
     switchEl.addEventListener('change', function() {
       const statusBadge = this.closest('.form-switch').nextElementSibling;
-      if (statusBadge) { // Ensure statusBadge exists before manipulating
+      if (statusBadge) {
         if (this.checked) {
           statusBadge.textContent = 'Enabled';
           statusBadge.className = 'status-badge badge-active';
@@ -202,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Generic Save button functionality for all settings forms, excluding specific ones
   document.querySelectorAll('.btn-save:not(#saveTicketProfileBtn)').forEach(saveBtn => {
     saveBtn.addEventListener('click', function(event) {
-      event.preventDefault(); // Prevent default form submission for animation
+      event.preventDefault();
       const form = this.closest('form');
       const originalText = this.innerHTML;
       this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
@@ -211,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Submit the form after a short delay to show animation
       setTimeout(() => {
         form.submit();
-      }, 500); // Short delay before actual submission
+      }, 500);
     });
   });
 
@@ -230,15 +229,15 @@ document.addEventListener('DOMContentLoaded', () => {
               event.preventDefault();
               console.warn('Prevented unintended submission of ticketConfigForm.');
           }
-          this._isExplicitlySubmitted = false; // Reset flag after potential submission
+          this._isExplicitlySubmitted = false;
       });
   }
 
   if (saveTicketProfileBtn) {
       saveTicketProfileBtn.addEventListener('click', function(event) {
-          event.preventDefault(); // Prevent default form submission for animation
+          event.preventDefault();
           const form = this.closest('form');
-          form._isExplicitlySubmitted = true; // Set flag to allow submission
+          form._isExplicitlySubmitted = true;
           const originalText = this.innerHTML;
           this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
           this.disabled = true;
@@ -246,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
           // Submit the form after a short delay to show animation
           setTimeout(() => {
               form.submit();
-          }, 500); // Short delay before actual submission
+          }, 500);
       });
   }
 
@@ -255,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
     cancelBtn.addEventListener('click', function() {
       const form = this.closest('form');
       if (form) {
-        form.reset(); // Reset the form fields
+        form.reset();
         // For file inputs, clear the value if needed (as reset() might not clear file input)
         form.querySelectorAll('input[type="file"]').forEach(fileInput => {
           fileInput.value = '';
@@ -284,9 +283,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Helper function to display Bootstrap Toasts
-  function showToast(message, type = 'success') { // type can be 'success', 'danger', 'info', 'warning'
+  function showToast(message, type = 'success') {
     const toastContainer = document.body;
-    const bgColorClass = type === 'success' ? 'bg-success' : (type === 'danger' ? 'bg-danger' : 'bg-info'); // Add more types if needed
+    const bgColorClass = type === 'success' ? 'bg-success' : (type === 'danger' ? 'bg-danger' : 'bg-info');
     const toastHtml = `
       <div class="toast align-items-center text-white ${bgColorClass} border-0" role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
@@ -324,7 +323,7 @@ document.addEventListener('DOMContentLoaded', () => {
           'X-CSRFToken': csrfToken,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({}) // No data needed for this test, but POST requires a body
+        body: JSON.stringify({})
       })
       .then(response => response.json())
       .then(data => {
@@ -332,13 +331,13 @@ document.addEventListener('DOMContentLoaded', () => {
           this.innerHTML = '<i class="fas fa-check"></i> Test Successful';
           this.classList.remove('btn-secondary');
           this.classList.add('btn-success');
-          showToast('SMTP Test Successful: ' + data.message, 'success'); // Use toast for success
+          showToast('SMTP Test Successful: ' + data.message, 'success');
         } else {
           this.innerHTML = '<i class="fas fa-times"></i> Test Failed';
           this.classList.remove('btn-secondary');
           this.classList.add('btn-danger');
           console.error('SMTP Test Failed:', data.message);
-          showToast('SMTP Test Failed: ' + data.message, 'danger'); // Use toast for failure
+          showToast('SMTP Test Failed: ' + data.message, 'danger');
         }
       })
       .catch(error => {
@@ -346,14 +345,14 @@ document.addEventListener('DOMContentLoaded', () => {
         this.classList.remove('btn-secondary');
         this.classList.add('btn-danger');
         console.error('Error during SMTP test:', error);
-        showToast('An unexpected error occurred during SMTP test. Check console for details.', 'danger'); // Use toast for unexpected errors
+        showToast('An unexpected error occurred during SMTP test. Check console for details.', 'danger');
       })
       .finally(() => {
         this.disabled = false;
         setTimeout(() => {
           this.innerHTML = originalText;
-          this.className = originalClasses; // Revert to original classes
-        }, 5000); // Display result for 5 seconds
+          this.className = originalClasses;
+        }, 5000);
       });
     });
   });
@@ -371,7 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Toggle password visibility
   if (toggleSmtpPasswordVisibilityBtn && eyeIcon && smtpPasswordField) {
       toggleSmtpPasswordVisibilityBtn.addEventListener('click', function() {
-          console.log('Toggle SMTP Password Visibility button clicked!'); // Added for debugging
+          console.log('Toggle SMTP Password Visibility button clicked!');
           if (smtpPasswordField.type === 'password') {
               smtpPasswordField.type = 'text';
               eyeIcon.classList.remove('fa-eye');
@@ -433,7 +432,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (profileTabs && currentProfileTabSpan) {
     profileTabs.addEventListener('shown.bs.tab', function (event) {
-      const activeTabName = event.target.textContent; // Get the text of the activated tab
+      const activeTabName = event.target.textContent;
       currentProfileTabSpan.textContent = activeTabName;
     });
   }
@@ -449,14 +448,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // When the offcanvas sidebar is shown
     offcanvasSidebar.addEventListener('show.bs.offcanvas', function () {
       if (body.classList.contains('settings-page-active')) {
-        settingsSidebar.style.display = 'none'; // Hide the settings sidebar
+        settingsSidebar.style.display = 'none';
       }
     });
 
     // When the offcanvas sidebar is hidden
     offcanvasSidebar.addEventListener('hidden.bs.offcanvas', function () {
       if (body.classList.contains('settings-page-active')) {
-        settingsSidebar.style.display = 'flex'; // Show the settings sidebar again
+        settingsSidebar.style.display = 'flex';
         // Let Bootstrap handle the complete removal/reset of the offcanvas state
       }
     });
@@ -466,8 +465,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (offcanvasCloseButton) {
       offcanvasCloseButton.addEventListener('click', function(event) {
         if (body.classList.contains('settings-page-active')) {
-          event.preventDefault(); // Prevent default Bootstrap close behavior
-          offcanvas.hide(); // Manually trigger hide to use our custom hidden.bs.offcanvas logic
+          event.preventDefault();
+          offcanvas.hide();
         }
         // If not on settings page, default Bootstrap behavior applies (collapse)
       });

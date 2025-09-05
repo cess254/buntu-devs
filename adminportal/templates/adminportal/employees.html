@@ -461,7 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function highlightRowFromHash() {
     const hash = window.location.hash;
     if (hash) {
-      const targetId = hash.substring(1); // Remove the '#'
+      const targetId = hash.substring(1); 
       const targetElement = document.getElementById(targetId);
       if (targetElement) {
         targetElement.classList.add('highlight-row');

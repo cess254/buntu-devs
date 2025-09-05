@@ -1,35 +1,35 @@
 :root {
-    --primary-color: #36393f; /* Dark grey for primary elements */
-    --secondary-color: #4f545c; /* Slightly lighter dark grey for secondary elements */
-    --background-light: #2b2d30; /* Lighter dark background */
-    --text-dark: #e0e0e0; /* Light text for dark backgrounds */
-    --text-light: #b0b0b0; /* Slightly darker light text */
-    --border-color: #5c6166; /* Grey border color */
-    --table-header-bg: #4f545c; /* Darker grey for table headers */
-    --table-row-hover-bg: #4f545c; /* Hover background for table rows */
-    --card-bg: #36393f; /* Dark background for cards */
-    --input-bg: #4f545c; /* Dark background for input fields */
-    --input-border: rgba(90, 98, 104, 0.2); /* Very subtle border for input fields */
-    --button-primary-bg: #007bff; /* Blue for primary buttons */
-    --button-primary-hover-bg: #0056b3; /* Darker blue on hover */
-    --button-secondary-bg: #6c757d; /* Grey for secondary buttons */
-    --button-secondary-hover-bg: #545b62; /* Darker grey on hover */
-    --success-color: #28a745; /* Green for success messages */
-    --info-color: #17a2b8; /* Cyan for info messages */
-    --warning-color: #ffc107; /* Yellow for warning messages */
-    --danger-color: #dc3545; /* Red for danger messages */
-    --link-color: #8ab4f8; /* Light blue for links */
-    --link-hover-color: #a2c4fa; /* Lighter blue on link hover */
-    --sidebar-bg: #36393f; /* Dark background for sidebar */
-    --sidebar-link-color: #e0e0e0; /* Light text for sidebar links */
-    --sidebar-link-hover-bg: #4f545c; /* Darker grey on sidebar link hover */
-    --header-bg: #36393f; /* Dark background for header */
-    --header-text-color: #e0e0e0; /* Light text for header */
-    --dropdown-bg: #36393f; /* Dark background for dropdowns, matching card-bg for consistency */
-    --dropdown-item-hover-bg: #4f545c; /* Smoother hover background for dropdown items */
-    --modal-bg: #36393f; /* Dark background for modals */
-    --modal-header-bg: #36393f; /* Dark header for modals */
-    --modal-border-color: #5c6166; /* Grey border for modals */
+    --primary-color: #36393f;
+    --secondary-color: #4f545c;
+    --background-light: #2b2d30;
+    --text-dark: #e0e0e0;
+    --text-light: #b0b0b0;
+    --border-color: #5c6166;
+    --table-header-bg: #4f545c;
+    --table-row-hover-bg: #4f545c;
+    --card-bg: #36393f;
+    --input-bg: #4f545c;
+    --input-border: rgba(90, 98, 104, 0.2);
+    --button-primary-bg: #007bff;
+    --button-primary-hover-bg: #0056b3;
+    --button-secondary-bg: #6c757d;
+    --button-secondary-hover-bg: #545b62;
+    --success-color: #28a745;
+    --info-color: #17a2b8;
+    --warning-color: #ffc107;
+    --danger-color: #dc3545;
+    --link-color: #8ab4f8;
+    --link-hover-color: #a2c4fa;
+    --sidebar-bg: #36393f;
+    --sidebar-link-color: #e0e0e0;
+    --sidebar-link-hover-bg: #4f545c;
+    --header-bg: #36393f;
+    --header-text-color: #e0e0e0;
+    --dropdown-bg: #36393f;
+    --dropdown-item-hover-bg: #4f545c;
+    --modal-bg: #36393f;
+    --modal-header-bg: #36393f;
+    --modal-border-color: #5c6166;
 }
 
 body {
@@ -52,8 +52,8 @@ body {
 .card {
     background-color: var(--card-bg);
     color: var(--text-dark);
-    border: none; /* Remove explicit border */
-    box-shadow: 0 0 0 0.25px rgba(255, 255, 255, 0.03); /* Very thin and slightly visible white shadow for border effect */
+    border: none;
+    box-shadow: 0 0 0 0.25px rgba(255, 255, 255, 0.03);
 }
 
 .stats-card {
@@ -68,7 +68,7 @@ body {
 .card .list-group-item {
     background-color: var(--card-bg);
     color: var(--text-dark);
-    border-bottom: 0.25px solid rgba(98, 98, 98, 0.161) !important; /* Very thin and slightly visible white line for list item separation */
+    border-bottom: 0.25px solid rgba(98, 98, 98, 0.161) !important;
 }
 
 .card .list-group-item a {
@@ -91,18 +91,14 @@ body {
     color: var(--header-text-color);
 }
 
-/* Remove card borders */
-
-/* Remove all table borders */
 .table,
 .table > tbody > tr > td,
 .table > thead > tr > th {
     border: none;
 }
 
-/* Add a subtle line only between rows for separation */
 .table > tbody > tr {
-    border-bottom: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border for table rows */
+    border-bottom: 0.5px solid rgba(80, 80, 80, 0.3);
 }
 
 .card-header {
@@ -112,21 +108,21 @@ body {
 }
 
 .table {
-    --bs-table-bg: var(--card-bg); /* Default background for table */
-    --bs-table-striped-bg: var(--background-light); /* Background for even rows */
-    --bs-table-hover-bg: var(--table-row-hover-bg); /* Background on hover */
-    --bs-table-color: var(--text-dark); /* Text color */
+    --bs-table-bg: var(--card-bg);
+    --bs-table-striped-bg: var(--background-light);
+    --bs-table-hover-bg: var(--table-row-hover-bg);
+    --bs-table-color: var(--text-dark);
     color: var(--text-dark);
 }
 
 .table thead th {
     background-color: var(--table-header-bg);
     color: var(--header-text-color);
-    border-color: transparent; /* Remove border from table header cells */
+    border-color: transparent;
 }
 
 .table tbody tr td {
-    border-color: transparent; /* Remove border from table body cells */
+    border-color: transparent;
 }
 
 .table tbody tr:hover {
@@ -134,12 +130,12 @@ body {
 }
 
 .table-striped {
-    --bs-table-bg: var(--card-bg); /* Default background for table-striped */
-    --bs-table-striped-bg: var(--background-light); /* Background for even rows in table-striped */
+    --bs-table-bg: var(--card-bg);
+    --bs-table-striped-bg: var(--background-light);
 }
 
 .table tbody td i {
-    color: var(--text-light); /* Adjust icon color for dark theme */
+    color: var(--text-light);
 }
 
 .table .btn-outline-primary {
@@ -152,7 +148,6 @@ body {
     color: var(--text-dark);
 }
 
-/* Make links in the table stand out slightly */
 .table > tbody > tr > td a {
     color: var(--link-color);
     text-decoration: none;
@@ -179,30 +174,29 @@ body {
 
 .form-label.text-dark,
 .ms-2.text-dark,
-.table-responsive .text-dark { /* Ensure text-dark applies within table-responsive */
+.table-responsive .text-dark {
     color: var(--text-dark) !important;
 }
 
-.table-responsive .text-muted { /* Ensure text-muted applies within table-responsive */
+.table-responsive .text-muted {
     color: var(--text-light) !important;
 }
 
-.card-body .text-muted { /* Ensure text-muted applies within card-body for pagination summary */
+.card-body .text-muted {
     color: var(--text-light) !important;
 }
 
 .card-body {
     background-color: var(--card-bg);
-    /* Replace the hard border with a softer, semi-transparent one */
-    border: 1px solid rgba(255, 255, 255, 0.02); /* Very faint white border */
+    border: 1px solid rgba(255, 255, 255, 0.02);
     color: var(--text-dark);
 }
 
 .form-select {
     background-color: var(--input-bg);
     color: var(--text-dark);
-    border-color: transparent; /* Remove default border */
-    border-radius: 0.375rem; /* Slightly more rounded corners for a smoother look */
+    border-color: transparent;
+    border-radius: 0.375rem;
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23f8f9fa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
 }
 
@@ -210,7 +204,7 @@ body {
     background-color: var(--input-bg);
     color: var(--text-dark);
     border-color: var(--button-primary-bg);
-    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.1); /* Softer focus shadow */
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.1);
 }
 
 .pagination .page-link {
@@ -282,29 +276,28 @@ a:hover {
 
 .dropdown-menu {
     background-color: var(--dropdown-bg);
-    border: 1px solid rgba(92, 97, 100, 0.2); /* Smoother, subtle border for dropdowns */
-    border-radius: 0.375rem; /* Consistent border-radius with form elements */
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); /* Subtle shadow for depth */
+    border: 1px solid rgba(92, 97, 100, 0.2);
+    border-radius: 0.375rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
 }
 
 .dropdown-item {
     color: var(--text-dark);
-    padding: 0.5rem 1rem; /* More padding for better touch targets */
+    padding: 0.5rem 1rem;
 }
 
 .dropdown-item:hover {
     background-color: var(--dropdown-item-hover-bg);
     color: var(--text-dark);
-    border-radius: 0.25rem; /* Slightly rounded corners for hover state */
+    border-radius: 0.25rem;
 }
 
 .modal-content {
     background-color: var(--modal-bg);
-    /* border-color: var(--modal-border-color); */ /* Removed conflicting border-color */
     color: var(--text-dark);
-    border-radius: 0.5rem; /* Smoother border-radius for modals */
-    border: none !important; /* Ensure no default border */
-    box-shadow: none !important; /* Ensure no default box-shadow */
+    border-radius: 0.5rem;
+    border: none !important;
+    box-shadow: none !important;
 }
 
 .modal-header {
@@ -317,7 +310,6 @@ a:hover {
     border-top-color: var(--modal-border-color);
 }
 
-/* Specific styles for admin portal elements */
 .admin-dashboard-card {
     background-color: var(--card-bg);
     color: var(--text-dark);
@@ -333,20 +325,17 @@ a:hover {
 }
 
 .ticket-status-badge {
-    /* Default badge styles, will be overridden by specific status classes */
     color: var(--text-dark);
     padding: .25em .4em;
     border-radius: .25rem;
 }
 
-/* Example status colors (adjust as needed) */
 .status-open { background-color: var(--info-color); }
 .status-in-progress { background-color: var(--warning-color); }
 .status-resolved { background-color: var(--success-color); }
 .status-closed { background-color: var(--secondary-color); }
 .status-reopened { background-color: var(--danger-color); }
 
-/* Adjustments for specific elements if needed */
 .main-content {
     background-color: var(--background-light);
 }
@@ -358,9 +347,9 @@ a:hover {
 }
 
 .avatar-wavy-teal {
-    background-color: var(--secondary-color); /* Darker background for dark theme */
-    color: var(--text-dark); /* Light text for dark theme */
-    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.1); /* Lighter shadow for dark theme */
+    background-color: var(--secondary-color);
+    color: var(--text-dark);
+    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.1);
 }
 
 .admin-header {
@@ -388,8 +377,8 @@ a:hover {
 
 .admin-header .dropdown-menu {
     background-color: var(--dropdown-bg);
-    border: 1px solid rgba(90, 98, 104, 0.2); /* Smoother, subtle border for dropdowns in header */
-    border-radius: 0.375rem; /* Consistent border-radius */
+    border: 1px solid rgba(90, 98, 104, 0.2);
+    border-radius: 0.375rem;
 }
 
 .admin-header .dropdown-item {
@@ -485,10 +474,9 @@ a:hover {
     color: var(--text-light) !important;
 }
 
-/* Dark theme specific styles for settings page */
 .dark-theme .settings-container .card {
     background-color: var(--card-bg);
-    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
+    border: 0.5px solid rgba(80, 80, 80, 0.3);
     color: var(--text-dark);
 }
 
@@ -543,7 +531,7 @@ a:hover {
 .dark-theme .form-switch .form-check-input {
     background-color: var(--card-bg);
     border-color: var(--secondary-color);
-    border-radius: 0.25em; /* Rounded corners for switch checkboxes */
+    border-radius: 0.25em;
 }
 
 .dark-theme .form-switch .form-check-input:checked {
@@ -556,13 +544,13 @@ a:hover {
 }
 
 .dark-theme .section-title {
-    color: var(--link-color) !important; /* Use a link color for section titles in dark theme */
+    color: var(--link-color) !important;
     border-bottom-color: var(--border-color);
 }
 
 .dark-theme .setting-card {
     background-color: var(--card-bg);
-    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
+    border: 0.5px solid rgba(80, 80, 80, 0.3);
 }
 
 .dark-theme .setting-label {
@@ -683,19 +671,18 @@ a:hover {
 }
 
 .dark-theme .cancel-button {
-    border: 1px solid var(--button-secondary-bg); /* Use secondary button color for consistency */
-    color: var(--text-light); /* Lighter text for better contrast */
-    background-color: var(--button-secondary-bg); /* Solid background for a smoother look */
-    border-radius: 0.375rem; /* Consistent border-radius */
+    border: 1px solid var(--button-secondary-bg);
+    color: var(--text-light);
+    background-color: var(--button-secondary-bg);
+    border-radius: 0.375rem;
 }
 
 .dark-theme .cancel-button:hover {
-    background-color: var(--button-secondary-hover-bg); /* Darker hover state */
-    color: var(--text-dark); /* Dark text on hover */
+    background-color: var(--button-secondary-hover-bg);
+    color: var(--text-dark);
     border-color: var(--button-secondary-hover-bg);
 }
 
-/* Dark theme specific styles for comments page */
 .dark-theme .stats-card .card-body .card-title,
 .dark-theme .stats-card .card-body h3 {
     color: var(--text-dark);
@@ -703,7 +690,7 @@ a:hover {
 
 .dark-theme .admin-card {
     background-color: var(--card-bg);
-    border: none; /* Remove explicit border */
+    border: none;
     
 }
 
@@ -723,16 +710,16 @@ a:hover {
 }
 
 .dark-theme .nav-tabs {
-    border-bottom: 1px solid rgba(59, 58, 58, 0.333); /* Thin and slightly dark horizontal line */
+    border-bottom: 1px solid rgba(59, 58, 58, 0.333);
 }
 
 .dark-theme .nav-tabs .nav-link {
-    border-color: rgba(67, 67, 67, 0.25); /* Thin and slightly dark border for non-active tabs */
+    border-color: rgba(67, 67, 67, 0.25);
 }
 
 .dark-theme .nav-tabs .nav-link:hover {
-    border-bottom: 1px solid var(--link-color); /* Subtle stroke on hover */
-    color: var(--link-color); /* Change text color on hover */
+    border-bottom: 1px solid var(--link-color);
+    color: var(--link-color);
 }
 
 .dark-theme .nav-tabs .nav-link.active {
@@ -833,8 +820,8 @@ a:hover {
 }
 
 .dark-theme .table .form-select {
-    border: 1px solid rgba(92, 97, 100, 0.2); /* Smoother, subtle border for table action dropdowns */
-    border-radius: 0.375rem; /* Consistent border-radius */
+    border: 1px solid rgba(92, 97, 100, 0.2);
+    border-radius: 0.375rem;
 }
 
 .dark-theme .table {
@@ -860,13 +847,13 @@ a:hover {
 }
 
 .dark-theme .table tbody tr td .comment-content {
-    color: var(--text-dark); /* Ensure comment content text is dark */
+    color: var(--text-dark);
 }
 
 .dark-theme .form-check-input {
-    background-color: var(--card-bg); /* Use card background color for unchecked checkboxes */
-    border-color: var(--secondary-color); /* Use secondary color for unchecked checkbox border */
-    border-radius: 0.25em; /* Rounded corners for checkboxes */
+    background-color: var(--card-bg);
+    border-color: var(--secondary-color);
+    border-radius: 0.25em;
 }
 
 .dark-theme .form-check-input:checked {
@@ -905,7 +892,7 @@ a:hover {
     color: var(--text-dark);
 }
 
-.dark-theme .card-footer.d-flex { /* For the table footer */
+.dark-theme .card-footer.d-flex {
     background-color: var(--header-bg);
     border-top-color: var(--border-color);
     color: var(--text-dark);
@@ -941,22 +928,22 @@ a:hover {
 }
 
 .dark-theme .btn-outline-primary {
-    color: var(--text-light); /* Unified text color for consistency */
-    border-color: var(--text-light); /* Unified border color for consistency */
+    color: var(--text-light);
+    border-color: var(--text-light);
 }
 
 .dark-theme .btn-outline-primary i {
-    color: var(--text-dark) !important; /* Ensure icon color is light */
+    color: var(--text-dark) !important;
 }
 
 .dark-theme .btn-outline-primary:hover {
-    background-color: var(--text-light); /* Unified hover background */
-    color: var(--background-light); /* Text color on hover */
-    border-color: var(--text-light); /* Unified hover border color */
+    background-color: var(--text-light);
+    color: var(--background-light);
+    border-color: var(--text-light);
 }
 
 .dark-theme .btn-outline-primary:hover i {
-    color: var(--background-light) !important; /* Ensure icon color changes on hover */
+    color: var(--background-light) !important;
 }
 
 .dark-theme .form-control {
@@ -1028,22 +1015,22 @@ a:hover {
 }
 
 .dark-theme .btn-outline-danger {
-    color: var(--text-light); /* Unified text color for consistency */
-    border-color: var(--text-light); /* Unified border color for consistency */
+    color: var(--text-light);
+    border-color: var(--text-light);
 }
 
 .dark-theme .btn-outline-danger i {
-    color: var(--text-dark) !important; /* Ensure icon color is light */
+    color: var(--text-dark) !important;
 }
 
 .dark-theme .btn-outline-danger:hover {
-    background-color: var(--text-light); /* Unified hover background */
-    color: var(--background-light); /* Text color on hover */
-    border-color: var(--text-light); /* Unified hover border color */
+    background-color: var(--text-light);
+    color: var(--background-light);
+    border-color: var(--text-light);
 }
 
 .dark-theme .btn-outline-danger:hover i {
-    color: var(--background-light) !important; /* Ensure icon color changes on hover */
+    color: var(--background-light) !important;
 }
 
 .dark-theme .table {
@@ -1079,7 +1066,7 @@ a:hover {
 .dark-theme .form-check-input {
     background-color: var(--card-bg);
     border-color: var(--secondary-color);
-    border-radius: 0.25em; /* Rounded corners for checkboxes */
+    border-radius: 0.25em;
 }
 
 .dark-theme .form-check-input:checked {
@@ -1139,11 +1126,10 @@ a:hover {
     color: var(--text-dark);
 }
 
-/* Dark theme specific styles for view_ticket page */
 .dark-theme .ticket-detail-card {
     background-color: var(--card-bg);
-    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); /* Professional dark shadow */
+    border: 0.5px solid rgba(80, 80, 80, 0.3);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
     color: var(--text-dark);
 }
 
@@ -1158,48 +1144,47 @@ a:hover {
     color: var(--text-dark);
 }
 
-/* Styles for the description and solution sections */
 .dark-theme .mb-4.ticket-detail-card {
-    background-color: var(--card-bg); /* Dark background for these sections */
-    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); /* Professional dark shadow */
-    padding: 1rem; /* Add some padding */
-    border-radius: 0.375rem; /* Rounded corners */
+    background-color: var(--card-bg);
+    border: 0.5px solid rgba(80, 80, 80, 0.3);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    padding: 1rem;
+    border-radius: 0.375rem;
 }
 
 .dark-theme .mb-4.ticket-detail-card h6 {
-    color: var(--link-color) !important; /* Ensure primary text is visible */
+    color: var(--link-color) !important;
 }
 
 .dark-theme .mb-4.ticket-detail-card p {
-    color: var(--text-dark) !important; /* Ensure body text is visible */
+    color: var(--text-dark) !important;
 }
 
 .dark-theme .ticket-detail-card .text-muted {
-    color: var(--text-light) !important; /* Ensure muted text is visible */
+    color: var(--text-light) !important;
 }
 
 .dark-theme .position-sticky .bg-body-tertiary {
-    background-color: var(--card-bg) !important; /* Apply card background to sticky meta info */
-    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); /* Professional dark shadow */
+    background-color: var(--card-bg) !important;
+    border: 0.5px solid rgba(80, 80, 80, 0.3);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
     color: var(--text-dark);
 }
 
 .dark-theme .position-sticky .text-muted {
-    color: var(--text-light) !important; /* Ensure muted text is visible */
+    color: var(--text-light) !important;
 }
 
 .dark-theme .position-sticky strong {
-    color: var(--text-dark) !important; /* Ensure strong text is visible */
+    color: var(--text-dark) !important;
 }
 
 .dark-theme .position-sticky .text-primary {
-    color: var(--link-color) !important; /* Ensure primary text is visible */
+    color: var(--link-color) !important;
 }
 
 .dark-theme .position-sticky .text-danger {
-    color: var(--danger-color) !important; /* Ensure danger text is visible */
+    color: var(--danger-color) !important;
 }
 
 .dark-theme .position-sticky .btn-success {
@@ -1227,16 +1212,16 @@ a:hover {
 }
 
 .dark-theme .scrollable-solution {
-    background-color: var(--input-bg); /* Dark background for solution box */
-    border: 1px solid var(--input-border); /* Subtle border */
-    border-radius: 0.375rem; /* Rounded corners */
+    background-color: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 0.375rem;
     padding: 1rem;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3); /* Inset shadow for depth */
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
     color: var(--text-dark);
 }
 
 .dark-theme .scrollable-solution p {
-    color: var(--text-dark) !important; /* Ensure text is visible */
+    color: var(--text-dark) !important;
 }
 
 
@@ -1309,7 +1294,7 @@ a:hover {
     background-color: var(--button-secondary-bg);
     border-color: var(--button-secondary-bg);
     color: var(--text-dark);
-    border-radius: 0.375rem; /* Consistent border-radius */
+    border-radius: 0.375rem;
 }
 
 .dark-theme .modal-footer .btn-secondary:hover {
@@ -1342,7 +1327,6 @@ a:hover {
     color: var(--text-dark);
 }
 
-/* Dark theme specific styles for notifications page */
 .dark-theme .list-group-item {
     background-color: var(--card-bg);
     color: var(--text-dark);
@@ -1359,12 +1343,12 @@ a:hover {
     .dark-theme .container .card {
         margin-left: 0 !important;
         margin-right: 0 !important;
-        border-radius: 0 !important; /* Remove border-radius for full width */
+        border-radius: 0 !important;
     }
 }
 
 .dark-theme .list-group-item.notification-unread {
-    background-color: var(--background-light); /* Slightly different background for unread */
+    background-color: var(--background-light);
 }
 
 .dark-theme .list-group-item.notification-unread a {
@@ -1399,7 +1383,6 @@ a:hover {
     color: var(--danger-color);
 }
 
-/* Dark theme specific styles for offcanvas sidebar */
 .dark-theme .offcanvas {
     background-color: var(--sidebar-bg);
     color: var(--sidebar-link-color);
@@ -1434,39 +1417,38 @@ a:hover {
 }
 
 .dark-theme .offcanvas .btn-close {
-    filter: invert(1) grayscale(1) brightness(2); /* Make the X icon white */
-    color: var(--text-dark); /* Ensure the color is white if it's a character */
+    filter: invert(1) grayscale(1) brightness(2);
+    color: var(--text-dark);
 }
 
 .dark-theme .offcanvas hr {
     border-color: var(--border-color);
 }
 
-/* Dark theme styles for the header icon area */
 .dark-theme .admin-header .header-icon-area {
-    background-color: var(--secondary-color); /* Use a slightly different dark grey for subtle difference */
-    border-radius: 25px; /* Rounded corners */
-    padding: 5px 10px; /* Adjust padding as needed */
-    margin-left: 15px; /* Space from the search bar */
+    background-color: var(--secondary-color);
+    border-radius: 25px;
+    padding: 5px 10px;
+    margin-left: 15px;
 }
 
 .dark-theme .admin-header .header-icon-area .nav-item {
-    margin-right: 0 !important; /* Remove default right margin from nav-items within this area */
+    margin-right: 0 !important;
 }
 
 .dark-theme .admin-header .header-icon-area .nav-link {
-    padding: 8px 12px; /* Adjust padding for icons */
-    border-radius: 20px; /* Make individual icon backgrounds rounded */
+    padding: 8px 12px;
+    border-radius: 20px;
     transition: background-color 0.2s ease;
-    color: var(--text-dark); /* Ensure icons are visible in dark mode */
+    color: var(--text-dark);
 }
 
 .dark-theme .admin-header .header-icon-area .nav-link:hover {
-    background-color: rgba(255, 255, 255, 0.05); /* Subtle hover effect with light tint */
+    background-color: rgba(255, 255, 255, 0.05);
 }
 
 .dark-theme .admin-header .header-icon-area .nav-link i {
-    color: var(--text-dark); /* Ensure icon color is correct */
+    color: var(--text-dark);
 }
 
 @keyframes blink-highlight-search {
@@ -1474,7 +1456,7 @@ a:hover {
     box-shadow: none;
   }
   70% {
-    box-shadow: 0 0 0 2000px #b78160 inset; /* fills the whole row with red */
+    box-shadow: 0 0 0 2000px #b78160 inset;
   }
 }
 
@@ -1486,7 +1468,6 @@ a:hover {
 
 
 
-/* Scrollbar styles for dark theme */
 ::-webkit-scrollbar {
     width: 12px;
     height: 12px;
@@ -1507,47 +1488,43 @@ a:hover {
     background-color: var(--primary-color);
 }
 
-/* Firefox scrollbar styles */
 html {
     scrollbar-width: thin;
     scrollbar-color: var(--secondary-color) var(--background-light);
 }
 
-/* Modal Overrides for Professional Look */
 .modal-content {
     border: none;
-    box-shadow: none; /* Remove any default box-shadow */
+    box-shadow: none;
 }
 
 .dark-theme .modal-content {
     border: none;
-    box-shadow: none; /* Remove any default box-shadow */
+    box-shadow: none;
 }
 
-/* Make 'x' buttons white on dark mode */
 .modal-header .btn-close {
-    filter: invert(1) grayscale(1) brightness(2); /* Make the X icon white */
-    color: var(--text-dark); /* Ensure the color is white if it's a character */
+    filter: invert(1) grayscale(1) brightness(2);
+    color: var(--text-dark);
 }
 
 .dark-theme .modal-header .btn-close {
-    filter: invert(1) grayscale(1) brightness(2); /* Make the X icon white */
-    color: var(--text-dark); /* Ensure the color is white if it's a character */
+    filter: invert(1) grayscale(1) brightness(2);
+    color: var(--text-dark);
 }
 
-/* Comment Specific Dark Theme Styles */
 .dark-theme .comment {
   background-color: var(--card-bg);
-  border: 0.5px solid rgba(101, 102, 104, 0.3); /* More subtle border for comments */
+  border: 0.5px solid rgba(101, 102, 104, 0.3);
 }
 
 .dark-theme .comment-content p {
-  color: var(--text-dark); /* Ensure comment content text is visible */
+  color: var(--text-dark);
 }
 
 .dark-theme .comment-actions {
-  border-top: 0.8px solid rgba(96, 94, 94, 0.6) !important; /* Add a subtle line above actions */
-  padding-top: 10px; /* Add padding above the line */
+  border-top: 0.8px solid rgba(96, 94, 94, 0.6) !important;
+  padding-top: 10px;
 }
 
 .dark-theme .comment-header .ms-3 a {
@@ -1581,48 +1558,47 @@ html {
 }
 
 .dark-theme .pinned-comment-border {
-  border-color: var(--info-color) !important; /* Make pinned comment border more visible */
+  border-color: var(--info-color) !important;
 }
 
 .dark-theme .response-username {
-  color: var(--link-color) !important; /* Make @test text more visible */
+  color: var(--link-color) !important;
 }
 
-/* Dark theme specific styles for comments section */
 .dark-theme .comments-section {
-    background-color: var(--card-bg); /* Use card background for the comments section */
-    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); /* Professional dark shadow */
-    padding: 1rem; /* Add some padding */
-    border-radius: 0.375rem; /* Rounded corners */
+    background-color: var(--card-bg);
+    border: 0.5px solid rgba(80, 80, 80, 0.3);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    padding: 1rem;
+    border-radius: 0.375rem;
 }
 
 .dark-theme .comments-section summary {
-    color: var(--text-dark); /* Ensure summary text is dark */
+    color: var(--text-dark);
 }
 
 .dark-theme .comments-section .comments-toggle {
-    color: var(--link-color) !important; /* Ensure toggle text is primary color */
+    color: var(--link-color) !important;
 }
 
 .dark-theme .comments-section .comments-toggle svg {
-    color: var(--link-color) !important; /* Ensure arrow icon is primary color */
+    color: var(--link-color) !important;
 }
 
 .dark-theme .comments-section .text-muted {
-    color: var(--text-light) !important; /* Ensure muted text is light */
+    color: var(--text-light) !important;
 }
 
 .dark-theme .add-comment-form {
-    background-color: var(--card-bg); /* Use card background for the add comment form */
-    padding: 1rem; /* Add some padding */
-    border-radius: 0.375rem; /* Rounded corners */
-    border: 0.5px solid rgba(80, 80, 80, 0.3); /* Subtle dark grey border */
+    background-color: var(--card-bg);
+    padding: 1rem;
+    border-radius: 0.375rem;
+    border: 0.5px solid rgba(80, 80, 80, 0.3);
 }
 
 .dark-theme .add-comment-form .user-avatar {
-    background-color: var(--secondary-color) !important; /* Darker background for avatar */
-    color: var(--text-dark) !important; /* Light text for avatar */
+    background-color: var(--secondary-color) !important;
+    color: var(--text-dark) !important;
 }
 
 .dark-theme .add-comment-form .form-control {
@@ -1675,7 +1651,6 @@ html {
     border-color: var(--info-color);
 }
 
-/* Dark theme specific styles for create_ticket page */
 .dark-theme .card.shadow-sm {
     background-color: var(--card-bg);
     border: 0.5px solid rgba(80, 80, 80, 0.3);
@@ -1683,7 +1658,7 @@ html {
 }
 
 .dark-theme .breadcrumb-item::before {
-    color: var(--text-light) !important; /* Ensure the breadcrumb separator is visible */
+    color: var(--text-light) !important;
 }
 
 .dark-theme .breadcrumb-item a {
@@ -1756,7 +1731,6 @@ html {
     color: var(--text-dark);
 }
 
-/* Dark theme specific styles for notifications page */
 .dark-theme .list-group-item {
     background-color: var(--card-bg);
     color: var(--text-dark);
@@ -1764,7 +1738,7 @@ html {
 }
 
 .dark-theme .list-group-item.notification-unread {
-    background-color: var(--background-light); /* Slightly different background for unread */
+    background-color: var(--background-light);
 }
 
 .dark-theme .list-group-item.notification-unread a {

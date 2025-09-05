@@ -1,12 +1,11 @@
-from django.shortcuts import render, redirect # Import redirect
+from django.shortcuts import render, redirect 
 from django.urls import reverse
 from django.utils import timezone
 from django.conf import settings
 from .models import SystemSetting
-from django.contrib.auth import logout # Import logout
-import datetime # Import datetime
-from django.contrib import messages # Import messages
-
+from django.contrib.auth import logout 
+import datetime 
+from django.contrib import messages
 class MaintenanceModeMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -24,8 +23,7 @@ class MaintenanceModeMiddleware:
                     return self.get_response(request)
                 return render(request, 'maintenance.html', status=503)
         except Exception:
-            # If SystemSetting table doesn't exist yet (e.g., during initial migrations)
-            # or any other error, just proceed normally.
+           
             pass
 
         response = self.get_response(request)
@@ -50,10 +48,7 @@ class SessionTimeoutMiddleware:
                     # Ensure last_activity_dt is timezone-aware
                     last_activity_dt = datetime.datetime.fromtimestamp(last_activity, tz=datetime.timezone.utc)
                     if (timezone.now() - last_activity_dt).total_seconds() > settings.SESSION_COOKIE_AGE:
-                        # Temporarily comment out logout and redirect for debugging
-                        # logout(request)
-                        # messages.info(request, "Your session has expired due to inactivity. Please log in again.")
-                        # return redirect('login')
+                        
                         print("Session would have expired, but logout/redirect is temporarily disabled for debugging.")
                 
                 # Update last activity on every request
@@ -86,14 +81,14 @@ class SystemSettingsMiddleware:
                     settings.DATE_FORMAT = system_settings.date_format
                 else:
                     # Reset to default if no setting is found
-                    settings.DATE_FORMAT = 'Y-m-d' # Or whatever your default is in settings.py
+                    settings.DATE_FORMAT = 'Y-m-d' 
             else:
                 timezone.deactivate()
-                settings.DATE_FORMAT = 'Y-m-d' # Ensure default if no SystemSetting exists
+                settings.DATE_FORMAT = 'Y-m-d' 
         except Exception:
-            # Handle cases where SystemSetting table might not exist yet (e.g., during initial migrations)
+            # Handle cases where SystemSetting table might not exist yet 
             timezone.deactivate()
-            settings.DATE_FORMAT = 'Y-m-d' # Ensure default if error occurs
+            settings.DATE_FORMAT = 'Y-m-d' 
 
         response = self.get_response(request)
         return response

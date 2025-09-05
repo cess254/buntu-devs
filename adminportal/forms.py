@@ -2,8 +2,7 @@ from django import forms
 from django.contrib.auth.forms import PasswordChangeForm
 from core.models import SystemSetting, User, TicketConfigurationProfile
 from django.forms import widgets
-import pytz # Import pytz
-
+import pytz
 class ChangePasswordForm(PasswordChangeForm):
     old_password = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}), label="Current Password")
     new_password1 = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}), label="New Password")
@@ -135,7 +134,7 @@ class NotificationsEmailsForm(forms.ModelForm):
         # If an instance exists and has an SMTP password, set a masked initial value
         if self.instance and self.instance.smtp_password:
             self.fields['smtp_password'].initial = '••••••••' # Display masked value
-            # Add a custom attribute to the widget to indicate a value is present
+            
             self.fields['smtp_password'].widget.attrs['data-has-value'] = 'true'
         else:
             self.fields['smtp_password'].widget.attrs['data-has-value'] = 'false'

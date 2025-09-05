@@ -311,7 +311,7 @@ function initTicketStatusDistributionChart() {
                         }
                     },
                     legend: {
-                        display: false // Hide legend as labels are on X-axis
+                        display: false
                     },
                 }
             },
@@ -427,7 +427,7 @@ function initUserRoleDistributionChart() {
         var userRoleDistributionData = JSON.parse(document.getElementById('user-role-distribution-data').textContent);
         var userRoleLabels = userRoleDistributionData.labels;
         var userRoleCounts = userRoleDistributionData.counts;
-        var userRoleColors = userRoleDistributionData.colors || ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796']; // Default colors
+        var userRoleColors = userRoleDistributionData.colors || ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796'];
 
         new Chart(ctxUserRole, {
             type: 'doughnut',
@@ -452,7 +452,7 @@ function initUserRoleDistributionChart() {
                         displayColors: false,
                         caretPadding: 10,
                     },
-                    legend: { display: true, position: 'bottom' }, // Display legend for role distribution
+                    legend: { display: true, position: 'bottom' },
                 },
                 cutout: '80%',
             },
@@ -568,7 +568,7 @@ function initTicketPriorityDistributionChart() {
         var ticketPriorityDistributionData = JSON.parse(document.getElementById('ticket-priority-distribution-data').textContent);
         var priorityLabels = ticketPriorityDistributionData.labels;
         var priorityCounts = ticketPriorityDistributionData.counts;
-        var priorityColors = ticketPriorityDistributionData.colors || ['#e74a3b', '#f6c23e', '#1cc88a']; // High, Medium, Low
+        var priorityColors = ticketPriorityDistributionData.colors || ['#e74a3b', '#f6c23e', '#1cc88a'];
 
         new Chart(ctxTicketPriority, {
             type: 'doughnut',

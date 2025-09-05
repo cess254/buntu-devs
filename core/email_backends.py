@@ -17,7 +17,7 @@ class DynamicEmailBackend(EmailBackend):
                 self.password = system_settings.smtp_password
                 self.use_tls = system_settings.smtp_use_tls
                 self.use_ssl = system_settings.smtp_use_ssl
-                self.fail_silently = False # Set to False to raise exceptions for debugging
+                self.fail_silently = False 
             else:
                 # Fallback to default settings if no SystemSetting exists
                 self.host = settings.EMAIL_HOST

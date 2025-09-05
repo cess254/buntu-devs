@@ -66,7 +66,7 @@ class TicketAdmin(admin.ModelAdmin):
             Notification.objects.create(
                 user=obj.technician,
                 content=f"You have been assigned to Ticket #{obj.id}: '{obj.title}'",
-                url=f"/admin/tickets/view/{obj.id}/" # Add URL for direct access to the ticket
+                url=f"/admin/tickets/view/{obj.id}/"
             )
 
             # ✅ Respect technician’s email settings

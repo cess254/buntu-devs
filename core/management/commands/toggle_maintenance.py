@@ -7,7 +7,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument(
             'action',
-            nargs='?', # Makes the argument optional
+            nargs='?', 
             type=str,
             help='Specify "on" to enable, "off" to disable, or omit to toggle.',
             choices=['on', 'off', 'toggle'],
@@ -29,7 +29,7 @@ class Command(BaseCommand):
         elif action == 'off':
             new_status = False
             message = "Maintenance mode disabled."
-        else: # action == 'toggle'
+        else: 
             new_status = not current_status
             message = f"Maintenance mode toggled from {'on' if current_status else 'off'} to {'on' if new_status else 'off'}."
 

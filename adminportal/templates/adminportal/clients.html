@@ -345,8 +345,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function highlightRowFromHash() {
     const hash = window.location.hash;
     if (hash) {
-      const targetId = hash.substring(1); // Remove the '#'
-      applyHighlightAndScroll(targetId, 'highlight-row', 2500); // Existing notification highlight
+      const targetId = hash.substring(1); 
+      applyHighlightAndScroll(targetId, 'highlight-row', 2500);
     }
   }
 

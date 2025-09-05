@@ -1,13 +1,13 @@
 document.addEventListener('DOMContentLoaded', () => {
   console.log('employee_settings.js: DOMContentLoaded fired.');
-  const sidebarToggle = document.getElementById('sidebarToggle'); // For the main sidebar toggle on desktop
-  const sidebar = document.getElementById('sidebar'); // The main sidebar
-  const mainContent = document.getElementById('mainContent'); // The main content area
-  const sidebarCollapsedKey = 'employeeSidebarCollapsed'; // Key for localStorage
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  const sidebar = document.getElementById('sidebar');
+  const mainContent = document.getElementById('mainContent');
+  const sidebarCollapsedKey = 'employeeSidebarCollapsed';
 
   // New elements for settings page sidebar toggle
-  const settingsSidebar = document.getElementById('settingsSidebar'); // The settings sidebar
-  const offcanvasSidebar = document.getElementById('offcanvasSidebar'); // The offcanvas sidebar for mobile
+  const settingsSidebar = document.getElementById('settingsSidebar');
+  const offcanvasSidebar = document.getElementById('offcanvasSidebar');
 
   // Function to initialize tooltips
   function initializeTooltips() {
@@ -42,14 +42,14 @@ document.addEventListener('DOMContentLoaded', () => {
         sidebarToggleIcon.classList.remove('bi-x');
         sidebarToggleIcon.classList.add('bi-list');
         if (ticketsCollapseDiv) {
-          ticketsCollapseDiv.classList.remove('show'); // Ensure sub-menu is hidden when sidebar is collapsed
-          ticketsCollapseDiv.style.display = 'none'; // Explicitly hide the collapse div
+          ticketsCollapseDiv.classList.remove('show');
+          ticketsCollapseDiv.style.display = 'none';
         }
         // When sidebar is collapsed, disable collapse for Tickets and make it a direct link
         if (ticketsNavLink) {
           ticketsNavLink.removeAttribute('data-bs-toggle');
-          ticketsNavLink.href = '/employee/tickets/'; // Direct link to main tickets page
-          ticketsNavLink.setAttribute('aria-expanded', 'false'); // Explicitly set aria-expanded
+          ticketsNavLink.href = '/employee/tickets/';
+          ticketsNavLink.setAttribute('aria-expanded', 'false');
         }
       } else {
         sidebarToggleIcon.classList.remove('bi-list');
@@ -67,18 +67,18 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
         if (ticketsCollapseDiv) {
-          ticketsCollapseDiv.style.display = ''; // Revert to default display
+          ticketsCollapseDiv.style.display = '';
         }
       }
     }
 
     // Initial update on page load
-    // Only attach event listener if sidebarToggle exists (i.e., on desktop)
+    // Only attach event listener if sidebarToggle exists 
     if (sidebarToggle) {
       updateToggleButtonIcon();
 
       sidebarToggle.addEventListener('click', () => {
-        console.log('Sidebar toggle clicked!'); // Debugging line
+        console.log('Sidebar toggle clicked!');
         sidebar.classList.toggle('collapsed');
         mainContent.classList.toggle('collapsed');
 
@@ -95,8 +95,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ticketsNavLink) {
       ticketsNavLink.addEventListener('click', (e) => {
         if (sidebar.classList.contains('collapsed')) {
-          e.preventDefault(); // Prevent Bootstrap collapse from triggering
-          window.location.href = '/employee/tickets/'; // Manually navigate
+          e.preventDefault();
+          window.location.href = '/employee/tickets/';
         }
       });
     }
@@ -106,9 +106,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ticketsCollapseSubLinks.forEach(link => {
       link.addEventListener('click', (e) => {
         if (sidebar.classList.contains('collapsed')) {
-          e.preventDefault(); // Prevent default navigation
-          e.stopPropagation(); // Stop event from bubbling up to parent collapse
-          window.location.href = e.currentTarget.href; // Manually navigate
+          e.preventDefault();
+          e.stopPropagation();
+          window.location.href = e.currentTarget.href;
         }
       });
     });
@@ -117,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ticketsCollapseDiv) {
       ticketsCollapseDiv.addEventListener('show.bs.collapse', (e) => {
         if (sidebar.classList.contains('collapsed')) {
-          e.preventDefault(); // Prevent the collapse from showing
+          e.preventDefault();
         }
       });
     }
@@ -159,20 +159,20 @@ document.addEventListener('DOMContentLoaded', () => {
   if (settingsPageBody) {
     const settingsList = document.getElementById('settingsList');
     if (settingsList) {
-      settingsList.style.display = 'flex'; // Ensure it's visible and uses flex for column layout
+      settingsList.style.display = 'flex';
     }
   }
 
   settingsNavLinks.forEach(link => {
     link.addEventListener('click', function(event) {
-      event.preventDefault(); // Prevent default link behavior
+      event.preventDefault();
       const sectionId = this.getAttribute('data-section');
       activateSettingsSection(sectionId);
     });
   });
 
   // Initial tab activation based on URL hash or default to first tab
-  const initialHash = window.location.hash.substring(1); // Remove '#'
+  const initialHash = window.location.hash.substring(1);
   if (initialHash) {
     const targetTabLink = document.querySelector(`#settingsList a[data-section="${initialHash}"]`);
     if (targetTabLink) {
@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Generic Save button functionality for all settings forms
   document.querySelectorAll('.btn-save').forEach(saveBtn => {
     saveBtn.addEventListener('click', function(event) {
-      event.preventDefault(); // Prevent default form submission for animation
+      event.preventDefault();
       const form = this.closest('form');
       const originalText = this.innerHTML;
       this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
@@ -198,7 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Submit the form after a short delay to show animation
       setTimeout(() => {
         form.submit();
-      }, 500); // Short delay before actual submission
+      }, 500);
     });
   });
 
@@ -207,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
     cancelBtn.addEventListener('click', function() {
       const form = this.closest('form');
       if (form) {
-        form.reset(); // Reset the form fields
+        form.reset();
         // For file inputs, clear the value if needed (as reset() might not clear file input)
         form.querySelectorAll('input[type="file"]').forEach(fileInput => {
           fileInput.value = '';
@@ -223,14 +223,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // When the offcanvas sidebar is shown
     offcanvasSidebar.addEventListener('show.bs.offcanvas', function () {
       if (body.classList.contains('settings-page-active')) {
-        settingsSidebar.style.display = 'none'; // Hide the settings sidebar
+        settingsSidebar.style.display = 'none';
       }
     });
 
     // When the offcanvas sidebar is hidden
     offcanvasSidebar.addEventListener('hidden.bs.offcanvas', function () {
       if (body.classList.contains('settings-page-active')) {
-        settingsSidebar.style.display = 'flex'; // Show the settings sidebar again
+        settingsSidebar.style.display = 'flex';
         // Let Bootstrap handle the complete removal/reset of the offcanvas state
       }
     });
@@ -240,8 +240,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (offcanvasCloseButton) {
       offcanvasCloseButton.addEventListener('click', function(event) {
         if (body.classList.contains('settings-page-active')) {
-          event.preventDefault(); // Prevent default Bootstrap close behavior
-          offcanvas.hide(); // Manually trigger hide to use our custom hidden.bs.offcanvas logic
+          event.preventDefault();
+          offcanvas.hide();
         }
         // If not on settings page, default Bootstrap behavior applies (collapse)
       });

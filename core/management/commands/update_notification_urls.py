@@ -45,7 +45,7 @@ class Command(BaseCommand):
                     client_id_content_match = re.search(r'client \'[^\']+\' \(ID: (\d+)\) has been added', notification.content)
                     client_id_url_match = None
                     if notification.url:
-                        client_id_url_match = re.search(r'/clients/(\d+)/', notification.url) # For old malformed URLs
+                        client_id_url_match = re.search(r'/clients/(\d+)/', notification.url) 
 
                     if client_id_content_match or client_id_url_match:
                         client_id = int(client_id_content_match.group(1)) if client_id_content_match else int(client_id_url_match.group(1))
@@ -56,7 +56,7 @@ class Command(BaseCommand):
                     employee_id_content_match = re.search(r'employee \'[^\']+\' \(ID: (\d+)\) has been created', notification.content)
                     employee_id_url_match = None
                     if notification.url:
-                        employee_id_url_match = re.search(r'/employees/(\d+)/', notification.url) # For old malformed URLs
+                        employee_id_url_match = re.search(r'/employees/(\d+)/', notification.url)
                     
                     if employee_id_content_match or employee_id_url_match:
                         employee_id = int(employee_id_content_match.group(1)) if employee_id_content_match else int(employee_id_url_match.group(1))

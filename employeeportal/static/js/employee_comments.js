@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", function() {
-    // Helper to get CSRF token
     function getCookie(name) {
         let cookieValue = null;
         if (document.cookie) {
@@ -13,7 +12,6 @@ document.addEventListener("DOMContentLoaded", function() {
         return cookieValue;
     }
 
-    // Function to show Bootstrap Toasts
     function showToast(message, type = 'success') {
         const toastContainer = document.body;
         const bgColorClass = type === 'success' ? 'bg-success' : (type === 'danger' ? 'bg-danger' : 'bg-info');
@@ -34,10 +32,9 @@ document.addEventListener("DOMContentLoaded", function() {
         toast.show();
     }
 
-    // --- Add Comment Form (Employee Portal Specific) ---
-    const employeeAddCommentTextarea = document.getElementById('addCommentTextarea'); // Reusing ID from partial
-    const employeeAddCommentButton = document.querySelector('.add-comment-button'); // Reusing class from partial
-    const employeeCommentVisibilityToggle = document.getElementById('commentVisibilityToggle'); // Reusing ID from partial
+    const employeeAddCommentTextarea = document.getElementById('addCommentTextarea');
+    const employeeAddCommentButton = document.querySelector('.add-comment-button');
+    const employeeCommentVisibilityToggle = document.getElementById('commentVisibilityToggle');
 
     if (employeeAddCommentButton && employeeAddCommentTextarea && employeeCommentVisibilityToggle) {
         employeeAddCommentButton.addEventListener('click', function() {
@@ -55,7 +52,7 @@ document.addEventListener("DOMContentLoaded", function() {
             formData.append('is_public', isPublic ? 'on' : 'off');
             formData.append('csrfmiddlewaretoken', getCookie('csrftoken'));
 
-            fetch(`/employee/tickets/${ticketId}/add_comment/`, { // Employee-specific endpoint
+            fetch(`/employee/tickets/${ticketId}/add_comment/`, {
                 method: 'POST',
                 body: formData,
             })
@@ -66,7 +63,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 return response.text();
             })
             .then(text => {
-                window.location.reload(); // Reload to show new comment
+                window.location.reload();
             })
             .catch(error => {
                 console.error('Error adding comment:', error);
@@ -75,12 +72,11 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    // --- Comment Actions (Like, Bookmark, Pin) for Employee Portal ---
     document.querySelectorAll('.comment-action.like-button').forEach(button => {
         button.addEventListener('click', function(e) {
             e.preventDefault();
             const commentId = this.dataset.commentId;
-            fetch(`/employee/comments/${commentId}/toggle_like/`, { // Employee-specific endpoint
+            fetch(`/employee/comments/${commentId}/toggle_like/`, {
                 method: 'POST',
                 headers: {
                     'X-CSRFToken': getCookie('csrftoken'),
@@ -119,7 +115,7 @@ document.addEventListener("DOMContentLoaded", function() {
         button.addEventListener('click', function(e) {
             e.preventDefault();
             const commentId = this.dataset.commentId;
-            fetch(`/employee/comments/${commentId}/toggle_bookmark/`, { // Employee-specific endpoint
+            fetch(`/employee/comments/${commentId}/toggle_bookmark/`, {
                 method: 'POST',
                 headers: {
                     'X-CSRFToken': getCookie('csrftoken'),
@@ -157,7 +153,7 @@ document.addEventListener("DOMContentLoaded", function() {
             const isPinned = this.dataset.isPinned === 'true';
             const action = isPinned ? 'unpin' : 'pin';
 
-            fetch(`/employee/comments/${commentId}/${action}/`, { // Employee-specific endpoint
+            fetch(`/employee/comments/${commentId}/${action}/`, {
                 method: 'POST',
                 headers: {
                     'X-CSRFToken': getCookie('csrftoken'),
@@ -193,7 +189,6 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     });
 
-    // --- Reply Functionality (Employee Portal Specific) ---
     document.querySelectorAll('.comment-action.reply-button').forEach(button => {
         button.addEventListener('click', function(e) {
             e.preventDefault();
@@ -234,7 +229,7 @@ document.addEventListener("DOMContentLoaded", function() {
             formData.append('is_public', 'on'); // Replies are typically public
             formData.append('csrfmiddlewaretoken', getCookie('csrftoken'));
 
-            fetch(`/employee/tickets/${ticketId}/add_comment/`, { // Reusing add_comment endpoint for replies
+            fetch(`/employee/tickets/${ticketId}/add_comment/`, {
                 method: 'POST',
                 body: formData,
             })
@@ -245,7 +240,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 return response.text();
             })
             .then(text => {
-                window.location.reload(); // Reload to show new comment
+                window.location.reload();
             })
             .catch(error => {
                 console.error('Error adding reply:', error);

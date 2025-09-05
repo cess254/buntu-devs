@@ -3,18 +3,18 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from core.models import Ticket, Client, Comment, SystemSetting, User # Import SystemSetting and User
-from django.http import HttpResponse, JsonResponse # Added JsonResponse
+from core.models import Ticket, Client, Comment, SystemSetting, User
+from django.http import HttpResponse, JsonResponse
 from django.template.loader import get_template
 from xhtml2pdf import pisa
 import io
 from django.conf import settings
 import os
-from django.urls import reverse # Import reverse
-from core.utils.notification_utils import send_global_notification # Moved to top
-import re # Added for mention parsing
-from django.views.decorators.http import require_POST # Added require_POST
-import json # Added json for parsing request body
+from django.urls import reverse
+from core.utils.notification_utils import send_global_notification
+import re
+from django.views.decorators.http import require_POST
+import json
 
 #employee dashboard
 @login_required
@@ -51,7 +51,7 @@ def employee_tickets(request):
     if filter_option == 'high_priority':
         tickets = tickets.filter(priority='high')
     elif filter_option == 'my_tickets':
-        # Already filtered by technician=user, so no additional filter needed
+       
         pass
     elif filter_option == 'overdue':
         from django.utils import timezone
@@ -69,8 +69,7 @@ def employee_tickets(request):
     elif default_sorting == 'oldest':
         tickets = tickets.order_by('created_at')
     elif default_sorting == 'priority_high':
-        # Assuming 'priority' field has a defined order (e.g., 'urgent', 'high', 'medium', 'low')
-        # You might need a custom ordering if the string values don't sort as expected
+        
         from django.db.models import Case, When
         tickets = tickets.order_by(
             Case(
@@ -96,11 +95,11 @@ def employee_tickets(request):
         # Fallback to default if no preference or unrecognized preference
         tickets = tickets.order_by('status', '-created_at')
 
-    per_page = request.GET.get('per_page', 10) # Default to 10 entries per page
+    per_page = request.GET.get('per_page', 10)
     try:
         per_page = int(per_page)
     except ValueError:
-        per_page = 10 # Fallback to default if not a valid integer
+        per_page = 10
 
     paginator = Paginator(tickets, per_page)
     page = request.GET.get('page', 1)
@@ -114,7 +113,7 @@ def employee_tickets(request):
 
     clients = Client.objects.all()
     from core.models import User
-    from django.utils import timezone # Import timezone
+    from django.utils import timezone
     admins = User.objects.filter(role='admin')
 
     return render(request, 'employeeportal/tickets.html', {
@@ -126,7 +125,7 @@ def employee_tickets(request):
         'per_page': per_page,
         'total_tickets': tickets.count(),
         'admins': admins,
-        'now': timezone.now(), # Pass current time to template
+        'now': timezone.now(),
     })
 
 
@@ -134,19 +133,19 @@ def employee_tickets(request):
 #ticket defination
 @login_required
 def ticket_detail_page(request, pk):
-    # Removed technician=request.user filter to allow any logged-in employee to view the ticket
+    
     ticket = get_object_or_404(Ticket, pk=pk)
     
     if request.method == 'POST':
-        # Handle saving issue description, solution, and sign-off attachment
+        
         if 'solution' in request.POST and 'issue_description' in request.POST:
-            if ticket.status == 'pending': # Only allow editing if status is pending
+            if ticket.status == 'pending':
                 ticket.solution = request.POST.get('solution')
                 ticket.issue_description = request.POST.get('issue_description')
                 
                 signoff_file = request.FILES.get('signoff_attachment')
                 if signoff_file:
-                    ticket.signoff_attachment = signoff_file.name # Basic file handling
+                    ticket.signoff_attachment = signoff_file.name
                 
                 ticket.save()
                 messages.success(request, 'Ticket details updated successfully.')
@@ -161,7 +160,7 @@ def ticket_detail_page(request, pk):
         if is_public_from_form is not None:
             is_public = is_public_from_form == 'on'
         else:
-            is_public = request.user.default_comment_visibility == 'public' # Use user's default
+            is_public = request.user.default_comment_visibility == 'public'
 
         if content:
             parent_comment_id = request.POST.get('parent_comment_id')
@@ -170,13 +169,13 @@ def ticket_detail_page(request, pk):
                 try:
                     parent_comment = Comment.objects.get(pk=parent_comment_id)
                 except Comment.DoesNotExist:
-                    pass # Invalid parent_comment_id, proceed without it
+                    pass
 
             comment = Comment(
                 ticket=ticket,
                 content=content,
-                is_public=is_public, # Save the public/private status
-                parent_comment=parent_comment # Assign parent comment
+                is_public=is_public,
+                parent_comment=parent_comment
             )
             if request.user.is_authenticated:
                 comment.user = request.user
@@ -245,11 +244,11 @@ def ticket_detail_page(request, pk):
                             notification_type='mention'
                         )
                 except User.DoesNotExist:
-                    pass # Mentioned user not found, do nothing
+                    pass
 
             return redirect('employeeportal:ticket_detail_page', pk=ticket.id)
     
-    system_settings = SystemSetting.objects.get_or_create(pk=1)[0] # Get the single instance of SystemSetting
+    system_settings = SystemSetting.objects.get_or_create(pk=1)[0]
     
     # Employees can see all comments (public and private)
     comments = ticket.comments.all().order_by('created_at')
@@ -259,10 +258,10 @@ def ticket_detail_page(request, pk):
 
     context = {
         'ticket': ticket,
-        'comments': comments, # Pass comments to the template
-        'system_settings': system_settings, # Pass system settings to context
-        'default_comment_visibility': default_comment_visibility, # Pass default comment visibility
-        'current_user_role': request.user.role, # Pass current user role for conditional display
+        'comments': comments,
+        'system_settings': system_settings,
+        'default_comment_visibility': default_comment_visibility,
+        'current_user_role': request.user.role,
     }
     return render(request, 'employeeportal/ticket_detail.html', context)
 
@@ -314,8 +313,7 @@ def pin_comment(request, pk):
     try:
         comment = Comment.objects.get(pk=pk)
         # Only allow pinning if the user is an admin or has specific permission
-        # For employee portal, we might restrict this or allow based on system settings
-        # Assuming for now, any logged-in employee can pin if system setting allows
+       
         system_settings = SystemSetting.objects.first()
         if not system_settings or not system_settings.enable_comments_pin:
             return JsonResponse({'success': False, 'message': 'Pinning comments is disabled.'}, status=403)
@@ -353,13 +351,13 @@ from core.models import Client
 from core.models import Client
 @login_required
 def employee_clients(request):
-    clients_list = Client.objects.all().order_by('name') # Order by name for consistent pagination
+    clients_list = Client.objects.all().order_by('name')
 
-    per_page = request.GET.get('per_page', 10) # Default to 10 entries per page
+    per_page = request.GET.get('per_page', 10)
     try:
         per_page = int(per_page)
     except ValueError:
-        per_page = 10 # Fallback to default if not a valid integer
+        per_page = 10
 
     paginator = Paginator(clients_list, per_page)
     page = request.GET.get('page', 1)
@@ -388,8 +386,8 @@ def employee_create_ticket(request):
         title = request.POST.get('title')
         description = request.POST.get('description')
         priority = request.POST.get('priority')
-        if not priority: # If no priority was selected in the form
-            priority = request.user.default_ticket_priority # Use the user's default preference
+        if not priority:
+            priority = request.user.default_ticket_priority
         deadline = request.POST.get('deadline')
         admin_id = request.POST.get('admin')
 
@@ -397,12 +395,12 @@ def employee_create_ticket(request):
         
         # Determine the technician for the new ticket
         technician_to_assign = None
-        if admin_id: # If a specific admin was selected in the form
+        if admin_id:
             try:
                 technician_to_assign = User.objects.get(id=admin_id, role='admin')
             except User.DoesNotExist:
-                pass # Admin not found, proceed without assigning
-        elif request.user.default_ticket_admin: # Use user's default if no specific admin was selected
+                pass
+        elif request.user.default_ticket_admin:
             technician_to_assign = request.user.default_ticket_admin
 
         new_ticket = Ticket.objects.create(
@@ -458,9 +456,9 @@ def ticket_detail_json(request, pk):
         'status': ticket.status,
         'created_at': ticket.created_at.strftime('%Y-%m-%d'),
         'client': ticket.client.name,
-        'issue_description': ticket.issue_description or '', # Always include
-        'solution': ticket.solution or '', # Always include
-        'signoff_attachment': ticket.signoff_attachment or '', # Always include
+        'issue_description': ticket.issue_description or '',
+        'solution': ticket.solution or '',
+        'signoff_attachment': ticket.signoff_attachment or '',
     }
     return JsonResponse(data)
 
@@ -495,7 +493,7 @@ def complete_ticket(request):
         ticket.solution = solution
         ticket.status = 'pending_approval'
         if signoff_file:
-            ticket.signoff_attachment = signoff_file.name  # You can improve file handling later
+            ticket.signoff_attachment = signoff_file.name
         ticket.save()
 
         # Send notification if technician enabled granular notifications for completion
@@ -509,7 +507,7 @@ def complete_ticket(request):
                     f"Thank you for your effort!",
             url=f"/employee/tickets/{ticket.id}/",
             ticket=ticket,
-            notification_type='ticket_status_change' # Reusing this type for completion
+            notification_type='ticket_status_change'
         )
 
         messages.success(request, '✅ Ticket has been completed pending approval.')
@@ -560,16 +558,16 @@ def profile_view(request):
             messages.success(request, "✅ Email preferences updated.")
 
 
-    from django.utils import timezone # Import timezone
+    from django.utils import timezone
     system_settings = SystemSetting.objects.first()
-    date_format = system_settings.date_format if system_settings else "M d, Y" # Default if no settings
-    system_timezone = system_settings.timezone if system_settings else "UTC" # Default if no settings
+    date_format = system_settings.date_format if system_settings else "M d, Y"
+    system_timezone = system_settings.timezone if system_settings else "UTC"
     return render(request, "employeeportal/profile.html", {
         "user": user,
         "tickets": tickets,
         "status_filter": status_filter,
         "password_form": password_form,
-        "now": timezone.now(), # Pass current time to template
+        "now": timezone.now(),
         "date_format": date_format,
         "system_timezone": system_timezone,
     })
@@ -579,13 +577,13 @@ def profile_view(request):
 #settings view
 from django.contrib.auth.decorators import login_required
 
-from core.models import SystemSetting, User # Ensure User is imported if not already
+from core.models import SystemSetting, User
 
 @login_required
 def settings_view(request):
     # Always fetch the user object directly from the database to ensure it's fresh
     user = User.objects.get(pk=request.user.pk)
-    system_settings = SystemSetting.objects.first() # Assuming a single SystemSetting instance
+    system_settings = SystemSetting.objects.first()
 
     if request.method == 'POST':
         # Handle Account & Security settings
@@ -607,13 +605,13 @@ def settings_view(request):
             if password_form.is_valid():
                 password_form.save()
                 update_session_auth_hash(request, password_form.user)
-                # Removed redundant user.save() as password_form.save() handles it
+                
                 messages.success(request, "✅ Password changed successfully.")
             else:
-                print("PasswordChangeForm errors:", password_form.errors) # Debugging: print form errors to console
-                print("Request user password hash:", request.user.password) # Debugging: print request.user's password hash
-                print("Form user password hash (from DB):", user.password) # Debugging: print the user object's password hash passed to the form
-                print("Submitted old_password:", request.POST.get('old_password')) # Debugging: print the submitted old password
+                print("PasswordChangeForm errors:", password_form.errors)
+                print("Request user password hash:", request.user.password)
+                print("Form user password hash (from DB):", user.password)
+                print("Submitted old_password:", request.POST.get('old_password'))
                 messages.error(request, "⚠️ Please correct the password error below.")
             return redirect(reverse('employeeportal:settings') + '?tab=account-security')
 
@@ -630,9 +628,9 @@ def settings_view(request):
                 user.email_ticket_status_change = False
                 user.email_new_comment = False
 
-            user.notify_on_assignment = True # This seems to be a general setting, not tied to granular email
-            user.notify_on_completion = True # This seems to be a general setting, not tied to granular email
-            user.notify_on_new_comment = True # This seems to be a general setting, not tied to granular email
+            user.notify_on_assignment = True
+            user.notify_on_completion = True
+            user.notify_on_new_comment = True
             user.in_app_notifications_enabled = 'inAppNotificationsToggle' in request.POST
             user.desktop_new_ticket_assigned = 'newTicketAssignedDesktop' in request.POST
             user.desktop_ticket_status_change = 'ticketStatusChangeDesktop' in request.POST
@@ -654,9 +652,9 @@ def settings_view(request):
                 try:
                     user.default_ticket_admin = User.objects.get(id=default_admin_id, role='admin')
                 except User.DoesNotExist:
-                    user.default_ticket_admin = None # Admin not found, set to None
+                    user.default_ticket_admin = None
             else:
-                user.default_ticket_admin = None # No admin selected
+                user.default_ticket_admin = None
 
             user.sla_reminder_threshold = request.POST.get('slaReminderThreshold')
             user.save()
@@ -665,10 +663,10 @@ def settings_view(request):
 
         if 'save_personalization' in request.POST:
             user.theme_preference = request.POST.get('theme_preference')
-            user.accent_color = request.POST.get('accentColor') # This name is consistent
-            user.language_preference = request.POST.get('languageSelect') # This name is consistent
-            user.timezone_preference = request.POST.get('timeZoneSelect') # This name is consistent
-            user.date_format_preference = request.POST.get('dateFormat') # This name is consistent
+            user.accent_color = request.POST.get('accentColor')
+            user.language_preference = request.POST.get('languageSelect')
+            user.timezone_preference = request.POST.get('timeZoneSelect')
+            user.date_format_preference = request.POST.get('dateFormat')
             user.save()
             messages.success(request, "✅ Personalization & Display settings updated.")
             return redirect(reverse('employeeportal:settings') + '?tab=personalization-display')
@@ -677,11 +675,11 @@ def settings_view(request):
         messages.error(request, "Invalid form submission.")
         return redirect(reverse('employeeportal:settings'))
 
-    admins = User.objects.filter(role='admin') # Fetch all admin users
+    admins = User.objects.filter(role='admin')
     context = {
         'user': user,
         'system_settings': system_settings,
-        'admins': admins, # Pass admins to the template
+        'admins': admins,
         # Pass current values for forms in partials
         # Account & Security
         'phone_number': user.phone_number,
@@ -706,7 +704,7 @@ def settings_view(request):
         'default_ticket_view': user.default_ticket_view,
         'default_ticket_sorting': user.default_ticket_sorting,
         'default_ticket_priority': user.default_ticket_priority,
-        'default_ticket_admin': user.default_ticket_admin.id if user.default_ticket_admin else None, # Export admin ID
+        'default_ticket_admin': user.default_ticket_admin.id if user.default_ticket_admin else None,
         'sla_reminder_threshold': user.sla_reminder_threshold,
 
         # Personalization & Display Preferences
@@ -781,10 +779,10 @@ def export_data_pdf(request):
     # Function to retrieve static files for xhtml2pdf
     def link_callback(uri, rel):
         # use short variable names
-        sUrl = settings.STATIC_URL      # Typically /static/
-        sRoot = static_root             # Typically /path/to/static/
-        mUrl = settings.MEDIA_URL       # Typically /media/
-        mRoot = settings.MEDIA_ROOT     # Typically /path/to/media/
+        sUrl = settings.STATIC_URL
+        sRoot = static_root
+        mUrl = settings.MEDIA_URL
+        mRoot = settings.MEDIA_ROOT
 
         # convert URIs to absolute system paths
         if uri.startswith(mUrl):
@@ -792,7 +790,7 @@ def export_data_pdf(request):
         elif uri.startswith(sUrl):
             path = os.path.join(sRoot, uri.replace(sUrl, ""))
         else:
-            return uri  # handle absolute uri
+            return uri
         
         # make sure that file exists
         if not os.path.isfile(path):
@@ -826,12 +824,12 @@ def notifications_view(request):
 
     return render(request, 'employeeportal/notifications.html', {
         'notifications': notifications,
-        'unread_notification_count': unread_notification_count, # Pass unread notification count for client-side display
+        'unread_notification_count': unread_notification_count,
     })
 
 @login_required
 def messages_view(request):
-    filter_option = request.GET.get('filter', 'all') # Default to 'all'
+    filter_option = request.GET.get('filter', 'all')
 
     received_messages = request.user.received_messages.order_by('-created_at')
     sent_messages = request.user.sent_messages.order_by('-created_at')
@@ -842,7 +840,7 @@ def messages_view(request):
         messages_to_display = received_messages.filter(is_read=False)
     elif filter_option == 'sent':
         messages_to_display = sent_messages
-    else: # 'all'
+    else:
         messages_to_display = received_messages
 
     # Mark received messages as read only when viewing 'all' or 'unread' received messages
@@ -854,11 +852,11 @@ def messages_view(request):
     admins = User.objects.filter(role='admin')
 
     return render(request, 'employeeportal/messages.html', {
-        'messages': messages_to_display, # This will be the filtered list for the main display
-        'sent_messages': sent_messages, # Pass sent messages separately for the 'Sent' tab
+        'messages': messages_to_display,
+        'sent_messages': sent_messages,
         'admins': admins,
-        'filter_option': filter_option, # Pass the filter option to the template for active tab styling
-        'unread_message_count': unread_message_count, # Pass unread message count for client-side display
+        'filter_option': filter_option,
+        'unread_message_count': unread_message_count,
     })
 
 @login_required
@@ -905,11 +903,11 @@ def email_notification_settings(request):
 
         messages.success(request, "✅ Notification preferences updated.")
 
-    return render(request, 'partials/email.html')  # or wherever your form lives
+    return render(request, 'partials/email.html')
 
 
 from django.db.models import Q
-from core.models import Ticket, Client, User, Notification # Import User and Notification models
+from core.models import Ticket, Client, User, Notification
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 

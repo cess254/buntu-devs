@@ -1,6 +1,5 @@
 from django import template
-from core.models import TicketConfigurationProfile # Import TicketConfigurationProfile
-
+from core.models import TicketConfigurationProfile 
 register = template.Library()
 
 @register.filter
@@ -16,7 +15,7 @@ def get_status_color(status):
             }.get(status, '#6c757d')
     except TicketConfigurationProfile.DoesNotExist:
         pass
-    return '#6c757d' # Default to a neutral color if no active profile or error
+    return '#6c757d'
 
 @register.filter
 def get_priority_color(priority):
@@ -30,4 +29,4 @@ def get_priority_color(priority):
             }.get(priority, '#6c757d')
     except TicketConfigurationProfile.DoesNotExist:
         pass
-    return '#6c757d' # Default to a neutral color if no active profile or error
+    return '#6c757d'

@@ -1,21 +1,21 @@
 document.addEventListener('DOMContentLoaded', () => {
   console.log('admin.js: DOMContentLoaded fired.');
-  const sidebarToggle = document.getElementById('sidebarToggle'); // For the main sidebar toggle on desktop
-  const sidebar = document.getElementById('sidebar'); // The main sidebar
-  const mainContent = document.getElementById('mainContent'); // The main content area
-  const sidebarCollapsedKey = 'sidebarCollapsed'; // Key for localStorage
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  const sidebar = document.getElementById('sidebar');
+  const mainContent = document.getElementById('mainContent');
+  const sidebarCollapsedKey = 'sidebarCollapsed';
 
   // New elements for settings page sidebar toggle
-  const toggleMainSidebarBtn = document.getElementById('toggleMainSidebarBtn'); // Button in settings.html
-  const settingsSidebar = document.getElementById('settingsSidebar'); // The settings sidebar
-  const offcanvasSidebar = document.getElementById('offcanvasSidebar'); // The offcanvas sidebar for mobile
+  const toggleMainSidebarBtn = document.getElementById('toggleMainSidebarBtn');
+  const settingsSidebar = document.getElementById('settingsSidebar');
+  const offcanvasSidebar = document.getElementById('offcanvasSidebar');
 
   // Function to toggle the main sidebar visibility and manage its state
   function toggleMainSidebar() {
     if (sidebar) {
-      sidebar.classList.toggle('d-none'); // Toggle d-none class for main sidebar
-      sidebar.classList.toggle('d-lg-flex'); // Ensure it's flex on large screens when open
-      sidebar.classList.toggle('main-sidebar-overlay'); // Add overlay class for positioning
+      sidebar.classList.toggle('d-none');
+      sidebar.classList.toggle('d-lg-flex');
+      sidebar.classList.toggle('main-sidebar-overlay');
       
       // Adjust main content margin if needed, though overlay might not require it
       if (mainContent) {
@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
           mainContent.style.marginLeft = '0';
         } else {
           // This might need to be dynamic based on sidebar width
-          mainContent.style.marginLeft = '240px'; // Assuming sidebar width is 240px
+          mainContent.style.marginLeft = '240px';
         }
       }
     }
@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const listItem = this.closest('.list-group-item');
 
       if (listItem && listItem.classList.contains('notification-unread')) {
-        event.preventDefault(); 
+        event.preventDefault();
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
         fetch(`/admin/mark_notification_read_ajax/${notificationId}/`, {
@@ -123,14 +123,14 @@ document.addEventListener('DOMContentLoaded', () => {
         sidebarToggleIcon.classList.remove('bi-x');
         sidebarToggleIcon.classList.add('bi-list');
         if (ticketsCollapseDiv) {
-          ticketsCollapseDiv.classList.remove('show'); // Ensure sub-menu is hidden when sidebar is collapsed
-          ticketsCollapseDiv.style.display = 'none'; // Explicitly hide the collapse div
+          ticketsCollapseDiv.classList.remove('show');
+          ticketsCollapseDiv.style.display = 'none';
         }
         // When sidebar is collapsed, disable collapse for Tickets and make it a direct link
         if (ticketsNavLink) {
           ticketsNavLink.removeAttribute('data-bs-toggle');
-          ticketsNavLink.href = '/admin/tickets/'; // Direct link to main tickets page
-          ticketsNavLink.setAttribute('aria-expanded', 'false'); // Explicitly set aria-expanded
+          ticketsNavLink.href = '/admin/tickets/';
+          ticketsNavLink.setAttribute('aria-expanded', 'false');
         }
       } else {
         sidebarToggleIcon.classList.remove('bi-list');
@@ -148,7 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
         if (ticketsCollapseDiv) {
-          ticketsCollapseDiv.style.display = ''; // Revert to default display
+          ticketsCollapseDiv.style.display = '';
         }
       }
     }
@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
       updateToggleButtonIcon();
 
       sidebarToggle.addEventListener('click', () => {
-        console.log('Sidebar toggle clicked!'); // Debugging line
+        console.log('Sidebar toggle clicked!');
         sidebar.classList.toggle('collapsed');
         mainContent.classList.toggle('collapsed');
 
@@ -176,8 +176,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ticketsNavLink) {
       ticketsNavLink.addEventListener('click', (e) => {
         if (sidebar.classList.contains('collapsed')) {
-          e.preventDefault(); // Prevent Bootstrap collapse from triggering
-          window.location.href = '/admin/tickets/'; // Manually navigate
+          e.preventDefault();
+          window.location.href = '/admin/tickets/';
         }
       });
     }
@@ -187,9 +187,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ticketsCollapseSubLinks.forEach(link => {
       link.addEventListener('click', (e) => {
         if (sidebar.classList.contains('collapsed')) {
-          e.preventDefault(); // Prevent default navigation
-          e.stopPropagation(); // Stop event from bubbling up to parent collapse
-          window.location.href = e.currentTarget.href; // Manually navigate
+          e.preventDefault();
+          e.stopPropagation();
+          window.location.href = e.currentTarget.href;
         }
       });
     });
@@ -198,7 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ticketsCollapseDiv) {
       ticketsCollapseDiv.addEventListener('show.bs.collapse', (e) => {
         if (sidebar.classList.contains('collapsed')) {
-          e.preventDefault(); // Prevent the collapse from showing
+          e.preventDefault();
         }
       });
     }
@@ -211,7 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const selectedValue = this.value;
       const currentUrl = new URL(window.location.href);
       currentUrl.searchParams.set('per_page', selectedValue);
-      currentUrl.searchParams.set('page', 1); // Reset to first page when changing entries per page
+      currentUrl.searchParams.set('page', 1);
       window.location.href = currentUrl.toString();
     });
   }
@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const selectedValue = this.value;
       const currentUrl = new URL(window.location.href);
       currentUrl.searchParams.set('per_page', selectedValue);
-      currentUrl.searchParams.set('page', 1); // Reset to first page when changing entries per page
+      currentUrl.searchParams.set('page', 1);
       window.location.href = currentUrl.toString();
     });
   }
@@ -235,7 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const selectedValue = this.value;
       const currentUrl = new URL(window.location.href);
       currentUrl.searchParams.set('per_page', selectedValue);
-      currentUrl.searchParams.set('page', 1); // Reset to first page when changing entries per page
+      currentUrl.searchParams.set('page', 1);
       window.location.href = currentUrl.toString();
     });
   }
@@ -244,19 +244,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const commentsTabButtons = document.querySelectorAll('#commentsTab button[data-bs-toggle="tab"]');
   commentsTabButtons.forEach(button => {
     button.addEventListener('shown.bs.tab', function (event) {
-      const newTabId = event.target.id.replace('-tab', ''); // e.g., 'all-comments'
+      const newTabId = event.target.id.replace('-tab', '');
       const currentUrl = new URL(window.location.href);
       currentUrl.searchParams.set('tab', newTabId);
-      currentUrl.searchParams.set('page', 1); // Reset to first page when changing tabs
+      currentUrl.searchParams.set('page', 1);
       window.location.href = currentUrl.toString();
     });
   });
 
 
   // Helper function to display Bootstrap Toasts
-  function showToast(message, type = 'success') { // type can be 'success', 'danger', 'info', 'warning'
+  function showToast(message, type = 'success') {
     const toastContainer = document.body;
-    const bgColorClass = type === 'success' ? 'bg-success' : (type === 'danger' ? 'bg-danger' : 'bg-info'); // Add more types if needed
+    const bgColorClass = type === 'success' ? 'bg-success' : (type === 'danger' ? 'bg-danger' : 'bg-info');
     const toastHtml = `
       <div class="toast align-items-center text-white ${bgColorClass} border-0" role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
@@ -289,7 +289,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const searchInput = document.getElementById('globalSearchInput');
   const dropdown = document.getElementById('searchDropdown');
-  const searchForm = searchInput ? searchInput.closest('form') : null; // Get the parent form
+  const searchForm = searchInput ? searchInput.closest('form') : null;
 
   let debounceTimeout;
 
@@ -317,11 +317,11 @@ document.addEventListener('DOMContentLoaded', () => {
     searchForm.addEventListener('submit', function(event) {
       const query = searchInput.value.trim();
       if (query.length === 0) {
-        event.preventDefault(); // Prevent default form submission
+        event.preventDefault();
         if (window.location.search.includes('q=')) {
           const currentUrl = new URL(window.location.href);
           currentUrl.searchParams.delete('q');
-          window.location.href = currentUrl.toString(); // Navigate to the current page without the search query
+          window.location.href = currentUrl.toString();
         } else {
           // If no 'q' parameter and input is empty, just hide dropdown
           dropdown.style.display = 'none';
@@ -418,7 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Handle client status toggle confirmation
   const toggleClientStatusForms = document.querySelectorAll('.toggle-client-status-form');
-  let currentClientStatusForm = null; // To store the form that triggered the modal
+  let currentClientStatusForm = null;
 
   toggleClientStatusForms.forEach(form => {
     form.addEventListener('submit', function(event) {
@@ -429,8 +429,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const clientName = clientRow ? clientRow.querySelector('td:first-child').textContent.trim() : 'this client';
 
       if (statusInput && statusInput.value === 'inactive') {
-        event.preventDefault(); // Prevent immediate form submission
-        currentClientStatusForm = this; // Store reference to the form
+        event.preventDefault();
+        currentClientStatusForm = this;
 
         // Populate modal with client name
         const inactivateClientNameElement = document.getElementById('inactivateClientName');
@@ -469,9 +469,9 @@ document.addEventListener('DOMContentLoaded', () => {
   toggleEmployeeStatusForms.forEach(form => {
     form.addEventListener('submit', function(event) {
       const statusInput = this.querySelector('input[name="status"]');
-      const currentStatusButton = this.querySelector('button[type="button"]'); // It's a button for active status
+      const currentStatusButton = this.querySelector('button[type="button"]');
       const employeeRow = currentStatusButton.closest('tr');
-      const employeeName = employeeRow ? employeeRow.querySelector('td:nth-child(2)').textContent.trim() : 'this employee'; // Assuming name is in the second td
+      const employeeName = employeeRow ? employeeRow.querySelector('td:nth-child(2)').textContent.trim() : 'this employee';
 
       if (statusInput && statusInput.value === 'inactive') {
         event.preventDefault();
@@ -493,7 +493,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Global variables to track original values for priority changes
   let originalPriority = '';
-  let currentTicketData = {}; // Used for priority change modal
+  let currentTicketData = {};
 
   // Function to populate and show the edit modal (if still used for other edits)
   function populateAndShowEditModal(button) {
@@ -802,7 +802,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (profileForm) {
         profileForm.classList.remove('d-none');
-        profileForm.style.display = 'block'; // Ensure it's displayed
+        profileForm.style.display = 'block';
         console.log('admin.js: profileForm display updated.');
     }
     if (showFormBtn) {
@@ -840,7 +840,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     if (profileForm) {
         profileForm.classList.add('d-none');
-        profileForm.style.display = 'none'; // Ensure it's hidden
+        profileForm.style.display = 'none';
     }
     if (showFormBtn) {
         showFormBtn.classList.remove('d-none');
@@ -882,7 +882,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.form-check-input[type="checkbox"]').forEach(switchEl => {
     switchEl.addEventListener('change', function() {
       const statusBadge = this.closest('.form-switch').nextElementSibling;
-      if (statusBadge) { // Ensure statusBadge exists before manipulating
+      if (statusBadge) {
         let text = '';
         let className = 'status-badge';
         let icon = '';
@@ -943,7 +943,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Generic Save button functionality for all settings forms
   document.querySelectorAll('.btn-save').forEach(saveBtn => {
     saveBtn.addEventListener('click', function(event) {
-      event.preventDefault(); // Prevent default form submission for animation
+      event.preventDefault();
       const form = this.closest('form');
       const originalText = this.innerHTML;
       this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
@@ -952,7 +952,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Submit the form after a short delay to show animation
       setTimeout(() => {
         form.submit();
-      }, 500); // Short delay before actual submission
+      }, 500);
     });
   });
 
@@ -961,7 +961,7 @@ document.addEventListener('DOMContentLoaded', () => {
     cancelBtn.addEventListener('click', function() {
       const form = this.closest('form');
       if (form) {
-        form.reset(); // Reset the form fields
+        form.reset();
         // For file inputs, clear the value if needed (as reset() might not clear file input)
         form.querySelectorAll('input[type="file"]').forEach(fileInput => {
           fileInput.value = '';
@@ -1009,7 +1009,7 @@ document.addEventListener('DOMContentLoaded', () => {
           'X-CSRFToken': csrfToken,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({}) // No data needed for this test, but POST requires a body
+        body: JSON.stringify({})
       })
       .then(response => response.json())
       .then(data => {
@@ -1017,13 +1017,13 @@ document.addEventListener('DOMContentLoaded', () => {
           this.innerHTML = '<i class="fas fa-check"></i> Test Successful';
           this.classList.remove('btn-secondary');
           this.classList.add('btn-success');
-          showToast('SMTP Test Successful: ' + data.message, 'success'); // Use toast for success
+          showToast('SMTP Test Successful: ' + data.message, 'success');
         } else {
           this.innerHTML = '<i class="fas fa-times"></i> Test Failed';
           this.classList.remove('btn-secondary');
           this.classList.add('btn-danger');
           console.error('SMTP Test Failed:', data.message);
-          showToast('SMTP Test Failed: ' + data.message, 'danger'); // Use toast for failure
+          showToast('SMTP Test Failed: ' + data.message, 'danger');
         }
       })
       .catch(error => {
@@ -1031,14 +1031,14 @@ document.addEventListener('DOMContentLoaded', () => {
         this.classList.remove('btn-secondary');
         this.classList.add('btn-danger');
         console.error('Error during SMTP test:', error);
-        showToast('An unexpected error occurred during SMTP test. Check console for details.', 'danger'); // Use toast for unexpected errors
+        showToast('An unexpected error occurred during SMTP test. Check console for details.', 'danger');
       })
       .finally(() => {
         this.disabled = false;
         setTimeout(() => {
           this.innerHTML = originalText;
-          this.className = originalClasses; // Revert to original classes
-        }, 5000); // Display result for 5 seconds
+          this.className = originalClasses;
+        }, 5000);
       });
     });
   });
@@ -1056,7 +1056,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Toggle password visibility
   if (toggleSmtpPasswordVisibilityBtn && eyeIcon && smtpPasswordField) {
       toggleSmtpPasswordVisibilityBtn.addEventListener('click', function() {
-          console.log('Toggle SMTP Password Visibility button clicked!'); // Added for debugging
+          console.log('Toggle SMTP Password Visibility button clicked!');
           if (smtpPasswordField.type === 'password') {
               smtpPasswordField.type = 'text';
               eyeIcon.classList.remove('fa-eye');

@@ -2,7 +2,7 @@ import secrets
 import string
 from django.core.management.base import BaseCommand
 from django.contrib.auth.hashers import make_password
-from core.models import Client, User, SystemSetting # Import SystemSetting
+from core.models import Client, User, SystemSetting 
 from django.db import transaction
 
 class Command(BaseCommand):
@@ -39,8 +39,7 @@ class Command(BaseCommand):
                 else:
                     self.stdout.write(self.style.WARNING(f'Skipping client {client.name} ({client.email}): A user with this email already exists and is either not a client or already linked.'))
                     skipped_count += 1
-                continue # Move to the next client
-
+                continue 
             try:
                 with transaction.atomic():
                     # Generate a random password for the new client user

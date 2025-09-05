@@ -22,7 +22,7 @@
            data-target-id="{{ n.target_id|default_if_none:'' }}" data-target-type="{{ n.target_type|default_if_none:'' }}">
           {{ n.content }}
         </a>
-      {% elif n.url %} {# Fallback for other types of notifications that might still use a direct URL #}
+      {% elif n.url %}
         <a href="{{ n.url }}" class="notification-link text-decoration-none" data-notification-id="{{ n.id }}"
            data-target-id="{{ n.target_id|default_if_none:'' }}" data-target-type="{{ n.target_type|default_if_none:'' }}">
           {{ n.content }}
@@ -99,16 +99,16 @@
 
         // New JavaScript for notification links
         document.querySelectorAll('.notification-link').forEach(link => {
-            console.log("Found notification link:", link); // Debugging log
+            console.log("Found notification link:", link);
             link.addEventListener('click', function(e) {
-                e.preventDefault(); // Always prevent default navigation to stop logout
+                e.preventDefault();
 
                 const notificationId = this.getAttribute('data-notification-id');
                 const targetId = this.getAttribute('data-target-id');
                 const targetType = this.getAttribute('data-target-type');
-                const currentHref = this.getAttribute('href'); // Re-introduce currentHref
+                const currentHref = this.getAttribute('href');
 
-                console.log("Link clicked. Target ID:", targetId, "Target Type:", targetType, "Original Href:", currentHref); // Debugging log
+                console.log("Link clicked. Target ID:", targetId, "Target Type:", targetType, "Original Href:", currentHref);
 
                 let navigateUrl = '';
 
@@ -124,7 +124,7 @@
                         console.log("Constructed Ticket URL with highlight_ticket (old admin URL):", navigateUrl);
                     } else {
                         console.warn("Could not extract ticket ID from old admin URL:", currentHref);
-                        return; // Prevent navigation if ID cannot be extracted
+                        return;
                     }
                 } else if (currentHref) {
                     // Case 3: Fallback for other types of notifications that might still use a direct URL (non-ticket, non-admin)
@@ -132,7 +132,7 @@
                     console.log("Falling back to original Href (non-ticket notification):", navigateUrl);
                 } else {
                     console.warn("No valid navigation URL found for this notification.");
-                    return; // Do not proceed if no URL can be determined
+                    return;
                 }
 
                 // Mark notification as read
@@ -149,7 +149,7 @@
                               console.log('Notification marked as read:', notificationId);
                               const listItem = this.closest('.list-group-item');
                               if (listItem) {
-                                  listItem.classList.remove('list-group-item-new'); // Assuming 'list-group-item-new' for unread
+                                  listItem.classList.remove('list-group-item-new');
                                   listItem.classList.add('list-group-item-read');
                               }
                           } else {
@@ -184,7 +184,7 @@
             modalEl.addEventListener('shown.bs.modal', function () {
                 document.body.classList.add('modal-open');
                 document.body.style.overflow = 'hidden';
-                document.body.style.paddingRight = '0px'; // Prevent content shift
+                document.body.style.paddingRight = '0px';
             });
 
             modalEl.addEventListener('hidden.bs.modal', function () {
@@ -197,7 +197,7 @@
 
                 // Check if this modal was marked for reload after hide
                 if (modalEl.id === 'ticketDetailModal' && modalEl.dataset.reloadAfterHide === 'true') {
-                    delete modalEl.dataset.reloadAfterHide; // Clean up the flag
+                    delete modalEl.dataset.reloadAfterHide;
                     window.location.reload();
                 }
             });
