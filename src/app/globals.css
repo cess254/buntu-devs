@@ -1,26 +1,119 @@
 @import "tailwindcss";
+@source "../**/*.{js,jsx,ts,tsx,mdx}";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --foreground-rgb: 225, 232, 243;
+  --background-rgb: 9, 13, 22;
+  --bg-soft:
+    radial-gradient(circle at 15% 20%, rgba(26, 36, 56, 0.65) 0%, rgba(10, 15, 26, 0) 42%),
+    radial-gradient(circle at 80% 10%, rgba(42, 31, 20, 0.28) 0%, rgba(10, 15, 26, 0) 30%),
+    linear-gradient(180deg, #070b13 0%, #0b111b 100%);
+  --brand-cyan: #00b8d9;
+  --brand-ink: #0b1323;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: rgb(var(--foreground-rgb));
+  background: var(--bg-soft);
+  font-family: var(--font-manrope), "Segoe UI", sans-serif;
+  text-rendering: geometricPrecision;
+}
+
+.font-display {
+  font-family: var(--font-sora), "Segoe UI", sans-serif;
+}
+
+.hero-glow {
+  background: radial-gradient(circle at center, rgba(201, 161, 95, 0.2) 0%, rgba(201, 161, 95, 0.08) 40%, rgba(201, 161, 95, 0) 76%);
+}
+
+.reveal-up {
+  opacity: 0;
+  transform: translateY(22px);
+  animation: revealUp 700ms cubic-bezier(0.2, 0.65, 0.3, 1) forwards;
+}
+
+@keyframes revealUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-up {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .video-strip-track {
+    animation: none !important;
+  }
+
+  .destination-strip-track {
+    animation: none !important;
+  }
+
+  .stat-item,
+  .stat-value {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+.video-strip-track {
+  animation: slideRight 24s linear infinite;
+}
+
+@keyframes slideRight {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.destination-strip-track {
+  animation: destinationSlideRight 16s linear infinite;
+}
+
+@keyframes destinationSlideRight {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.stat-item {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: statEnter 700ms cubic-bezier(0.2, 0.65, 0.3, 1) forwards;
+}
+
+.stat-value {
+  display: inline-block;
+  text-shadow: 0 0 22px rgba(224, 188, 123, 0.2);
+  animation: statFloat 4s ease-in-out infinite;
+}
+
+@keyframes statEnter {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes statFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
 }
