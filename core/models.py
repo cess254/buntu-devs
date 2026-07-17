@@ -2,6 +2,8 @@ from django.db import models
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.conf import settings
 from django.utils import timezone
+import hashlib
+import secrets
 
 
 # Custom User Manager
@@ -39,10 +41,50 @@ import datetime
 
 
 
+class Organization(models.Model):
+    PLAN_CHOICES = (
+        ("starter", "Starter"),
+        ("growth", "Growth"),
+        ("enterprise", "Enterprise"),
+    )
+
+    name = models.CharField(max_length=255, unique=True)
+    slug = models.SlugField(max_length=255, unique=True)
+    domain = models.CharField(max_length=255, blank=True, null=True)
+    plan = models.CharField(max_length=20, choices=PLAN_CHOICES, default="starter")
+    branding_settings = models.JSONField(default=dict, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Team(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="teams")
+    name = models.CharField(max_length=150)
+    description = models.TextField(blank=True, null=True)
+    is_default = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("organization", "name")
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.organization.name} - {self.name}"
+
+
 class User(AbstractUser):
     ROLE_CHOICES = (
         ('admin', 'Admin'),
+        ('manager', 'Manager'),
         ('employee', 'Employee'),
+        ('client', 'Client'),
+        ('observer', 'Observer'),
     )
     
     STATUS_CHOICES = (
@@ -54,6 +96,8 @@ class User(AbstractUser):
     username = models.CharField(max_length=150, unique=False, blank=True, null=True)
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=10, choices=ROLE_CHOICES)
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="users")
+    team = models.ForeignKey(Team, on_delete=models.SET_NULL, null=True, blank=True, related_name="members")
     specialization = models.CharField(max_length=100, blank=True, null=True)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='active')
     phone_number = models.CharField(max_length=20, blank=True, null=True)
@@ -100,6 +144,12 @@ class User(AbstractUser):
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["organization", "role"]),
+            models.Index(fields=["organization", "status"]),
+        ]
+
     def is_locked(self):
         if self.status == 'locked' and self.lockout_until and self.lockout_until > datetime.datetime.now(datetime.timezone.utc):
             return True
@@ -122,11 +172,19 @@ class Client(models.Model):
     )
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='client_profile', null=True, blank=True)
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="clients")
     name = models.CharField(max_length=100)
-    email = models.EmailField(unique=True)
+    email = models.EmailField()
     phone = models.CharField(max_length=20, blank=True, null=True)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='active')
     created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        unique_together = ("organization", "email")
+        indexes = [
+            models.Index(fields=["organization", "status"]),
+            models.Index(fields=["organization", "-created_at"]),
+        ]
 
     def __str__(self):
         return self.name
@@ -148,6 +206,8 @@ class Ticket(models.Model):
 
     title = models.CharField(max_length=255)
     description = models.TextField()
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="tickets")
+    team = models.ForeignKey(Team, on_delete=models.SET_NULL, null=True, blank=True, related_name="tickets")
     creator = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         related_name='created_tickets',
@@ -179,6 +239,14 @@ class Ticket(models.Model):
     solution = models.TextField(null=True, blank=True)
     signoff_attachment = models.CharField(max_length=255, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["organization", "-created_at"]),
+            models.Index(fields=["organization", "status", "-created_at"]),
+            models.Index(fields=["organization", "priority", "-created_at"]),
+            models.Index(fields=["organization", "technician", "status", "-created_at"]),
+        ]
 
     def __str__(self):
         return self.title
@@ -388,3 +456,379 @@ class Comment(models.Model):
 
     class Meta:
         ordering = ['-is_pinned', '-created_at']
+
+
+class TeamMembership(models.Model):
+    ROLE_CHOICES = (
+        ("member", "Member"),
+        ("lead", "Lead"),
+    )
+
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="team_memberships")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="team_memberships")
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default="member")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("team", "user")
+
+    def __str__(self):
+        return f"{self.user.email} in {self.team.name}"
+
+
+class OrganizationMembership(models.Model):
+    ROLE_CHOICES = (
+        ("owner", "Owner"),
+        ("admin", "Admin"),
+        ("member", "Member"),
+        ("viewer", "Viewer"),
+    )
+
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="organization_memberships")
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default="member")
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_org_memberships",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("organization", "user")
+        indexes = [
+            models.Index(fields=["organization", "is_active"]),
+            models.Index(fields=["user", "is_active"]),
+        ]
+
+    def __str__(self):
+        return f"{self.user.email} @ {self.organization.slug}"
+
+
+class PlatformPermission(models.Model):
+    code = models.CharField(max_length=120, unique=True)
+    name = models.CharField(max_length=255)
+    category = models.CharField(max_length=80, default="general")
+    description = models.TextField(blank=True, null=True)
+
+    class Meta:
+        ordering = ["category", "code"]
+
+    def __str__(self):
+        return self.code
+
+
+class Role(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="roles", null=True, blank=True)
+    name = models.CharField(max_length=60)
+    is_system = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("organization", "name")
+        ordering = ["name"]
+
+    def __str__(self):
+        org = self.organization.name if self.organization else "global"
+        return f"{org}:{self.name}"
+
+
+class RolePermission(models.Model):
+    role = models.ForeignKey(Role, on_delete=models.CASCADE, related_name="role_permissions")
+    permission = models.ForeignKey(PlatformPermission, on_delete=models.CASCADE, related_name="permission_roles")
+
+    class Meta:
+        unique_together = ("role", "permission")
+
+
+class UserRole(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="user_roles")
+    role = models.ForeignKey(Role, on_delete=models.CASCADE, related_name="role_users")
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_user_roles",
+    )
+    assigned_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "role")
+
+
+class WorkflowStatus(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="workflow_statuses")
+    code = models.CharField(max_length=50)
+    label = models.CharField(max_length=100)
+    ordering = models.PositiveIntegerField(default=0)
+    is_start = models.BooleanField(default=False)
+    is_terminal = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = ("organization", "code")
+        ordering = ["organization_id", "ordering", "code"]
+
+    def __str__(self):
+        return f"{self.organization.name}:{self.code}"
+
+
+class WorkflowTransition(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="workflow_transitions")
+    name = models.CharField(max_length=120)
+    from_status = models.ForeignKey(WorkflowStatus, on_delete=models.CASCADE, related_name="from_transitions")
+    to_status = models.ForeignKey(WorkflowStatus, on_delete=models.CASCADE, related_name="to_transitions")
+    conditions = models.JSONField(default=dict, blank=True)
+    allow_roles = models.ManyToManyField(Role, blank=True, related_name="workflow_transitions")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("organization", "name")
+
+    def __str__(self):
+        return f"{self.name}: {self.from_status.code} -> {self.to_status.code}"
+
+
+class AutomationRule(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="automation_rules")
+    name = models.CharField(max_length=160)
+    version = models.PositiveIntegerField(default=1)
+    trigger = models.CharField(max_length=80)
+    conditions = models.JSONField(default=dict, blank=True)
+    actions = models.JSONField(default=dict, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("organization", "name")
+        indexes = [
+            models.Index(fields=["organization", "trigger", "is_active"]),
+        ]
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"{self.organization.name}:{self.name}"
+
+
+class APIKey(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="api_keys")
+    name = models.CharField(max_length=120)
+    key_prefix = models.CharField(max_length=12, db_index=True)
+    hashed_key = models.CharField(max_length=64, unique=True)
+    scopes = models.JSONField(default=list, blank=True)
+    rate_limit_per_minute = models.PositiveIntegerField(default=120)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @staticmethod
+    def create_key(organization, name, created_by=None, scopes=None, rate_limit_per_minute=120):
+        raw_key = secrets.token_urlsafe(32)
+        hashed_key = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+        key = APIKey.objects.create(
+            organization=organization,
+            name=name,
+            key_prefix=raw_key[:10],
+            hashed_key=hashed_key,
+            created_by=created_by,
+            scopes=scopes or [],
+            rate_limit_per_minute=rate_limit_per_minute,
+        )
+        return key, raw_key
+
+    def check_key(self, raw_key):
+        return self.hashed_key == hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+
+    @property
+    def is_active(self):
+        return self.revoked_at is None
+
+    def __str__(self):
+        return f"{self.organization.name}:{self.name}"
+
+
+class AuditLog(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.SET_NULL, null=True, blank=True, related_name="audit_logs")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    action = models.CharField(max_length=120)
+    target_type = models.CharField(max_length=120, blank=True, null=True)
+    target_id = models.CharField(max_length=120, blank=True, null=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    ip_address = models.GenericIPAddressField(blank=True, null=True)
+    user_agent = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.action} @ {self.created_at.isoformat()}"
+
+
+class SLAPolicy(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="sla_policies")
+    name = models.CharField(max_length=120)
+    first_response_target_minutes = models.PositiveIntegerField(default=60)
+    resolution_target_minutes = models.PositiveIntegerField(default=480)
+    business_hours = models.JSONField(default=dict, blank=True)
+    is_default = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("organization", "name")
+        indexes = [
+            models.Index(fields=["organization", "is_active"]),
+            models.Index(fields=["organization", "is_default"]),
+        ]
+        ordering = ["organization_id", "name"]
+
+    def __str__(self):
+        return f"{self.organization.name}:{self.name}"
+
+
+class TicketTransitionHistory(models.Model):
+    TRIGGER_TYPE_CHOICES = (
+        ("manual", "Manual"),
+        ("api", "API"),
+        ("automation", "Automation"),
+    )
+
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="ticket_transitions")
+    ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="transition_history")
+    from_status = models.CharField(max_length=30)
+    to_status = models.CharField(max_length=30)
+    reason = models.TextField(blank=True, null=True)
+    trigger_type = models.CharField(max_length=20, choices=TRIGGER_TYPE_CHOICES, default="manual")
+    triggered_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["organization", "ticket", "-created_at"]),
+            models.Index(fields=["organization", "to_status", "-created_at"]),
+        ]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Ticket {self.ticket_id}: {self.from_status} -> {self.to_status}"
+
+
+class AutomationExecution(models.Model):
+    STATUS_CHOICES = (
+        ("pending", "Pending"),
+        ("running", "Running"),
+        ("success", "Success"),
+        ("failed", "Failed"),
+        ("dead_letter", "Dead Letter"),
+    )
+
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="automation_executions")
+    rule = models.ForeignKey(AutomationRule, on_delete=models.SET_NULL, null=True, blank=True, related_name="executions")
+    ticket = models.ForeignKey(Ticket, on_delete=models.SET_NULL, null=True, blank=True, related_name="automation_executions")
+    trigger_event = models.CharField(max_length=80, blank=True, null=True)
+    trigger_payload = models.JSONField(default=dict, blank=True)
+    action_results = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    attempt = models.PositiveIntegerField(default=0)
+    idempotency_key = models.CharField(max_length=120, null=True, blank=True, db_index=True)
+    error_message = models.TextField(blank=True, null=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["organization", "status", "-created_at"]),
+            models.Index(fields=["organization", "idempotency_key"]),
+        ]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.organization.name}:{self.status}"
+
+
+class WebhookEndpoint(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="webhooks")
+    name = models.CharField(max_length=120)
+    target_url = models.URLField(max_length=500)
+    signing_secret = models.CharField(max_length=128)
+    subscribed_events = models.JSONField(default=list, blank=True)
+    timeout_seconds = models.PositiveIntegerField(default=10)
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("organization", "name")
+        indexes = [
+            models.Index(fields=["organization", "is_active"]),
+        ]
+        ordering = ["organization_id", "name"]
+
+    def __str__(self):
+        return f"{self.organization.name}:{self.name}"
+
+
+class WebhookDelivery(models.Model):
+    STATUS_CHOICES = (
+        ("pending", "Pending"),
+        ("success", "Success"),
+        ("failed", "Failed"),
+        ("retrying", "Retrying"),
+        ("dead_letter", "Dead Letter"),
+    )
+
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="webhook_deliveries")
+    webhook = models.ForeignKey(WebhookEndpoint, on_delete=models.CASCADE, related_name="deliveries")
+    event_type = models.CharField(max_length=80)
+    payload = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    http_status = models.PositiveSmallIntegerField(null=True, blank=True)
+    attempt = models.PositiveIntegerField(default=0)
+    next_retry_at = models.DateTimeField(null=True, blank=True)
+    error_message = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["organization", "status", "next_retry_at"]),
+            models.Index(fields=["webhook", "-created_at"]),
+        ]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.webhook.name}:{self.status}"
+
+
+class AnalyticsSnapshot(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="analytics_snapshots")
+    metric_key = models.CharField(max_length=120)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    payload = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("organization", "metric_key", "period_start", "period_end")
+        indexes = [
+            models.Index(fields=["organization", "metric_key", "-period_end"]),
+        ]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.organization.name}:{self.metric_key}:{self.period_end}"

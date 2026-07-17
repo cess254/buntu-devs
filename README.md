@@ -1,86 +1,129 @@
-# Ticket Management System
+# Ticket Management Platform (SaaS v2 Reset)
 
-This is a Django-based Ticket Management System.
+This repository is on a hybrid dual-track migration:
 
-## Setup Instructions
+1. Build and route new capability through `/api/v1` and Next.js.
+2. Keep legacy templates only as temporary adapters.
+3. Execute hard cutover after migration window.
 
-Follow these steps to set up and run the project locally:
+## Required Runtime Baseline
 
-### 1. Clone the repository
+1. PostgreSQL (mandatory)
+2. Redis
+3. MinIO/S3-compatible storage
 
-```bash
-git clone <repository_url>
-cd "tickets/ticket management"
-```
-Replace `<repository_url>` with the actual URL of your repository.
-
-### 2. Create a virtual environment and install dependencies
-
-It is recommended to use a virtual environment to manage project dependencies.
+## Backend Quick Start
 
 ```bash
-python -m venv venv
-.\venv\Scripts\activate  # On Windows
-# source venv/bin/activate  # On macOS/Linux
-pip install -r requirements.txt
+py -3.12 -m venv .venv
+.\.venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
-### 3. Database Configuration
+Start local infra:
 
-This project uses SQL Server. Ensure you have SQL Server installed and configured.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/saas/bootstrap-local.ps1
+```
 
-**Database Name:** `ticket_management`
-**Host:** `DESKTOP-53P03TO\SQLEXPRESS` (This is configured in `config/settings.py`)
+Configure env (example):
 
-**Note on Remote Database Access:**
-If you intend for others to connect to your SQL Server instance from their machines, you will need to:
-1.  **Configure SQL Server for remote connections:** Ensure SQL Server is configured to allow remote connections (e.g., enable TCP/IP in SQL Server Configuration Manager).
-2. Download: https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server
-3. run ....'pip install pyodbc mssql-django'
+```env
+DATABASE_URL=postgresql://helpdesk:helpdesk@127.0.0.1:5432/helpdesk
+REDIS_URL=redis://127.0.0.1:6379/0
+DEBUG=True
+DEBUG_ALLOW_ALL_HOSTS=True
+ALLOWED_HOSTS=127.0.0.1,localhost,host.docker.internal,0.0.0.0
+FRONTEND_BASE_URL=http://127.0.0.1:3001
+CORS_ALLOWED_ORIGINS=http://127.0.0.1:3001,http://localhost:3001,http://host.docker.internal:3001,http://127.0.0.1:8000,http://localhost:8000,http://host.docker.internal:8000
+```
 
-
-2.  **Open Firewall Ports:** Open the SQL Server port (default 1433) in your machine's firewall.
-3.  **Use Hostname/IP:** Other users will need to update the `HOST` setting in their `config/settings.py` to your machine's hostname or IP address (e.g., `HOST': 'YOUR_MACHINE_IP_OR_HOSTNAME\\SQLEXPRESS'`).
-
-You might need to install the ODBC Driver for SQL Server if you haven't already. For Windows, you can download it from Microsoft's website.
-
-### 4. Apply Migrations
-
-Once the database is set up, apply the Django migrations to create the necessary tables:
+Run backend:
 
 ```bash
 python manage.py migrate
-```
-
-### 5. Create a Superuser (Optional)
-
-To access the Django admin panel, create a superuser:
-
-```bash
-python manage.py createsuperuser
-```
-Follow the prompts to create your superuser account.
-
-### 6. Run the Development Server
-
-```bash
+python manage.py bootstrap_tenant_defaults
+python manage.py seed_rbac_defaults
 python manage.py runserver
 ```
 
-The application will be accessible at `http://127.0.0.1:8000/`.
+Or use:
 
-### 7. Accessing the Portals
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run-local.ps1
+```
 
-- **Admin Portal:** `http://127.0.0.1:8000/adminportal/`
-- **Employee Portal:** `http://127.0.0.1:8000/employeeportal/`
-- **Login Page:** `http://127.0.0.1:8000/` (This is the default login page for both portals)
-- **Django-admin:** `http://127.0.0.1:8000/Django-Admin/`
+## One-Command Launcher (All Terminals)
 
-## Project Structure Overview
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/saas/open-dev-terminals.ps1
+```
 
-- `adminportal/`: Contains modules related to the admin functionalities.
-- `employeeportal/`: Contains modules related to the employee functionalities.
-- `core/`: Contains core functionalities, user models, and common utilities.
-- `config/`: Project settings and URL configurations.
-- `manage.py`: Django's command-line utility for administrative tasks.
-- `requirements.txt`: Lists all Python dependencies.
+Alternative wrapper (same behavior, simpler path):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run-all-terminals.ps1
+```
+
+Windows CMD wrapper:
+
+```cmd
+scripts\run-all-terminals.cmd
+```
+
+Django management command wrapper:
+
+```powershell
+python manage.py run_all_terminals --frontend-port 3001
+```
+
+## Frontend v2 (Next.js)
+
+```bash
+cd helpdesk/frontend
+npm install
+npm run dev
+```
+
+`helpdesk/frontend` is the official frontend for v2 cutover.
+The top-level `frontend/` workspace is deprecated and retained only temporarily.
+
+Optional env file: `helpdesk/frontend/.env.local`:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000/api/v1
+```
+
+Health check endpoint:
+
+```text
+http://127.0.0.1:8000/api/v1/health/
+```
+
+## API v1 Baseline
+
+1. `POST /api/v1/auth/login/`
+2. `POST /api/v1/auth/refresh/`
+3. `POST /api/v1/auth/logout/`
+4. `GET|POST|PATCH /api/v1/tickets/`
+5. `GET|PATCH /api/v1/tickets/{id}/`
+6. `GET|POST /api/v1/tickets/{id}/comments/`
+7. `POST /api/v1/tickets/{id}/transition/`
+8. `GET|POST /api/v1/automations/`
+9. `GET /api/v1/sla/policies/`
+10. `GET /api/v1/analytics/sla/`
+11. `GET|POST /api/v1/webhooks/`
+12. `GET /api/v1/webhooks/deliveries/`
+
+## Program Documentation
+
+1. `docs/saas/MASTER_ARCHITECTURE.md`
+2. `docs/saas/IMPLEMENTATION_PROGRAM.md`
+3. `docs/saas/MIGRATION_FROM_CURRENT_CODEBASE.md`
+4. `docs/saas/V2_RUNTIME_PROFILE.md`
+5. `docs/saas/MIGRATION_CHECKLIST.md`
+6. `docs/saas/DEPRECATION_POLICY.md`
+7. `docs/saas/REQUIRED_EXTERNALS_AND_OWNERSHIP.md`
+8. `docs/saas/ARCHITECTURE_VALIDATION_2026-03-07.md`
+9. `docs/saas/FINAL_SYSTEM_REPORT.md`

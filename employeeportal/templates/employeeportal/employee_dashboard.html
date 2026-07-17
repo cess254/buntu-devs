@@ -1,131 +1,122 @@
 {% extends 'employeeportal/base.html' %}
 
 {% block content %}
-<div class="container-fluid py-3">
-    <h3 class="mb-4">Welcome, {{ request.user.username }}!</h3>
-
-    <!-- Overview Cards Section -->
-    <div class="row mb-4">
-        <div class="col-12 col-md-6 col-lg-4 mb-4">
-            <a href="{% url 'employeeportal:employee_tickets' %}?status=completed" class="card-link text-decoration-none">
-                <div class="card border-0 shadow-sm h-100 dashboard-card card-completed">
-                    <div class="card-body d-flex align-items-center justify-content-between">
-                        <div>
-                            <h2 class="card-title display-5 fw-bold mb-0">{{ completed_count }}</h2>
-                            <p class="card-text fs-5 opacity-75">Completed Tickets</p>
-                        </div>
-                        <i class="bi bi-check-circle-fill display-4 text-success"></i>
-                    </div>
-                    <div class="card-footer bg-transparent border-top-0 text-end">
-                        <small class="text-muted opacity-75">View Details <i class="bi bi-arrow-right ms-2"></i></small>
-                    </div>
-                </div>
-            </a>
+<div class="container-fluid px-1 px-md-3">
+  <section class="card border-0 mb-4" style="background: linear-gradient(120deg, #0f7de8, #0a5eb7); color: #fff;">
+    <div class="card-body p-4 p-lg-5">
+      <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3">
+        <div>
+          <p class="mb-2 text-white-50 text-uppercase small">Agent Workspace</p>
+          <h2 class="mb-2 text-white">Hello {{ request.user.username }}, focus mode is on</h2>
+          <p class="mb-0 text-white-50">Track your queue, handle priority incidents, and close tickets faster with guided actions.</p>
         </div>
+        <button type="button" class="btn btn-light fw-bold" data-bs-toggle="modal" data-bs-target="#createTicketModal">
+          <i class="bi bi-plus-circle me-1"></i> Create Ticket
+        </button>
+      </div>
+    </div>
+  </section>
 
-        <div class="col-12 col-md-6 col-lg-4 mb-4">
-            <a href="{% url 'employeeportal:employee_tickets' %}?status=pending" class="card-link text-decoration-none">
-                <div class="card border-0 shadow-sm h-100 dashboard-card card-pending">
-                    <div class="card-body d-flex align-items-center justify-content-between">
-                        <div>
-                            <h2 class="card-title display-5 fw-bold mb-0">{{ pending_count }}</h2>
-                            <p class="card-text fs-5 opacity-75">Pending Tickets</p>
-                        </div>
-                        <i class="bi bi-hourglass-split display-4 text-warning"></i>
-                    </div>
-                    <div class="card-footer bg-transparent border-top-0 text-end">
-                        <small class="text-muted opacity-75">View Details <i class="bi bi-arrow-right ms-2"></i></small>
-                    </div>
-                </div>
-            </a>
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-3">
+      <a href="{% url 'employeeportal:employee_tickets' %}?status=completed" class="card-link text-decoration-none">
+        <div class="card border-0 shadow-sm h-100 dashboard-card">
+          <div class="card-body">
+            <p class="text-muted mb-1">Completed</p>
+            <h3 class="mb-0">{{ completed_count }}</h3>
+          </div>
         </div>
+      </a>
+    </div>
+    <div class="col-12 col-md-3">
+      <a href="{% url 'employeeportal:employee_tickets' %}?status=pending" class="card-link text-decoration-none">
+        <div class="card border-0 shadow-sm h-100 dashboard-card">
+          <div class="card-body">
+            <p class="text-muted mb-1">Pending</p>
+            <h3 class="mb-0">{{ pending_count }}</h3>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-12 col-md-3">
+      <a href="{% url 'employeeportal:employee_tickets' %}?filter=high_priority" class="card-link text-decoration-none">
+        <div class="card border-0 shadow-sm h-100 dashboard-card">
+          <div class="card-body">
+            <p class="text-muted mb-1">High Priority</p>
+            <h3 class="mb-0">{{ high_priority_count }}</h3>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-12 col-md-3">
+      <a href="{% url 'employeeportal:employee_tickets' %}?filter=overdue" class="card-link text-decoration-none">
+        <div class="card border-0 shadow-sm h-100 dashboard-card">
+          <div class="card-body">
+            <p class="text-muted mb-1">Overdue</p>
+            <h3 class="mb-0">{{ overdue_count }}</h3>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
 
-        <div class="col-12 col-md-6 col-lg-4 mb-4">
-            <a href="{% url 'employeeportal:employee_tickets' %}?filter=high_priority" class="card-link text-decoration-none">
-                <div class="card border-0 shadow-sm h-100 dashboard-card card-high-priority">
-                    <div class="card-body d-flex align-items-center justify-content-between">
-                        <div>
-                            <h2 class="card-title display-5 fw-bold mb-0">{{ high_priority_count }}</h2>
-                            <p class="card-text fs-5 opacity-75">High Priority Tickets</p>
-                        </div>
-                        <i class="bi bi-exclamation-triangle-fill display-4 text-danger"></i>
-                    </div>
-                    <div class="card-footer bg-transparent border-top-0 text-end">
-                        <small class="text-muted opacity-75">View Details <i class="bi bi-arrow-right ms-2"></i></small>
-                    </div>
-                </div>
-            </a>
+  <div class="row g-4">
+    <div class="col-12 col-lg-7">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header border-bottom-0 py-3">
+          <h5 class="mb-0 fw-bold">Recent Tickets</h5>
         </div>
+        <div class="card-body p-0">
+          <ul class="list-group list-group-flush">
+            {% for ticket in recent_tickets %}
+            <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+              <a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}" class="text-decoration-none text-dark w-100 d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>{{ ticket.title }}</strong>
+                  <small class="text-muted d-block mt-1">{{ ticket.client.name }}</small>
+                </div>
+                <div class="text-end">
+                  <span class="badge bg-primary">{{ ticket.priority|title }}</span>
+                  <small class="text-muted d-block mt-1">{{ ticket.created_at|date:"M d, Y H:i" }}</small>
+                </div>
+              </a>
+            </li>
+            {% empty %}
+            <li class="list-group-item py-3 text-muted">No recent ticket activity.</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
     </div>
 
-    <!-- Recent Activities & Quick Links Section -->
-    <div class="row">
-        <div class="col-12 col-lg-7 mb-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-header border-bottom-0 py-3">
-                    <h5 class="mb-0 fw-bold">Recent Activities</h5>
-                </div>
-                <div class="card-body p-0">
-                    <ul class="list-group list-group-flush">
-                        <li class="list-group-item d-flex justify-content-between align-items-center py-3">
-                            <div>
-                                <i class="bi bi-ticket-fill text-primary me-2"></i> Ticket #1234 assigned to you.
-                            </div>
-                            <small class="text-muted">2 hours ago</small>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center py-3">
-                            <div>
-                                <i class="bi bi-check-circle-fill text-success me-2"></i> Completed Ticket #5678.
-                            </div>
-                            <small class="text-muted">Yesterday</small>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center py-3">
-                            <div>
-                                <i class="bi bi-chat-dots-fill text-info me-2"></i> New message from Admin.
-                            </div>
-                            <small class="text-muted">3 days ago</small>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center py-3">
-                            <div>
-                                <i class="bi bi-ticket-fill text-primary me-2"></i> Ticket #9101 updated.
-                            </div>
-                            <small class="text-muted">4 days ago</small>
-                        </li>
-                    </ul>
-                </div>
-                <div class="card-footer border-top-0 text-end py-3">
-                    <a href="#" class="text-primary fw-bold">View All Activities <i class="bi bi-arrow-right ms-2"></i></a>
-                </div>
-            </div>
+    <div class="col-12 col-lg-5">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header border-bottom-0 py-3">
+          <h5 class="mb-0 fw-bold">Quick Actions</h5>
         </div>
-
-        <div class="col-12 col-lg-5 mb-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-header border-bottom-0 py-3">
-                    <h5 class="mb-0 fw-bold">Quick Actions</h5>
-                </div>
-                <div class="card-body d-grid gap-3 p-4">
-                    <button type="button" class="btn btn-primary btn-lg d-flex align-items-center justify-content-center" data-bs-toggle="modal" data-bs-target="#createTicketModal">
-                        <i class="bi bi-plus-circle-fill me-2"></i> Create New Ticket
-                    </button>
-                    <a href="{% url 'employeeportal:employee_messages' %}" class="btn btn-outline-secondary btn-lg d-flex align-items-center justify-content-center">
-                        <i class="bi bi-chat-left-text-fill me-2"></i> View Messages
-                    </a>
-                    <a href="{% url 'employeeportal:employee_notifications' %}" class="btn btn-outline-info btn-lg d-flex align-items-center justify-content-center">
-                        <i class="bi bi-bell-fill me-2"></i> Check Notifications
-                    </a>
-                </div>
-            </div>
+        <div class="card-body d-grid gap-3 p-4">
+          <button type="button" class="btn btn-primary btn-lg d-flex align-items-center justify-content-center" data-bs-toggle="modal" data-bs-target="#createTicketModal">
+            <i class="bi bi-plus-circle-fill me-2"></i> Create New Ticket
+          </button>
+          <a href="{% url 'employeeportal:employee_messages' %}" class="btn btn-outline-secondary btn-lg d-flex align-items-center justify-content-center">
+            <i class="bi bi-chat-left-text-fill me-2"></i> Open Messages
+          </a>
+          <a href="{% url 'employeeportal:employee_notifications' %}" class="btn btn-outline-info btn-lg d-flex align-items-center justify-content-center">
+            <i class="bi bi-bell-fill me-2"></i> Open Notifications
+          </a>
+          <a href="{% url 'employeeportal:settings' %}" class="btn btn-outline-primary btn-lg d-flex align-items-center justify-content-center">
+            <i class="bi bi-sliders me-2"></i> Workspace Settings
+          </a>
         </div>
+      </div>
     </div>
+  </div>
 </div>
 
-<!--create ticket modal-->
 <div class="modal fade" id="createTicketModal" tabindex="-1" aria-labelledby="createTicketModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
-     <form id="createTicketForm" method="post" action="{% url 'employeeportal:employee_create_ticket' %}">
-
+      <form id="createTicketForm" method="post" action="{% url 'employeeportal:employee_create_ticket' %}">
         {% csrf_token %}
         <div class="modal-header">
           <h5 class="modal-title" id="createTicketModalLabel">Create New Ticket</h5>
@@ -149,7 +140,6 @@
             </select>
           </div>
 
-          <!--get current employee-->
           <input type="hidden" name="client" value="{{ request.user.id }}">
 
           <div class="mb-3">

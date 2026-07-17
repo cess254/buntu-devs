@@ -26,7 +26,7 @@
                         {% for ticket in results.tickets %}
                         <tr>
                             <td>{{ ticket.id }}</td>
-                            <td><a href="{% url 'employeeportal:ticket_detail' ticket.id %}">{{ ticket.title }}</a></td>
+                            <td><a href="{% url 'employeeportal:ticket_detail_page' ticket.id %}">{{ ticket.title }}</a></td>
                             <td>{{ ticket.client.name }}</td>
                             <td>{{ ticket.technician.username }}</td>
                             <td>{{ ticket.status }}</td>

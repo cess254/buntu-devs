@@ -10,8 +10,12 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.0/ref/settings/
 """
 import os
+import sys
 from pathlib import Path
+from datetime import timedelta
 from dotenv import load_dotenv
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 load_dotenv()
 
 
@@ -22,10 +26,23 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 
-SECRET_KEY = os.getenv('SECRET_KEY')
-DEBUG =os.getenv('DEBUG')
+def env_bool(name, default=False):
+    return str(os.getenv(name, str(default))).strip().lower() in {"1", "true", "yes", "on"}
 
-ALLOWED_HOSTS = ['*']
+
+def env_list(name, default=""):
+    return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
+
+
+SECRET_KEY = os.getenv('SECRET_KEY', 'unsafe-dev-secret-change-me')
+DEBUG = env_bool('DEBUG', False)
+
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "127.0.0.1,localhost,host.docker.internal,0.0.0.0")
+if DEBUG and env_bool("DEBUG_ALLOW_ALL_HOSTS", True):
+    # Local DX mode: allow LAN/browser/docker host headers without constant ALLOWED_HOSTS edits.
+    ALLOWED_HOSTS = ["*"]
+FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://127.0.0.1:3000").rstrip("/")
+ENABLE_LEGACY_MUTATIONS = env_bool("ENABLE_LEGACY_MUTATIONS", False)
 
 
 # Application definition
@@ -50,6 +67,13 @@ INSTALLED_APPS = [
     'allauth.account',
     'allauth.socialaccount',
     'allauth.socialaccount.providers.google',
+    'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',
+    'django_filters',
+    'corsheaders',
+    'channels',
+    'django_celery_beat',
+    'django_celery_results',
 ]
 
 SITE_ID = 2
@@ -62,14 +86,19 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'core.middleware.RequestIDMiddleware',
+    'core.middleware.PrometheusMetricsMiddleware',
+    'core.middleware.SimpleRateLimitMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'allauth.account.middleware.AccountMiddleware',
     'core.middleware.SessionTimeoutMiddleware', 
     'core.middleware.SystemSettingsMiddleware', 
+    'core.middleware.SecurityHeadersMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.MaintenanceModeMiddleware', 
 ]
@@ -147,44 +176,92 @@ ACCOUNT_PASSWORD_RESET_FROM_KEY_DONE_URL = 'account_reset_password_from_key_done
 
 
 WSGI_APPLICATION = 'config.wsgi.application'
+ASGI_APPLICATION = 'config.asgi.application'
 
 
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'mssql',
-#         'NAME': 'ticket_management',
-#         'USER': 'sa',
-#         'PASSWORD': '1212password',
-#         'HOST': '192.168.0.103',
-#         'PORT': '1433',
-#         'OPTIONS': {
-#             'driver': 'ODBC Driver 17 for SQL Server',
-#         },
-#     }
-# }
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
-import os
-import dotenv
-import dj_database_url
-
-
-
-dotenv.load_dotenv(os.path.join(BASE_DIR, '.env'))
-
+database_url = os.environ.get("DATABASE_URL")
+if not database_url:
+    raise ImproperlyConfigured(
+        "DATABASE_URL is required. PostgreSQL is mandatory for this platform. "
+        "Example: postgresql://helpdesk:helpdesk@127.0.0.1:5432/helpdesk"
+    )
 
 DATABASES = {
-    'default': dj_database_url.parse(
-        os.environ.get("DATABASE_URL"),
-        engine='django.db.backends.postgresql'
+    "default": dj_database_url.parse(
+        database_url,
+        conn_max_age=int(os.getenv("DB_CONN_MAX_AGE", "600")),
+        ssl_require=env_bool("DB_SSL_REQUIRE", False),
     )
 }
+
+allow_non_postgres = env_bool("ALLOW_NON_POSTGRES", False)
+if DATABASES["default"]["ENGINE"] not in {"django.db.backends.postgresql", "django.db.backends.postgresql_psycopg2"} and not allow_non_postgres:
+    raise ImproperlyConfigured(
+        "Only PostgreSQL is supported. Configure a PostgreSQL DATABASE_URL or set ALLOW_NON_POSTGRES=1 for local-only fallback."
+    )
+
+is_test_process = "test" in sys.argv or "pytest" in sys.argv[0]
+use_locmem_cache = env_bool("USE_LOCMEM_CACHE", False) or is_test_process
+if use_locmem_cache:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "ticket-management-cache",
+            "TIMEOUT": 300,
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": os.getenv("REDIS_CACHE_URL", os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1")),
+            "TIMEOUT": 300,
+        }
+    }
 
 CSRF_TRUSTED_ORIGINS = [
     'https://web-production-cbb43.up.railway.app',
 ]
+
+if DEBUG:
+    CSRF_TRUSTED_ORIGINS += [
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3000",
+        "http://127.0.0.1:3001",
+        "http://localhost:3001",
+        "http://host.docker.internal:3000",
+        "http://host.docker.internal:3001",
+        "http://host.docker.internal:8000",
+    ]
+
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        (
+            "http://127.0.0.1:3000,http://localhost:3000,"
+            "http://127.0.0.1:3001,http://localhost:3001,"
+            "http://host.docker.internal:3000,http://host.docker.internal:3001,"
+            "http://127.0.0.1:8000,http://localhost:8000,http://host.docker.internal:8000"
+        ),
+    ).split(",")
+    if origin.strip()
+]
+CORS_ALLOWED_ORIGIN_REGEXES = env_list("CORS_ALLOWED_ORIGIN_REGEXES", "")
+if DEBUG:
+    CORS_ALLOWED_ORIGIN_REGEXES += [
+        r"^http://10\.\d+\.\d+\.\d+(:\d+)?$",
+        r"^http://172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+(:\d+)?$",
+        r"^http://192\.168\.\d+\.\d+(:\d+)?$",
+    ]
+CORS_ALLOW_CREDENTIALS = True
 
 
 # Password validation
@@ -245,6 +322,22 @@ PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False 
 SESSION_COOKIE_AGE = 1200
 SESSION_SAVE_EVERY_REQUEST = True 
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+
+# Security hardening
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+X_FRAME_OPTIONS = "DENY"
+SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
+SECURE_HSTS_PRELOAD = not DEBUG
+SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", False) and not DEBUG
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Email settings
 EMAIL_BACKEND = 'core.email_backends.DynamicEmailBackend' 
@@ -259,3 +352,72 @@ EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'your_email@example.com')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', 'your_email_password')
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 SERVER_EMAIL = EMAIL_HOST_USER
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    "DEFAULT_FILTER_BACKENDS": [
+        "django_filters.rest_framework.DjangoFilterBackend",
+    ],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": os.getenv("API_THROTTLE_ANON", "60/min"),
+        "user": os.getenv("API_THROTTLE_USER", "300/min"),
+    },
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(os.getenv("JWT_ACCESS_MINUTES", "15"))),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=int(os.getenv("JWT_REFRESH_DAYS", "7"))),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": True,
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": SECRET_KEY,
+}
+
+if is_test_process:
+    CHANNEL_LAYERS = {
+        "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"},
+    }
+else:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1")]},
+        }
+    }
+
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0"))
+CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0"))
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_DEFAULT_QUEUE = "default"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "structured": {
+            "format": '{"timestamp":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","message":"%(message)s"}',
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "structured",
+        },
+    },
+    "root": {"handlers": ["console"], "level": os.getenv("LOG_LEVEL", "INFO")},
+}

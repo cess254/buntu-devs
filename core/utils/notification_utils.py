@@ -1,6 +1,10 @@
 from core.models import SystemSetting, Notification, Message, MessageThread, User
 from core.utils.email_utils import send_notification_email
 from django.db.models import Q
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 def send_global_notification(recipient_users, subject, content, url=None, ticket=None, target_id=None, target_type=None, notification_type=None):
     """
@@ -15,7 +19,7 @@ def send_global_notification(recipient_users, subject, content, url=None, ticket
     """
     system_settings = SystemSetting.objects.first()
     if not system_settings:
-        print("Error: System settings not found. Cannot send global notification.")
+        logger.debug("System settings not found; skipping global notification dispatch.")
         return
 
     global_notification_method = system_settings.global_notification_method
@@ -46,7 +50,7 @@ def send_global_notification(recipient_users, subject, content, url=None, ticket
         if send_email_flag and user.email:
             send_notification_email(subject, content, [user.email])
         elif send_email_flag and not user.email:
-            print(f"Warning: User {user.username} has no email address, skipping email notification.")
+            logger.warning("User %s has no email address; skipping email notification.", user.username)
 
         # In-app notifications (no granular control specified for these yet)
         if global_notification_method in ['in_app', 'email_and_notifications']:
@@ -62,11 +66,11 @@ def send_global_notification(recipient_users, subject, content, url=None, ticket
         if notification_type: # Only check granular desktop settings if a notification_type is provided
             if notification_type == 'new_ticket_assigned' and user.desktop_new_ticket_assigned:
                 # Logic to trigger desktop push notification (e.g., via WebSocket or a dedicated service)
-                print(f"Sending desktop push notification to {user.username} for new ticket assigned.")
+                logger.debug("Desktop push notification for %s: new_ticket_assigned", user.username)
             elif notification_type == 'ticket_status_change' and user.desktop_ticket_status_change:
-                print(f"Sending desktop push notification to {user.username} for ticket status change.")
+                logger.debug("Desktop push notification for %s: ticket_status_change", user.username)
             elif notification_type == 'new_comment' and user.desktop_new_comment:
-                print(f"Sending desktop push notification to {user.username} for new comment.")
+                logger.debug("Desktop push notification for %s: new_comment", user.username)
             # Add other granular desktop types here as needed
 
         # Internal messages (no granular control specified for these yet)
@@ -89,4 +93,4 @@ def send_global_notification(recipient_users, subject, content, url=None, ticket
                     content=content
                 )
             else:
-                print("Warning: No system sender (admin) found for sending internal messages.")
+                logger.warning("No system sender (admin) found for sending internal messages.")

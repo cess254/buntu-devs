@@ -12,6 +12,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_str
 from allauth.account.views import PasswordResetView, PasswordResetFromKeyView, PasswordResetFromKeyDoneView
 from allauth.account.forms import ResetPasswordForm
+from allauth.socialaccount.models import SocialApp
 
 
 
@@ -28,6 +29,7 @@ def user_login(request):
     if request.method == 'POST':
         email = request.POST.get('email')
         password = request.POST.get('password')
+        remember_me = request.POST.get('remember_me') == 'on'
 
         user = None
         try:
@@ -41,11 +43,11 @@ def user_login(request):
             if system_settings and system_settings.user_status_management_enabled:
                 if user.is_locked():
                     messages.error(request, 'Your account is locked due to too many failed login attempts. Please try again later.')
-                    return redirect('login')
+                    return redirect('core:backend_login')
 
                 if user.role == 'employee' and user.status == 'inactive':
                     messages.error(request, 'Your account is inactive. Please contact the administrator.')
-                    return redirect('login')
+                    return redirect('core:backend_login')
 
         authenticated_user = authenticate(request, email=email, password=password)
 
@@ -55,6 +57,10 @@ def user_login(request):
             authenticated_user.status = 'active'
             authenticated_user.save()
             login(request, authenticated_user)
+            if remember_me:
+                request.session.set_expiry(60 * 60 * 24 * 14)  # 14 days
+            else:
+                request.session.set_expiry(0)  # Browser session only
             if authenticated_user.role == 'admin':
                 return redirect('adminportal:dashboard')
             elif authenticated_user.role == 'employee':
@@ -78,13 +84,14 @@ def user_login(request):
             else:
                 messages.error(request, 'Invalid email or password.')
 
-    return render(request, 'login.html')
+    google_login_enabled = SocialApp.objects.filter(provider='google').exists()
+    return render(request, 'login.html', {'google_login_enabled': google_login_enabled})
 
 
 @login_required
 def user_logout(request):
     logout(request)
-    messages.success(request, '✅ You have been logged out successfully.')
+    messages.success(request, 'You have been logged out successfully.')
     return redirect(reverse('core:login'))
 
 
@@ -106,7 +113,7 @@ def signup_client(request):
 
         if User.objects.filter(email=email).exists():
             messages.error(request, "Email already exists.")
-            return redirect('signup_client')
+            return redirect('core:signup_client')
 
         system_settings = SystemSetting.objects.first()
         default_role = system_settings.new_user_default_role if system_settings else 'client'
@@ -129,9 +136,10 @@ def signup_client(request):
         
         send_email_confirmation(request, user, signup=True)
         messages.success(request, "Account created successfully! Please check your email for a verification link to set your password and activate your account.")
-        return redirect('login')
+        return redirect('core:login')
 
-    return render(request, 'signup_client.html')
+    google_login_enabled = SocialApp.objects.filter(provider='google').exists()
+    return render(request, 'signup_client.html', {'google_login_enabled': google_login_enabled})
 
 
 @login_required
@@ -212,3 +220,35 @@ def get_all_comments_for_ticket(request, comment_id):
         ))
     
     return JsonResponse({'updated_comment_items_html': updated_comment_items_html})
+
+
+def _activate_account(request, uidb64, token, expected_role):
+    try:
+        user_id = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=user_id)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+
+    if user and default_token_generator.check_token(user, token):
+        if expected_role and user.role != expected_role:
+            messages.error(request, "This activation link does not match the account type.")
+            return redirect('core:login')
+
+        user.status = 'active'
+        user.is_active = True
+        user.failed_login_attempts = 0
+        user.lockout_until = None
+        user.save(update_fields=['status', 'is_active', 'failed_login_attempts', 'lockout_until'])
+        messages.success(request, "Your account has been reactivated. You can now log in.")
+    else:
+        messages.error(request, "Activation link is invalid or has expired.")
+
+    return redirect('core:login')
+
+
+def activate_client_account(request, uidb64, token):
+    return _activate_account(request, uidb64, token, expected_role='client')
+
+
+def activate_employee_account(request, uidb64, token):
+    return _activate_account(request, uidb64, token, expected_role='employee')

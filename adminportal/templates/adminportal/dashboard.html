@@ -2,168 +2,196 @@
 {% load status_styling %}
 
 {% block content %}
-<div class="container-fluid px-4">
-  
-  <p class="mb-4 text-dark">Welcome, {{ request.user.username }}!</p>
-  <h1 class="mb-4">Dashboard</h1>
+<div class="container-fluid px-1 px-md-3">
+  <section class="card border-0 mb-4" style="background: linear-gradient(120deg, #0f7de8, #0a5eb7); color: #fff;">
+    <div class="card-body p-4 p-lg-5">
+      <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3">
+        <div>
+          <p class="mb-2 text-white-50 text-uppercase small">Operations Command Center</p>
+          <h1 class="h2 mb-2 text-white">Welcome back, {{ request.user.username }}</h1>
+          <p class="mb-0 text-white-50">Monitor service delivery, reduce SLA risk, and optimize agent throughput from one workspace.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'adminportal:create_ticket' %}" class="btn btn-light fw-bold">
+            <i class="bi bi-plus-circle me-1"></i> Create Ticket
+          </a>
+          <a href="{% url 'adminportal:reports_overview' %}" class="btn btn-outline-light fw-bold">
+            <i class="bi bi-graph-up-arrow me-1"></i> View Reports
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <!-- Metric Cards -->
-  <div class="row g-4 mb-4">
-    <div class="col-12 col-md-6 col-lg-3">
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-2">
       <a href="{% url 'adminportal:tickets' %}" class="text-decoration-none">
-        <div class="stats-card admin-card h-100">
+        <div class="stats-card h-100">
           <div class="card-body">
-            <div class="d-flex justify-content-between">
-              <div>
-                <h5 class="card-title mb-1">Total Tickets</h5>
-                <h3 class="mb-0">{{ total_tickets }}</h3>
-              </div>
-              <div class="stats-icon total-tickets">
-                <i class="fa-solid fa-ticket"></i>
-              </div>
-            </div>
-          </div>
-          <div class="card-footer bg-transparent border-top-0 text-end">
-            <small class="text-muted opacity-75">View Details <i class="bi bi-arrow-right ms-2"></i></small>
+            <p class="text-muted mb-1">Total</p>
+            <h3 class="mb-0">{{ total_tickets }}</h3>
           </div>
         </div>
       </a>
     </div>
-    <div class="col-12 col-md-6 col-lg-3">
+    <div class="col-12 col-sm-6 col-xl-2">
       <a href="{% url 'adminportal:tickets' %}?status=completed" class="text-decoration-none">
-        <div class="stats-card admin-card h-100">
+        <div class="stats-card h-100">
           <div class="card-body">
-            <div class="d-flex justify-content-between">
-              <div>
-                <h5 class="card-title mb-1">Completed</h5>
-                <h3 class="mb-0">{{ completed_tickets }}</h3>
-                <small class="text-success" style="color: var(--success-color) !important;">+6 from last week</small>
-              </div>
-              <div class="stats-icon completed-tickets">
-                <i class="fa-solid fa-check-circle"></i>
-              </div>
-            </div>
-          </div>
-          <div class="card-footer bg-transparent border-top-0 text-end">
-            <small class="text-muted opacity-75">View Details <i class="bi bi-arrow-right ms-2"></i></small>
+            <p class="text-muted mb-1">Completed</p>
+            <h3 class="mb-0">{{ completed_tickets }}</h3>
           </div>
         </div>
       </a>
     </div>
-    <div class="col-12 col-md-6 col-lg-3">
+    <div class="col-12 col-sm-6 col-xl-2">
       <a href="{% url 'adminportal:tickets' %}?status=pending" class="text-decoration-none">
-        <div class="stats-card admin-card h-100">
+        <div class="stats-card h-100">
           <div class="card-body">
-            <div class="d-flex justify-content-between">
-              <div>
-                <h5 class="card-title mb-1">Pending</h5>
-                <h3 class="mb-0">{{ pending_tickets }}</h3>
-                <small class="text-muted">Awaiting resolution</small>
-              </div>
-              <div class="stats-icon pending-tickets">
-                <i class="fa-solid fa-hourglass-half"></i>
-              </div>
-            </div>
-          </div>
-          <div class="card-footer bg-transparent border-top-0 text-end">
-            <small class="text-muted opacity-75">View Details <i class="bi bi-arrow-right ms-2"></i></small>
+            <p class="text-muted mb-1">Pending</p>
+            <h3 class="mb-0">{{ pending_tickets }}</h3>
           </div>
         </div>
       </a>
     </div>
-    <div class="col-12 col-md-6 col-lg-3">
+    <div class="col-12 col-sm-6 col-xl-2">
       <a href="{% url 'adminportal:tickets' %}?filter=high_priority" class="text-decoration-none">
-        <div class="stats-card admin-card h-100">
+        <div class="stats-card h-100">
           <div class="card-body">
-            <div class="d-flex justify-content-between">
-              <div>
-                <h5 class="card-title mb-1">High Priority</h5>
-                <h3 class="mb-0">{{ high_priority_tickets }}</h3>
-                <small class="text-danger" style="color: var(--danger-color) !important;">Require immediate attention</small>
-              </div>
-              <div class="stats-icon high-priority-tickets">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-              </div>
-            </div>
+            <p class="text-muted mb-1">High Priority</p>
+            <h3 class="mb-0">{{ high_priority_tickets }}</h3>
           </div>
-          <div class="card-footer bg-transparent border-top-0 text-end">
-            <small class="text-muted opacity-75">View Details <i class="bi bi-arrow-right ms-2"></i></small>
+        </div>
+      </a>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-2">
+      <a href="{% url 'adminportal:tickets' %}?status=overdue" class="text-decoration-none">
+        <div class="stats-card h-100">
+          <div class="card-body">
+            <p class="text-muted mb-1">Overdue</p>
+            <h3 class="mb-0">{{ overdue_tickets }}</h3>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-2">
+      <a href="{% url 'adminportal:tickets' %}" class="text-decoration-none">
+        <div class="stats-card h-100">
+          <div class="card-body">
+            <p class="text-muted mb-1">Unassigned</p>
+            <h3 class="mb-0">{{ unassigned_tickets }}</h3>
           </div>
         </div>
       </a>
     </div>
   </div>
 
-  <!-- Data Visualizations -->
   <div class="row g-4 mb-4">
-    <div class="col-12 col-md-6">
-      <div class="card h-100 shadow-sm border-0">
+    <div class="col-12 col-lg-4">
+      <div class="card h-100 border-0">
         <div class="card-body">
-          <h5 class="card-title mb-3">Top Clients by Tickets</h5>
+          <h5 class="mb-3">Operational Snapshot</h5>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-muted">Average Resolution</span>
+            <strong>{% if avg_resolution_hours %}{{ avg_resolution_hours }}h{% else %}N/A{% endif %}</strong>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-muted">Completion Ratio</span>
+            <strong>
+              {% if total_tickets > 0 %}
+                {% widthratio completed_tickets total_tickets 100 %}%
+              {% else %}
+                0%
+              {% endif %}
+            </strong>
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted">Pending Queue Pressure</span>
+            <strong>{{ pending_tickets }}</strong>
+          </div>
+          <hr>
+          <p class="small text-muted mb-1">Recommended focus</p>
+          <ul class="small mb-0">
+            <li>Auto-route unassigned and overdue tickets using automation rules.</li>
+            <li>Escalate high-priority items older than 4 hours.</li>
+            <li>Publish recurring issue answers to the knowledge base.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-8">
+      <div class="card border-0 h-100">
+        <div class="card-body">
+          <h5 class="mb-3">Recent Activity</h5>
+          <ul class="list-group list-group-flush">
+            {% for ticket in recent_activity %}
+            <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center">
+              {% if ticket.status == 'pending_approval' %}
+                <a href="{% url 'adminportal:review_ticket' ticket.id %}" class="text-decoration-none text-dark w-100">
+              {% else %}
+                <a href="{% url 'adminportal:view_ticket' ticket.id %}" class="text-decoration-none text-dark w-100">
+              {% endif %}
+                <div class="d-flex align-items-center justify-content-between w-100">
+                  <div>
+                    <span class="badge me-2" style="background-color: {{ ticket.status|get_status_color }};">{{ ticket.get_status_display|capfirst }}</span>
+                    <strong>{{ ticket.title }}</strong>
+                    <small class="text-muted d-block mt-1">{{ ticket.client.name }}</small>
+                  </div>
+                  <div class="text-end">
+                    <span class="badge me-2" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.get_priority_display|capfirst }}</span>
+                    <small class="text-muted d-block mt-1">{{ ticket.created_at|date:date_format }}</small>
+                  </div>
+                </div>
+              </a>
+            </li>
+            {% empty %}
+            <li class="list-group-item px-0 py-3 text-muted">No recent tickets.</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-12 col-md-6">
+      <div class="card border-0 h-100">
+        <div class="card-body">
+          <h5 class="mb-3">Top Clients by Volume</h5>
           <ul class="list-group list-group-flush">
             {% for client in top_clients %}
-            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-              <a href="{% url 'adminportal:tickets' %}?client={{ client.id }}" class="d-flex align-items-center text-decoration-none text-dark w-100">
-                <div class="avatar-wavy-teal me-3">{{ client.name|slice:":1"|upper }}</div>
-                <div class="flex-grow-1">{{ client.name }}</div>
+            <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center">
+              <a href="{% url 'adminportal:tickets' %}?client={{ client.id }}" class="text-decoration-none text-dark w-100 d-flex justify-content-between align-items-center">
+                <span>{{ client.name }}</span>
                 <span class="badge bg-primary rounded-pill">{{ client.ticket_count }} tickets</span>
               </a>
             </li>
+            {% empty %}
+            <li class="list-group-item px-0 py-3 text-muted">No client data available.</li>
             {% endfor %}
           </ul>
         </div>
       </div>
     </div>
     <div class="col-12 col-md-6">
-      <div class="card h-100 shadow-sm border-0">
+      <div class="card border-0 h-100">
         <div class="card-body">
-          <h5 class="card-title mb-3">Technician Workload</h5>
+          <h5 class="mb-3">Agent Workload</h5>
           <ul class="list-group list-group-flush">
             {% for tech in technician_workload %}
-            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-              <a href="{% url 'adminportal:tickets' %}?technician={{ tech.id }}" class="d-flex align-items-center text-decoration-none text-dark w-100">
-                <div class="avatar-wavy-teal me-3">{{ tech.username|slice:":1"|upper }}</div>
-                <div class="flex-grow-1">{{ tech.username }}</div>
-                <span class="badge {% if tech.ticket_count > 5 %}bg-danger{% else %}bg-primary{% endif %} rounded-pill">{{ tech.ticket_count }} tickets</span>
+            <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center">
+              <a href="{% url 'adminportal:tickets' %}?technician={{ tech.id }}" class="text-decoration-none text-dark w-100 d-flex justify-content-between align-items-center">
+                <span>{{ tech.username }}</span>
+                <span class="badge {% if tech.ticket_count > 8 %}bg-danger{% else %}bg-primary{% endif %} rounded-pill">{{ tech.ticket_count }} tickets</span>
               </a>
             </li>
+            {% empty %}
+            <li class="list-group-item px-0 py-3 text-muted">No technician data available.</li>
             {% endfor %}
           </ul>
         </div>
       </div>
     </div>
   </div>
-
-  <!-- Recent Activity -->
-  <div class="row g-4">
-    <div class="col-12">
-      <div class="card shadow-sm border-0">
-        <div class="card-body">
-          <h5 class="card-title mb-3">Recent Activity</h5>
-          <ul class="list-group list-group-flush">
-            {% for ticket in recent_activity %}
-            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-              {% if ticket.status == 'pending_approval' %}
-                <a href="{% url 'adminportal:review_ticket' ticket.id %}" class="d-flex justify-content-between align-items-center text-decoration-none text-dark w-100">
-              {% else %}
-                <a href="{% url 'adminportal:view_ticket' ticket.id %}" class="d-flex justify-content-between align-items-center text-decoration-none text-dark w-100">
-              {% endif %}
-                <div>
-                  <span class="badge me-2" style="background-color: {{ ticket.status|get_status_color }};">{{ ticket.get_status_display|capfirst }}</span>
-                  <strong>{{ ticket.title }}</strong> - <span class="text-muted">{{ ticket.client.name }}</span>
-                </div>
-                <div>
-                  <span class="badge me-2" style="background-color: {{ ticket.priority|get_priority_color }};">{{ ticket.get_priority_display|capfirst }}</span>
-                  <small class="text-muted">{{ ticket.created_at|date:date_format }}</small>
-                </div>
-              </a>
-            </li>
-            {% endfor %}
-          </ul>
-        </div>
-      </div>
-    </div>
-  </div>
-
 </div>
 {% endblock %}

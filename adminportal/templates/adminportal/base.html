@@ -3,6 +3,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{% block title %}Admin Portal{% endblock %}</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
@@ -11,10 +12,13 @@
   {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}
     <link rel="stylesheet" href="{% static 'css/admin_dark.css' %}">
   {% endif %}
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{% static 'css/portal_v2.css' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap">
 </head>
 
-<body class="{% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% elif system_settings.default_theme == 'auto' and request.user.theme_preference == 'light' %}light-theme{% else %}light-theme{% endif %} d-flex has-toast-messages {% if request.path == '/admin/settings/' %}settings-page-body settings-page-active{% endif %}">
+<body class="portal-v2 {% if system_settings.default_theme == 'dark' or system_settings.default_theme == 'auto' and request.user.theme_preference == 'dark' %}dark-theme{% elif system_settings.default_theme == 'auto' and request.user.theme_preference == 'light' %}light-theme{% else %}light-theme{% endif %} d-flex has-toast-messages {% if request.path == '/admin/settings/' %}settings-page-body settings-page-active{% endif %}">
 
   <!-- Sidebar -->
   <aside class="sidebar flex-column flex-shrink-0 p-3 vh-100 position-fixed {% if request.path == '/admin/settings/' %}main-sidebar-hidden-on-settings{% else %}d-none d-lg-flex{% endif %}" id="sidebar">
@@ -100,7 +104,7 @@
           <i class="bi bi-gear fs-5 me-2"></i> <span class="sidebar-text">Settings</span>
         </a>
       </li>
-    </ul
+    </ul>
     <hr class="text-white-50">
     <div class="mt-auto">
 <a href="{% url 'core:logout' %}" class="nav-link py-1 text-white" data-bs-toggle="tooltip" data-bs-placement="right" title="Logout">
@@ -186,7 +190,7 @@
       <button class="btn btn-link text-dark d-lg-none me-3 p-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSidebar" aria-controls="offcanvasSidebar">
         <i class="bi bi-list fs-4"></i>
       </button>
-      <form class="d-flex position-relative me-auto w-50" method="get" action="{% url 'adminportal:global_search_results' %}">
+      <form class="d-flex position-relative me-auto w-100 w-lg-50" method="get" action="{% url 'adminportal:global_search_results' %}">
         <input id="globalSearchInput" class="form-control w-100" type="search" name="q" placeholder="Search tickets, clients, employees..." autocomplete="off" value="{{ request.GET.q|default:'' }}">
         <div id="searchDropdown" class="dropdown-menu shadow" style="max-height: 300px; overflow-y: auto; display: none; position: absolute; z-index: 999;"></div>
       </form>

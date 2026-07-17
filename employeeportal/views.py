@@ -15,20 +15,43 @@ from core.utils.notification_utils import send_global_notification
 import re
 from django.views.decorators.http import require_POST
 import json
+from django.db.models import Count
+from django.db.models import Q
+from django.utils import timezone
+
+from core import v2_views
+
+
+def _reject_legacy_post_if_disabled(request):
+    if request.method == "POST" and not settings.ENABLE_LEGACY_MUTATIONS:
+        return v2_views.legacy_mutation_disabled(request)
+    return None
 
 #employee dashboard
 @login_required
 def employee_dashboard(request):
-    completed_tickets = Ticket.objects.filter(technician=request.user, status='completed').count()
-    pending_tickets = Ticket.objects.filter(technician=request.user, status='pending').count()
-    high_priority = Ticket.objects.filter(technician=request.user, priority='high').count()
-    from core.models import User
-    admins = User.objects.filter(role='admin')
+    scoped_tickets = Ticket.objects.filter(technician=request.user)
+    ticket_counts = scoped_tickets.aggregate(
+        completed_tickets=Count('id', filter=Q(status='completed')),
+        pending_tickets=Count('id', filter=Q(status='pending')),
+        high_priority=Count('id', filter=Q(priority='high')),
+    )
+    admins = User.objects.filter(role='admin').only('id', 'username')
+    if request.user.organization:
+        admins = admins.filter(organization=request.user.organization)
+    recent_tickets = (
+        scoped_tickets.select_related("client")
+        .only("id", "title", "status", "priority", "created_at", "client__name")
+        .order_by("-created_at")[:6]
+    )
+    overdue_count = scoped_tickets.filter(deadline__lt=timezone.now()).exclude(status__in=["completed", "rejected"]).count()
 
     return render(request, 'employeeportal/employee_dashboard.html', {
-        'completed_count': completed_tickets,
-        'pending_count': pending_tickets,
-        'high_priority_count': high_priority,
+        'completed_count': ticket_counts['completed_tickets'],
+        'pending_count': ticket_counts['pending_tickets'],
+        'high_priority_count': ticket_counts['high_priority'],
+        'overdue_count': overdue_count,
+        'recent_tickets': recent_tickets,
         'admins': admins,
     })
 
@@ -43,6 +66,8 @@ def employee_tickets(request):
 
     # Base queryset - all tickets assigned to the user
     tickets = Ticket.objects.filter(technician=user)
+    if user.organization:
+        tickets = tickets.filter(organization=user.organization)
 
     if search_query:
         tickets = tickets.filter(title__icontains=search_query)
@@ -112,9 +137,11 @@ def employee_tickets(request):
         paginated_tickets = paginator.page(paginator.num_pages)
 
     clients = Client.objects.all()
-    from core.models import User
-    from django.utils import timezone
+    if user.organization:
+        clients = clients.filter(organization=user.organization)
     admins = User.objects.filter(role='admin')
+    if user.organization:
+        admins = admins.filter(organization=user.organization)
 
     return render(request, 'employeeportal/tickets.html', {
         'tickets': paginated_tickets,
@@ -133,8 +160,14 @@ def employee_tickets(request):
 #ticket defination
 @login_required
 def ticket_detail_page(request, pk):
-    
-    ticket = get_object_or_404(Ticket, pk=pk)
+    blocked = _reject_legacy_post_if_disabled(request)
+    if blocked:
+        return blocked
+
+    ticket_qs = Ticket.objects.all()
+    if request.user.organization:
+        ticket_qs = ticket_qs.filter(organization=request.user.organization)
+    ticket = get_object_or_404(ticket_qs, pk=pk)
     
     if request.method == 'POST':
         
@@ -391,19 +424,27 @@ def employee_create_ticket(request):
         deadline = request.POST.get('deadline')
         admin_id = request.POST.get('admin')
 
-        internal_client, created = Client.objects.get_or_create(name="Internal Employee")
+        internal_client, created = Client.objects.get_or_create(
+            name="Internal Employee",
+            organization=request.user.organization,
+            defaults={"email": f"internal-{request.user.organization_id or 'default'}@local", "status": "active"},
+        )
         
         # Determine the technician for the new ticket
         technician_to_assign = None
         if admin_id:
             try:
                 technician_to_assign = User.objects.get(id=admin_id, role='admin')
+                if request.user.organization and technician_to_assign.organization_id != request.user.organization_id:
+                    technician_to_assign = None
             except User.DoesNotExist:
                 pass
         elif request.user.default_ticket_admin:
             technician_to_assign = request.user.default_ticket_admin
 
         new_ticket = Ticket.objects.create(
+            organization=request.user.organization,
+            team=request.user.team,
             title=title,
             description=description,
             priority=priority,
@@ -522,6 +563,10 @@ from core.models import Ticket
 
 @login_required
 def profile_view(request):
+    blocked = _reject_legacy_post_if_disabled(request)
+    if blocked:
+        return blocked
+
     user = request.user
     tickets = Ticket.objects.filter(creator=user).order_by('-created_at')
     status_filter = request.GET.get('status')
@@ -819,8 +864,9 @@ def notifications_view(request):
     notifications = request.user.notifications.order_by('-created_at')
     unread_notification_count = notifications.filter(is_read=False).count()
     
-    # Optionally mark them as read
-    notifications.update(is_read=True)
+    # Keep legacy pages read-only once API-first cutover is active.
+    if settings.ENABLE_LEGACY_MUTATIONS:
+        notifications.update(is_read=True)
 
     return render(request, 'employeeportal/notifications.html', {
         'notifications': notifications,
@@ -845,7 +891,7 @@ def messages_view(request):
 
     # Mark received messages as read only when viewing 'all' or 'unread' received messages
     # and only if they are actually received messages (not sent messages)
-    if filter_option in ['all', 'unread']:
+    if settings.ENABLE_LEGACY_MUTATIONS and filter_option in ['all', 'unread']:
         received_messages.filter(is_read=False).update(is_read=True)
 
     from core.models import User
@@ -1019,5 +1065,5 @@ def deactivate_account(request):
 
         logout(request)
         messages.info(request, "Your account has been deactivated.")
-        return redirect(reverse('login') + '?deactivated=true')
+        return redirect(reverse('core:login') + '?deactivated=true')
     return redirect('employeeportal:settings')

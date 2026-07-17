@@ -1,29 +1,44 @@
 from django.urls import path
 from . import views
+from . import v2_views
 from allauth.account.views import (
     PasswordResetFromKeyView,
     PasswordResetFromKeyDoneView,
 )
 
 urlpatterns = [
-    path("login/", views.user_login, name="login"),
-    path("accounts/login/", views.user_login, name="account_login"),
+    path("", v2_views.frontend_root_redirect, name="home"),
+    path("login/", v2_views.login_selector, name="login"),
+    path("login/frontend/", v2_views.frontend_login_redirect, name="frontend_login"),
+    path("login/backend/", views.user_login, name="backend_login"),
+    path("accounts/login/", v2_views.login_selector, name="account_login"),
+    path("legacy/login/", views.user_login, name="legacy_login"),
     path("logout/", views.user_logout, name="logout"),
     path("signup/", views.signup_client, name="signup_client"),
+    path(
+        "activate/client/<uidb64>/<token>/",
+        views.activate_client_account,
+        name="activate_client_account",
+    ),
+    path(
+        "activate/employee/<uidb64>/<token>/",
+        views.activate_employee_account,
+        name="activate_employee_account",
+    ),
 
     path(
         "comment/<int:comment_id>/bookmark/",
-        views.toggle_bookmark,
+        v2_views.legacy_mutation_disabled,
         name="toggle_bookmark",
     ),
     path(
         "comment/<int:comment_id>/pin/",
-        views.toggle_pin,
+        v2_views.legacy_mutation_disabled,
         name="toggle_pin",
     ),
     path(
         "comment/<int:comment_id>/like/",
-        views.toggle_like,
+        v2_views.legacy_mutation_disabled,
         name="toggle_like",
     ),
     path(
